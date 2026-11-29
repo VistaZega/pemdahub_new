@@ -78,6 +78,7 @@ class LmsAssignmentController extends Controller
             'is_published' => true,
             'allow_resubmit' => $request->boolean('allow_resubmit'),
             'max_resubmissions' => $request->max_resubmissions ?? 1,
+            'allowed_formats' => $request->input('allowed_formats') ?: null,
         ]);
 
         // Reputation Hook for Teacher (+30 Points per Tugas)
@@ -407,6 +408,9 @@ class LmsAssignmentController extends Controller
             'rubric' => $request->rubric ? json_decode($request->rubric, true) : $assignment->rubric,
             'allow_resubmit' => $request->boolean('allow_resubmit'),
             'max_resubmissions' => $request->max_resubmissions ?? $assignment->max_resubmissions,
+            'allowed_formats' => $request->has('allowed_formats_present')
+                ? ($request->input('allowed_formats') ?: null)
+                : $assignment->allowed_formats,
         ];
 
         if ($request->hasFile('file')) {
@@ -784,7 +788,7 @@ class LmsAssignmentController extends Controller
     /**
      * Download student submission file safely with original name and correct extension
      */
-    public function downloadSubmission(LmsSubmission $submission)
+    public function downloadSubmission(Request $request, LmsSubmission $submission)
     {
         $teacher = $this->getTeacher();
         $course = $submission->assignment->course;
@@ -792,17 +796,22 @@ class LmsAssignmentController extends Controller
             abort(403, 'Anda tidak memiliki akses ke berkas ini.');
         }
 
-        if (!$submission->file_path || !\Illuminate\Support\Facades\Storage::disk('public')->exists($submission->file_path)) {
+        // Pilih berkas ke-i (?i=) dari daftar berkas pengumpulan; default berkas pertama
+        $fileList = $submission->file_list;
+        $idx = max(0, (int) $request->query('i', 0));
+        $filePath = $fileList[$idx] ?? $submission->file_path;
+
+        if (!$filePath || !\Illuminate\Support\Facades\Storage::disk('public')->exists($filePath)) {
             abort(404, 'Berkas jawaban siswa tidak ditemukan.');
         }
 
         $studentName = \Illuminate\Support\Str::slug($submission->student->full_name ?? 'Siswa');
         $assignmentTitle = \Illuminate\Support\Str::slug($submission->assignment->title ?? 'Tugas');
-        $ext = pathinfo($submission->file_path, PATHINFO_EXTENSION);
+        $ext = pathinfo($filePath, PATHINFO_EXTENSION);
         
         // If extension is missing or bin, detect real extension from MIME type
         if (empty($ext) || in_array(strtolower($ext), ['bin', 'tmp'])) {
-            $fullPath = \Illuminate\Support\Facades\Storage::disk('public')->path($submission->file_path);
+            $fullPath = \Illuminate\Support\Facades\Storage::disk('public')->path($filePath);
             $mime = \Illuminate\Support\Facades\File::mimeType($fullPath);
             $mimeMap = [
                 'application/pdf' => 'pdf',
@@ -821,8 +830,8 @@ class LmsAssignmentController extends Controller
             $ext = $mimeMap[$mime] ?? ($ext ?: 'docx');
         }
 
-        $downloadFilename = "Tugas_{$assignmentTitle}_{$studentName}.{$ext}";
+        $downloadFilename = "Tugas_{$assignmentTitle}_{$studentName}" . ($idx > 0 ? "_" . ($idx + 1) : '') . ".{$ext}";
 
-        return \Illuminate\Support\Facades\Storage::disk('public')->download($submission->file_path, str_replace(['/', '\\'], '-', $downloadFilename));
+        return \Illuminate\Support\Facades\Storage::disk('public')->download($filePath, str_replace(['/', '\\'], '-', $downloadFilename));
     }
 }

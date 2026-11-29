@@ -833,7 +833,7 @@
                                             <label class="p-2.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 font-extrabold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition">
                                                 <i class="fa-solid fa-folder-open text-slate-600"></i>
                                                 <span>Semua Berkas</span>
-                                                <input type="file" multiple accept="*/*" onchange="handleMobileFileSelection(this)" class="hidden">
+                                                <input type="file" multiple accept="{{ '.' . implode(',.', $assignment->allowedExtensions()) }}" onchange="handleMobileFileSelection(this)" class="hidden">
                                             </label>
                                         </div>
 

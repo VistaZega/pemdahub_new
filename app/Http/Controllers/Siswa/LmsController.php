@@ -652,7 +652,13 @@ class LmsController extends Controller
             }
         }
 
-        $allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'zip', 'rar'];
+        $allowedExts = $assignment->allowedExtensions();
+        $allowedLabel = $assignment->allowedFormatsLabel();
+
+        // Foto kamera berformat JPG: hanya boleh jika gambar diizinkan untuk tugas ini
+        if ($request->filled('camera_photos') && !in_array('jpg', $allowedExts)) {
+            return redirect()->back()->with('error', 'Foto kamera tidak diizinkan untuk tugas ini. Format yang diterima: ' . $allowedLabel . '.')->withInput();
+        }
         $uploadedPaths = [];
         $totalSize = 0;
 
@@ -674,8 +680,8 @@ class LmsController extends Controller
         if ($request->hasFile('file')) {
             $f = $request->file('file');
             $ext = $getExt($f);
-            if (!empty($ext) && !in_array($ext, $allowedExts)) {
-                return redirect()->back()->with('error', 'Gagal mengumpulkan tugas: Format berkas .' . ($ext ?: 'tidak diketahui') . ' tidak diizinkan. Silakan pilih berkas .PDF atau Gambar (JPG, PNG, WEBP).')->withInput();
+            if (empty($ext) || !in_array($ext, $allowedExts)) {
+                return redirect()->back()->with('error', 'Gagal mengumpulkan tugas: Format berkas .' . ($ext ?: 'tidak diketahui') . ' tidak diizinkan untuk tugas ini. Format yang diterima: ' . $allowedLabel . '.')->withInput();
             }
             try {
                 $path = $f->store('lms/submissions', 'public');
@@ -692,8 +698,8 @@ class LmsController extends Controller
             foreach ($request->file('files') as $f) {
                 if (!$f->isValid()) continue;
                 $ext = $getExt($f);
-                if (!empty($ext) && !in_array($ext, $allowedExts)) {
-                    return redirect()->back()->with('error', 'Gagal mengumpulkan tugas: Berkas (' . $f->getClientOriginalName() . ') berekstensi .' . $ext . ' tidak diizinkan. Harap pilih berkas PDF atau Gambar.')->withInput();
+                if (empty($ext) || !in_array($ext, $allowedExts)) {
+                    return redirect()->back()->with('error', 'Gagal mengumpulkan tugas: Berkas (' . $f->getClientOriginalName() . ') berekstensi .' . ($ext ?: 'tidak diketahui') . ' tidak diizinkan. Format yang diterima: ' . $allowedLabel . '.')->withInput();
                 }
                 try {
                     $path = $f->store('lms/submissions', 'public');

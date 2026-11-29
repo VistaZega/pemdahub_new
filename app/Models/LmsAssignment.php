@@ -28,9 +28,11 @@ class LmsAssignment extends Model
         'is_published',
         'allow_resubmit',
         'max_resubmissions',
+        'allowed_formats',
     ];
 
     protected $casts = [
+        'allowed_formats' => 'array',
         'deadline' => 'datetime',
         'is_published' => 'boolean',
         'is_group_assignment' => 'boolean',
@@ -39,6 +41,48 @@ class LmsAssignment extends Model
         'max_resubmissions' => 'integer',
         'rubric' => 'array',
     ];
+
+    /**
+     * Kelompok format berkas yang bisa dipilih guru.
+     * "inline" = bisa dilihat langsung di LMS; lainnya harus diunduh.
+     */
+    public const FORMAT_GROUPS = [
+        'pdf'     => ['label' => 'PDF', 'ext' => ['pdf'], 'inline' => true],
+        'image'   => ['label' => 'Foto/Gambar', 'ext' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif'], 'inline' => true],
+        'office'  => ['label' => 'Word/Excel/PowerPoint', 'ext' => ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'], 'inline' => false],
+        'archive' => ['label' => 'ZIP/RAR', 'ext' => ['zip', 'rar'], 'inline' => false],
+        'text'    => ['label' => 'Teks (.txt)', 'ext' => ['txt'], 'inline' => false],
+    ];
+
+    /**
+     * Ekstensi berkas yang diizinkan untuk tugas ini.
+     * allowed_formats kosong = perilaku lama (semua kelompok diizinkan).
+     */
+    public function allowedExtensions(): array
+    {
+        $groups = array_values(array_intersect((array) $this->allowed_formats, array_keys(self::FORMAT_GROUPS)));
+        if (empty($groups)) {
+            $groups = array_keys(self::FORMAT_GROUPS);
+        }
+
+        $exts = [];
+        foreach ($groups as $g) {
+            $exts = array_merge($exts, self::FORMAT_GROUPS[$g]['ext']);
+        }
+        return $exts;
+    }
+
+    /**
+     * Label ramah pengguna, mis. "PDF, Foto/Gambar".
+     */
+    public function allowedFormatsLabel(): string
+    {
+        $groups = array_values(array_intersect((array) $this->allowed_formats, array_keys(self::FORMAT_GROUPS)));
+        if (empty($groups)) {
+            return 'Semua format yang didukung';
+        }
+        return implode(', ', array_map(fn ($g) => self::FORMAT_GROUPS[$g]['label'], $groups));
+    }
 
     protected const ASSIGNMENT_TYPES = [
         'file' => 'Upload File',

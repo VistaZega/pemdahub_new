@@ -142,7 +142,7 @@
         <span class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black tracking-wide shadow-sm"
               style="{{ $assignment->isOverdue() ? 'background-color: #e11d48 !important; color: #ffffff !important; border: 2px solid #fda4af !important;' : 'background-color: #fef08a !important; color: #000000 !important; border: 2px solid #fde047 !important;' }}">
             <i class="fas fa-clock text-xs"></i>
-            <span>@if($assignment->isOverdue()) ⚠ TERLAMBAT — @endif{{ $assignment->deadline->format('d M Y, H:i') }}</span>
+            <span>@if($assignment->isOverdue()) âš  TERLAMBAT â€” @endif{{ $assignment->deadline->format('d M Y, H:i') }}</span>
         </span>
         @endif
 
@@ -227,7 +227,7 @@
         <div class="w-10 h-10 bg-white/25 rounded-xl flex items-center justify-center mb-3">
             <i class="fas fa-chart-bar text-lg"></i>
         </div>
-        <div class="text-3xl font-semibold">{{ $avgScore ? number_format($avgScore, 1) : '—' }}</div>
+        <div class="text-3xl font-semibold">{{ $avgScore ? number_format($avgScore, 1) : 'â€”' }}</div>
         <div class="text-xs text-purple-100 font-semibold uppercase tracking-wide mt-1">Rata-rata Nilai</div>
     </div>
 </div>
@@ -433,7 +433,7 @@
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Pilih Ketua Kelompok <span class="text-rose-600">* (Upload Berkas)</span></label>
                     <select name="leader_id" required class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-sm font-bold text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none bg-white">
-                        <option value="">— Pilih Ketua (Tersedia: {{ $availableStudents->count() }} Siswa{{ $selectedClassroom ? ' ' . $selectedClassroom->class_name : '' }}) —</option>
+                        <option value="">â€” Pilih Ketua (Tersedia: {{ $availableStudents->count() }} Siswa{{ $selectedClassroom ? ' ' . $selectedClassroom->class_name : '' }}) â€”</option>
                         @forelse($availableStudents as $std)
                         <option value="{{ $std->id }}">{{ $std->user->name ?? $std->full_name }} (NISN: {{ $std->nisn ?? '-' }})</option>
                         @empty
@@ -600,13 +600,13 @@
 
                 <div class="space-y-1.5 text-xs">
                     <div class="flex items-center gap-1.5 font-bold text-gray-900">
-                        <span class="text-amber-500 shrink-0">👑 Ketua:</span>
+                        <span class="text-amber-500 shrink-0">ðŸ‘‘ Ketua:</span>
                         <span class="truncate">{{ $grpLeaderName }}</span>
                     </div>
                     <div class="text-gray-500 text-[11px] leading-snug">
                         <span class="font-bold text-gray-700">Anggota ({{ $validMembers->count() }}):</span>
                         <p class="text-gray-600 mt-0.5 line-clamp-2">
-                            {{ $validMembers->pluck('user.name')->filter()->implode(', ') ?: ($validMembers->pluck('full_name')->filter()->implode(', ') ?: '—') }}
+                            {{ $validMembers->pluck('user.name')->filter()->implode(', ') ?: ($validMembers->pluck('full_name')->filter()->implode(', ') ?: 'â€”') }}
                         </p>
                     </div>
 
@@ -713,7 +713,7 @@
                 {{-- Ketua Kelompok Card --}}
                 <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-3.5">
                     <div class="text-[10px] font-mono font-bold uppercase text-purple-800 mb-1 flex items-center gap-1.5">
-                        <span class="text-amber-500">👑</span> KETUA KELOMPOK (PENANGGUNG JAWAB UPLOAD)
+                        <span class="text-amber-500">ðŸ‘‘</span> KETUA KELOMPOK (PENANGGUNG JAWAB UPLOAD)
                     </div>
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-xl bg-purple-600 text-white font-black flex items-center justify-center shadow-xs text-xs shrink-0">
@@ -746,7 +746,7 @@
                                         <div class="font-bold text-xs text-gray-900 flex items-center gap-2 flex-wrap">
                                             <span x-text="member.name" class="break-words font-extrabold"></span>
                                             <template x-if="member.is_leader">
-                                                <span class="text-[9px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.2 rounded-md shrink-0">👑 Ketua</span>
+                                                <span class="text-[9px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.2 rounded-md shrink-0">ðŸ‘‘ Ketua</span>
                                             </template>
                                         </div>
                                         <div class="text-[10px] font-mono text-gray-500 mt-0.5" x-text="`NISN: ${member.nisn || '-'}`"></div>
@@ -806,7 +806,7 @@
                         <p class="text-[11px] font-bold text-gray-500">Ubah nama kelompok, tema/proyek, ketua, atau susunan anggota.</p>
                     </div>
                 </div>
-                <button type="button" @click="closeEditGroupModal()" class="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-black transition flex items-center justify-center">✕</button>
+                <button type="button" @click="closeEditGroupModal()" class="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-black transition flex items-center justify-center">âœ•</button>
             </div>
 
             <form :action="'{{ url('guru/lms/assignments/' . $assignment->id . '/groups') }}/' + editingGroup.id" method="POST" class="space-y-4">
@@ -833,7 +833,7 @@
                     <label class="block text-xs font-black text-gray-800 mb-1">Pilih Ketua Kelompok <span class="text-rose-600">* (Penanggung Jawab Upload)</span></label>
                     <select name="leader_id" x-model="editingGroup.leader_id" @change="onLeaderChange()" required
                             class="w-full border-2 border-black rounded-xl px-4 py-2.5 text-sm font-bold text-gray-900 focus:ring-2 focus:ring-purple-500 outline-none bg-white">
-                        <option value="">— Pilih Ketua Kelompok —</option>
+                        <option value="">â€” Pilih Ketua Kelompok â€”</option>
                         <template x-for="c in editingCandidates" :key="'lead-' + c.id">
                             <option :value="c.id" x-text="'[' + (c.classroom || 'Kelas') + '] ' + c.name" :selected="c.id == editingGroup.leader_id"></option>
                         </template>
@@ -856,7 +856,7 @@
                                        class="rounded text-purple-600 focus:ring-0">
                                 <span class="bg-blue-100 text-blue-800 text-[10px] px-1.5 py-0.5 rounded font-black border border-blue-200 shrink-0" x-text="c.classroom || 'Kelas'"></span>
                                 <span class="truncate flex-1" x-text="c.name"></span>
-                                <span x-show="c.id == editingGroup.leader_id" class="text-[10px] font-black text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-200 shrink-0">👑 Ketua</span>
+                                <span x-show="c.id == editingGroup.leader_id" class="text-[10px] font-black text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-200 shrink-0">ðŸ‘‘ Ketua</span>
                             </label>
                         </template>
                     </div>
@@ -960,14 +960,14 @@
                                         <span class="text-[10px] text-gray-400 font-bold">({{ $sub->group->members->count() }} Anggota)</span>
                                     </div>
                                     <p class="font-bold text-gray-800 text-xs leading-snug">
-                                        <span class="text-amber-500">👑 Pengumpul (Ketua):</span> {{ $name }}
+                                        <span class="text-amber-500">ðŸ‘‘ Pengumpul (Ketua):</span> {{ $name }}
                                     </p>
                                     <p class="text-[10px] text-gray-500 mt-0.5 line-clamp-1">
-                                        Anggota: {{ $sub->group->members->pluck('user.name')->filter()->implode(', ') ?: ($sub->group->members->pluck('full_name')->filter()->implode(', ') ?: '—') }}
+                                        Anggota: {{ $sub->group->members->pluck('user.name')->filter()->implode(', ') ?: ($sub->group->members->pluck('full_name')->filter()->implode(', ') ?: 'â€”') }}
                                     </p>
                                 @else
                                     <p class="font-semibold text-gray-800 leading-snug">{{ $name }}</p>
-                                    <p class="text-xs text-gray-400 mt-0.5">NISN: {{ $sub->student->nisn ?? '—' }}</p>
+                                    <p class="text-xs text-gray-400 mt-0.5">NISN: {{ $sub->student->nisn ?? 'â€”' }}</p>
                                 @endif
                             </div>
                         </div>
@@ -1001,7 +1001,7 @@
                             <span class="text-gray-300 text-sm">/{{ $assignment->max_score }}</span>
                         </div>
                         @else
-                        <span class="text-gray-300 text-xl">—</span>
+                        <span class="text-gray-300 text-xl">â€”</span>
                         @endif
                     </td>
 
@@ -1047,27 +1047,36 @@
                                         @if(count($sub->file_list) > 0)
                                             <div class="space-y-3">
                                                 @foreach($sub->file_list as $fIdx => $fPath)
-                                                    @php 
-                                                        $isPdfF = \App\Models\LmsSubmission::isPdfPath($fPath); 
-                                                        $isImgF = \App\Models\LmsSubmission::isImagePath($fPath);
-                                                        $fileUrl = Storage::url($fPath);
-                                                    @endphp
-                                                    <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl p-3 space-y-2">
-                                                        <div class="flex items-center justify-between text-xs font-bold text-gray-700">
-                                                            <span class="flex items-center gap-1.5">
-                                                                <i class="fas {{ $isImgF ? 'fa-image text-indigo-500' : 'fa-file-pdf text-rose-500' }}"></i>
-                                                                Berkas #{{ $fIdx + 1 }}: {{ basename($fPath) }}
-                                                            </span>
-                                                            <a href="{{ $fileUrl }}" target="_blank" class="text-[11px] text-blue-600 hover:underline flex items-center gap-1">
-                                                                <i class="fas fa-external-link-alt"></i> Buka Penuh
-                                                            </a>
-                                                        </div>
+                                                     @php
+                                                         $isPdfF = \App\Models\LmsSubmission::isPdfPath($fPath);
+                                                         $isImgF = \App\Models\LmsSubmission::isImagePath($fPath);
+                                                         $fileUrl = Storage::url($fPath);
+                                                         $fExt = strtoupper(pathinfo($fPath, PATHINFO_EXTENSION) ?: 'FILE');
+                                                         $dlUrl = route('guru.lms.submissions.download', ['submission' => $sub->id, 'i' => $fIdx]);
+                                                     @endphp
+                                                     <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl p-3 space-y-2">
+                                                         <div class="flex items-center justify-between text-xs font-bold text-gray-700">
+                                                             <span class="flex items-center gap-1.5">
+                                                                 <i class="fas {{ $isImgF ? 'fa-image text-indigo-500' : ($isPdfF ? 'fa-file-pdf text-rose-500' : 'fa-file text-slate-500') }}"></i>
+                                                                 Berkas #{{ $fIdx + 1 }}: {{ basename($fPath) }}
+                                                             </span>
+                                                             <span class="flex items-center gap-3">
+                                                                 @if($isPdfF || $isImgF)
+                                                                 <a href="{{ $fileUrl }}" target="_blank" class="text-[11px] text-blue-600 hover:underline flex items-center gap-1">
+                                                                     <i class="fas fa-external-link-alt"></i> Buka Penuh
+                                                                 </a>
+                                                                 @endif
+                                                                 <a href="{{ $dlUrl }}" class="text-[11px] text-emerald-700 hover:underline flex items-center gap-1">
+                                                                     <i class="fas fa-download"></i> Unduh
+                                                                 </a>
+                                                             </span>
+                                                         </div>
 
-                                                        @if($isPdfF)
-                                                        @php $fullFileUrl = str_starts_with($fileUrl, 'http') ? $fileUrl : asset($fileUrl); @endphp
-                                                        <div class="w-full h-96 rounded-xl overflow-hidden border border-emerald-300 shadow-inner bg-slate-900 relative">
-                                                            <iframe src="https://docs.google.com/viewer?url={{ urlencode($fullFileUrl) }}&embedded=true" class="w-full h-full border-0"></iframe>
-                                                        </div>
+                                                         @if($isPdfF)
+                                                         {{-- Penampil PDF bawaan browser (tanpa Google Viewer agar tidak gagal memuat) --}}
+                                                         <div class="w-full h-96 rounded-xl overflow-hidden border border-emerald-300 shadow-inner bg-slate-900 relative">
+                                                             <iframe src="{{ $fileUrl }}#toolbar=1&navpanes=0" class="w-full h-96 border-0" loading="lazy"></iframe>
+                                                         </div>
                                                         @elseif($isImgF)
                                                         <div class="w-full max-h-96 rounded-xl overflow-hidden border border-emerald-300 bg-slate-900 flex items-center justify-center p-2 relative group">
                                                             <img src="{{ $fileUrl }}" class="max-h-88 object-contain rounded-lg transition-transform cursor-zoom-in" onclick="openLmsLightbox('{{ $fileUrl }}')" alt="Jawaban Gambar {{ $fIdx + 1 }}">
@@ -1077,7 +1086,17 @@
                                                                 </button>
                                                             </div>
                                                         </div>
-                                                        @endif
+                                                         @else
+                                                         <div class="w-full rounded-xl border border-dashed border-slate-300 bg-white p-4 flex items-center justify-between gap-3">
+                                                             <div class="flex items-center gap-3 text-xs font-bold text-slate-700">
+                                                                 <span class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center font-black text-[10px] text-slate-600">{{ $fExt }}</span>
+                                                                 <span>Berkas {{ $fExt }} tidak dapat dilihat langsung. Silakan unduh untuk membukanya.</span>
+                                                             </div>
+                                                             <a href="{{ $dlUrl }}" class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white font-extrabold text-xs shadow flex items-center gap-1.5 whitespace-nowrap">
+                                                                 <i class="fas fa-download"></i> Unduh
+                                                             </a>
+                                                         </div>
+                                                         @endif
                                                     </div>
                                                 @endforeach
                                             </div>
@@ -1165,17 +1184,17 @@
                                                     Preset Umpan Balik Cepat
                                                 </label>
                                                 <div class="flex flex-wrap gap-1.5 mb-2">
-                                                    <button type="button" @click="feedbackText = 'Sangat baik dan rapi! 🌟'" class="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold hover:bg-emerald-100 transition">
-                                                        🌟 Sangat Baik
+                                                    <button type="button" @click="feedbackText = 'Sangat baik dan rapi! ðŸŒŸ'" class="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold hover:bg-emerald-100 transition">
+                                                        ðŸŒŸ Sangat Baik
                                                     </button>
-                                                    <button type="button" @click="feedbackText = 'Tugas lengkap, tingkatkan kerapihan. 📝'" class="px-2.5 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg text-xs font-bold hover:bg-blue-100 transition">
-                                                        📝 Lengkap
+                                                    <button type="button" @click="feedbackText = 'Tugas lengkap, tingkatkan kerapihan. ðŸ“'" class="px-2.5 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg text-xs font-bold hover:bg-blue-100 transition">
+                                                        ðŸ“ Lengkap
                                                     </button>
-                                                    <button type="button" @click="feedbackText = 'Perlu perbaikan pada bagian jawaban akhir. ⚠️'" class="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold hover:bg-amber-100 transition">
-                                                        ⚠️ Perlu Perbaikan
+                                                    <button type="button" @click="feedbackText = 'Perlu perbaikan pada bagian jawaban akhir. âš ï¸'" class="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold hover:bg-amber-100 transition">
+                                                        âš ï¸ Perlu Perbaikan
                                                     </button>
-                                                    <button type="button" @click="feedbackText = 'Mohon revisi dan unggah ulang berkas perbaikan. 🔄'" class="px-2.5 py-1 bg-red-50 text-red-800 border border-red-200 rounded-lg text-xs font-bold hover:bg-red-100 transition">
-                                                        🔄 Mohon Revisi
+                                                    <button type="button" @click="feedbackText = 'Mohon revisi dan unggah ulang berkas perbaikan. ðŸ”„'" class="px-2.5 py-1 bg-red-50 text-red-800 border border-red-200 rounded-lg text-xs font-bold hover:bg-red-100 transition">
+                                                        ðŸ”„ Mohon Revisi
                                                     </button>
                                                 </div>
 
@@ -1187,7 +1206,7 @@
 
                                             <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
                                                 <input type="checkbox" name="is_showcase" value="1" {{ $sub->is_showcase ? 'checked' : '' }} class="rounded text-amber-600 focus:ring-amber-500">
-                                                <span class="text-xs font-bold text-amber-900">🌟 Tandai Karya Terbaik (Layak Etalase Beranda)</span>
+                                                <span class="text-xs font-bold text-amber-900">ðŸŒŸ Tandai Karya Terbaik (Layak Etalase Beranda)</span>
                                             </label>
 
                                             <div class="grid grid-cols-2 gap-2">

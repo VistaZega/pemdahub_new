@@ -23,6 +23,8 @@ class UpdateLmsAssignmentRequest extends FormRequest
             'max_score' => 'required|numeric|min:1|max:100',
             'allow_resubmit' => 'sometimes|boolean',
             'max_resubmissions' => 'nullable|integer|min:1|max:5',
+            'allowed_formats' => 'nullable|array',
+            'allowed_formats.*' => 'in:pdf,image,office,archive,text',
             'file' => 'nullable|file|mimes:pdf,doc,docx,zip|max:10240',
         ];
     }

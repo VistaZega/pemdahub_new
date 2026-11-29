@@ -1120,6 +1120,7 @@ if (!function_exists('balanceHtmlTags')) {
                             @else
                                 <strong class="underline decoration-indigo-400 font-black">Wajib Unggah PDF/Foto DAN Mengisi Teks Jawaban</strong>
                             @endif
+                            <span class="block mt-1 font-bold opacity-90">Format berkas yang diterima: <strong>{{ $assignment->allowedFormatsLabel() }}</strong></span>
                         </span>
                     </div>
 
@@ -1211,7 +1212,7 @@ if (!function_exists('balanceHtmlTags')) {
                                 </span>
                                 <label class="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer inline-flex items-center gap-1 text-[11px]">
                                     <i class="fas fa-folder-open"></i> Buka Pengelola File Umum
-                                    <input type="file" multiple accept="*/*" onchange="handleLmsFileSelection(this)" class="hidden">
+                                    <input type="file" multiple accept="{{ '.' . implode(',.', $assignment->allowedExtensions()) }}" onchange="handleLmsFileSelection(this)" class="hidden">
                                 </label>
                             </div>
 

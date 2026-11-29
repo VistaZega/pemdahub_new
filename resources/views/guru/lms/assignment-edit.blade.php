@@ -155,6 +155,8 @@
                     </div>
                 </div>
 
+                @include('guru.lms.partials.allowed-formats', ['selected' => old('allowed_formats', $assignment->allowed_formats ?: array_keys(\App\Models\LmsAssignment::FORMAT_GROUPS))])
+
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div>
                         <label class="block text-xs font-black text-black uppercase tracking-wider mb-2">Tipe Pengumpulan <span class="text-rose-600">*</span></label>

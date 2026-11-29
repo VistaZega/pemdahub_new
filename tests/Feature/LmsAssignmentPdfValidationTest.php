@@ -165,6 +165,7 @@ class LmsAssignmentPdfValidationTest extends TestCase
             'title' => 'Laporan Praktikum 1',
             'description' => 'Silakan kumpulkan berkas laporan praktikum.',
             'assignment_type' => 'file',
+            'allowed_formats' => ['pdf', 'image'],
             'is_group_assignment' => false,
             'max_score' => 100,
             'is_published' => true,
@@ -228,6 +229,50 @@ class LmsAssignmentPdfValidationTest extends TestCase
             ->post(route('siswa.lms.assignments.submit', $this->assignment->id), [
                 'file' => $file,
             ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseMissing('lms_submissions', [
+            'assignment_id' => $this->assignment->id,
+            'student_id' => $this->student->id,
+        ]);
+    }
+
+    public function test_teacher_can_allow_office_format_per_assignment(): void
+    {
+        $this->assignment->update(['allowed_formats' => ['pdf', 'office']]);
+        $file = UploadedFile::fake()->create('dokumen.docx', 200, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+        $this->actingAs($this->siswaUser)
+            ->post(route('siswa.lms.assignments.submit', $this->assignment->id), ['file' => $file]);
+
+        $this->assertDatabaseHas('lms_submissions', [
+            'assignment_id' => $this->assignment->id,
+            'student_id' => $this->student->id,
+            'status' => 'submitted',
+        ]);
+    }
+
+    public function test_legacy_assignment_without_restriction_accepts_all_supported_formats(): void
+    {
+        $this->assignment->update(['allowed_formats' => null]);
+        $file = UploadedFile::fake()->create('catatan.txt', 50, 'text/plain');
+
+        $this->actingAs($this->siswaUser)
+            ->post(route('siswa.lms.assignments.submit', $this->assignment->id), ['file' => $file]);
+
+        $this->assertDatabaseHas('lms_submissions', [
+            'assignment_id' => $this->assignment->id,
+            'student_id' => $this->student->id,
+        ]);
+    }
+
+    public function test_pdf_only_assignment_rejects_image_upload(): void
+    {
+        $this->assignment->update(['allowed_formats' => ['pdf']]);
+        $file = UploadedFile::fake()->image('foto.jpg');
+
+        $response = $this->actingAs($this->siswaUser)
+            ->post(route('siswa.lms.assignments.submit', $this->assignment->id), ['file' => $file]);
 
         $response->assertSessionHas('error');
         $this->assertDatabaseMissing('lms_submissions', [
