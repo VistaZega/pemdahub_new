@@ -494,6 +494,8 @@ class LmsController extends Controller
 
             if ($request->status === 'completed') {
                 $progress->markCompleted();
+            } elseif ($progress->status === 'completed' || ($progress->status === 'in_progress' && $request->status === 'viewed')) {
+                // Jangan menurunkan status (completed/in_progress) akibat request lama atau terlambat.
             } else {
                 $progress->update([
                     'status' => $request->status,
@@ -519,7 +521,8 @@ class LmsController extends Controller
         }
 
         if ($request->time_spent) {
-            $progress->increment('time_spent_seconds', $request->time_spent);
+            // Batasi per request (maks 10 menit) agar waktu belajar tidak bisa digelembungkan.
+            $progress->increment('time_spent_seconds', min((int) $request->time_spent, 600));
         }
 
         if ($request->expectsJson() || $request->ajax() || $request->header('Accept') === 'application/json') {
@@ -900,6 +903,27 @@ class LmsController extends Controller
             abort(403);
         }
 
+        // Klaim atomik: hanya satu request (klik ganda / dua tab) yang boleh memproses attempt ini.
+        $claimed = LmsQuizAttempt::where('id', $attempt->id)
+            ->whereNull('finished_at')
+            ->update(['finished_at' => now()]);
+
+        if ($claimed === 0) {
+            return redirect()->route('siswa.lms.show', $attempt->quiz->course_id)
+                ->with('error', 'Quiz sudah selesai dikerjakan.');
+        }
+
+        try {
+            return $this->processQuizSubmission($request, $attempt, $student);
+        } catch (\Throwable $e) {
+            // Proses gagal: lepaskan klaim agar siswa bisa mengirim ulang jawabannya.
+            LmsQuizAttempt::where('id', $attempt->id)->update(['finished_at' => null]);
+            throw $e;
+        }
+    }
+
+    private function processQuizSubmission(Request $request, LmsQuizAttempt $attempt, Student $student)
+    {
         if ($attempt->finished_at) {
             return redirect()->route('siswa.lms.show', $attempt->quiz->course_id)
                 ->with('error', 'Quiz sudah selesai dikerjakan.');
@@ -1728,9 +1752,10 @@ HTML;
 
         // --- Calculate score ---
         $rewardPoints = $game->reward_points;
-        $correct      = (int) $request->input('correct', 0);
-        $total        = (int) $request->input('total', 0);
-        $comboBonus   = (int) $request->input('combo_bonus', 0);
+        $total        = max(0, min((int) $request->input('total', 0), 500));
+        $correct      = max(0, min((int) $request->input('correct', 0), $total));
+        // Bonus combo dari klien tidak dipercaya penuh: dibatasi maksimal 50% dari poin dasar.
+        $comboBonus   = max(0, min((int) $request->input('combo_bonus', 0), (int) floor($rewardPoints * 0.5)));
         $gameType     = $game->game_type;
 
         $scoredTypes = ['quiz', 'true_false', 'word_guess', 'scramble', 'sequence'];
@@ -1744,12 +1769,31 @@ HTML;
             $earnedScore = $rewardPoints + $comboBonus;
         }
 
-        \App\Models\LmsGameAttempt::create([
-            'student_id' => $student->id,
-            'game_id'    => $game->id,
-            'score'      => $earnedScore,
-            'status'     => 'completed',
-        ]);
+        // Kunci per siswa+game agar request ganda tidak membuat attempt/poin ganda.
+        $lock = \Illuminate\Support\Facades\Cache::lock("lms_game_finish:{$student->id}:{$game->id}", 10);
+        if (!$lock->get()) {
+            return response()->json(['success' => true, 'already_done' => true, 'reward_points' => 0, 'message' => 'Sedang diproses.']);
+        }
+
+        try {
+            $exists = \App\Models\LmsGameAttempt::where('student_id', $student->id)
+                ->where('game_id', $game->id)
+                ->where('status', 'completed')
+                ->exists();
+
+            if ($exists) {
+                return response()->json(['success' => true, 'already_done' => true, 'reward_points' => 0]);
+            }
+
+            \App\Models\LmsGameAttempt::create([
+                'student_id' => $student->id,
+                'game_id'    => $game->id,
+                'score'      => $earnedScore,
+                'status'     => 'completed',
+            ]);
+        } finally {
+            $lock->release();
+        }
 
         return response()->json([
             'success'       => true,
