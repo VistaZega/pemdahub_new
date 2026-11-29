@@ -486,7 +486,8 @@ class LmsController extends Controller
             $progress = LmsMaterialProgress::firstOrCreate(
                 ['material_id' => $materialId, 'student_id' => $student->id],
                 [
-                    'status' => $request->status,
+                    // Jika langsung 'completed', buat sebagai in_progress dulu agar markCompleted() memberi poin sekali.
+                    'status' => $request->status === 'completed' ? 'in_progress' : $request->status,
                     'first_viewed_at' => now(),
                     'progress_percent' => $request->status === 'in_progress' ? 50 : 10,
                 ]
@@ -627,6 +628,14 @@ class LmsController extends Controller
         $group = null;
         if ($assignment->isGroupAssignment()) {
             $group = $assignment->getStudentGroup($student->id);
+
+            if (!$group) {
+                return redirect()->back()->with('error', 'Anda belum tergabung dalam kelompok untuk tugas ini. Hubungi guru Anda.');
+            }
+
+            if (!$group->isLeader($student->id)) {
+                return redirect()->back()->with('error', 'Hanya ketua kelompok yang dapat mengumpulkan tugas kelompok ini.');
+            }
         }
 
         // Check if resubmission

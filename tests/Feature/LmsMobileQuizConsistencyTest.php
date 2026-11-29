@@ -324,10 +324,10 @@ class LmsMobileQuizConsistencyTest extends TestCase
         $this->actingAs($this->siswaUser);
         session(['active_role' => 'siswa']);
 
-        // Fetch the sampled 5 questions for this attempt
-        $questionsQuery = $quiz->questions()->inRandomOrder($attempt->id)->take(5);
-        $sampledQuestions = $questionsQuery->get();
+        // Soal yang disajikan disimpan di attempt.question_ids (sebagaimana startQuiz di produksi)
+        $sampledQuestions = $quiz->questions()->reorder('id')->take(5)->get();
         $this->assertCount(5, $sampledQuestions);
+        $attempt->update(['question_ids' => $sampledQuestions->pluck('id')->all()]);
 
         // Answer 4 out of 5 correctly (80%)
         $answers = [];

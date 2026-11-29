@@ -891,6 +891,7 @@ class LmsTest extends TestCase
         $assignment = LmsAssignment::create([
             'course_id' => $this->course->id,
             'title' => 'Submit This',
+            'assignment_type' => 'text',
             'max_score' => 100,
             'deadline' => now()->addDays(7),
             'is_published' => true,
@@ -913,6 +914,7 @@ class LmsTest extends TestCase
         $assignment = LmsAssignment::create([
             'course_id' => $this->course->id,
             'title' => 'Past Due',
+            'assignment_type' => 'text',
             'max_score' => 100,
             'deadline' => now()->subDay(), // Already past due
             'is_published' => true,
@@ -1233,7 +1235,7 @@ class LmsTest extends TestCase
             'is_published' => true,
         ]);
 
-        $response = $this->actingAs($this->siswaUser)->post('/siswa/lms/materials/' . $material->id . '/track', [
+        $response = $this->actingAs($this->siswaUser)->postJson('/siswa/lms/materials/' . $material->id . '/track', [
             'status' => 'completed',
             'time_spent' => 120,
         ]);
@@ -1246,11 +1248,11 @@ class LmsTest extends TestCase
             'progress_percent' => 100,
         ]);
 
-        // Student should receive +10 reputation points
+        // Siswa mendapat +20 poin reputasi (sekali) saat menyelesaikan materi
         $this->assertDatabaseHas('reputation_logs', [
             'user_id' => $this->siswaUser->id,
-            'points' => 10,
-            'category' => 'lms',
+            'points' => 20,
+            'category' => 'lms_material',
         ]);
     }
 
