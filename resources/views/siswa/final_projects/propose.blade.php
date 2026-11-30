@@ -15,9 +15,18 @@ $entityName = $isSMA ? 'Penelitian Ilmiah' : 'Project Akhir';
             </div>
             Pengajuan Usulan {{ $entityName }}
         </h1>
-        <p class="text-sm md:text-base text-gray-900 leading-relaxed font-bold pl-1">
-            Siswa Kelas XII {{ $student->school->type === 'SMA' ? 'SMA Swasta Pembda Nias' : 'SMKS Swasta Pembda Nias' }} wajib menyusun {{ $student->school->type === 'SMA' ? 'Penelitian Ilmiah' : 'Project Akhir' }} sebagai syarat kelulusan akademis.
-        </p>
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pl-1">
+            <p class="text-sm md:text-base text-gray-900 leading-relaxed font-bold">
+                @if($isSMA)
+                    Siswa Kelas XII SMA Swasta Pembda Nias wajib menyusun Penelitian Ilmiah sebagai syarat kelulusan akademis.
+                @else
+                    Siswa SMKS Pembda Nias (Kelas X, XI, dan XII) dapat membentuk kelompok (3–5 orang) dan mengajukan Judul &amp; Ide Produk Proyek Akhir Kompetensi dengan Analisis Kesamaan AI.
+                @endif
+            </p>
+            <a href="{{ route('siswa.final-project.archive') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 border-2 border-indigo-300 text-indigo-800 hover:bg-indigo-100 text-xs font-black flex-shrink-0 transition">
+                <i class="fas fa-database"></i> Cek Bank Proyek Terdahulu
+            </a>
+        </div>
     </div>
 
     {{-- Stepper Guideline Card --}}
@@ -81,16 +90,174 @@ $entityName = $isSMA ? 'Penelitian Ilmiah' : 'Project Akhir';
     @endif
 
     @if($student->school->type === 'SMK')
-        <div class="bg-white rounded-3xl border-2 border-indigo-300 shadow-md p-8 md:p-12 text-center space-y-4">
-            <div class="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-sm">
-                <i class="fas fa-users-cog"></i>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6" x-data="{ memberSearch: '' }">
+            {{-- Form Card SMK --}}
+            <div class="md:col-span-2 bg-white rounded-3xl border-2 border-gray-300 shadow-md p-6 md:p-8 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-200 pb-3">
+                    <h2 class="text-base font-black text-gray-950 flex items-center gap-2">
+                        <i class="fas fa-robot text-indigo-600"></i> Form Pengajuan Proyek Akhir Kompetensi (Analisis AI)
+                    </h2>
+                    <span class="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-black">
+                        Kelas {{ $classroom->class_name }} (Tingkat {{ $classroom->grade_level }})
+                    </span>
+                </div>
+
+                <form action="{{ route('siswa.final-project.propose') }}" method="POST" class="space-y-5">
+                    @csrf
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="group_name" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Nama Kelompok <span class="text-rose-600">*</span></label>
+                            <input type="text" name="group_name" id="group_name" required value="{{ old('group_name') }}" placeholder="Contoh: Tim Inovasi Otomotif 1" class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">
+                            @error('group_name') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="major_code" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Program Keahlian <span class="text-rose-600">*</span></label>
+                            <select name="major_code" id="major_code" required class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950 bg-white">
+                                @php $selMajor = old('major_code', $detectedMajor ?? ''); @endphp
+                                <option value="">-- Pilih Program Keahlian --</option>
+                                <option value="TKR" {{ $selMajor === 'TKR' ? 'selected' : '' }}>TKR — Teknik Kendaraan Ringan</option>
+                                <option value="TSM" {{ $selMajor === 'TSM' ? 'selected' : '' }}>TSM — Teknik Sepeda Motor</option>
+                                <option value="DPIB" {{ $selMajor === 'DPIB' ? 'selected' : '' }}>DPIB — Desain Pemodelan &amp; Informasi Bangunan</option>
+                                <option value="TE" {{ $selMajor === 'TE' ? 'selected' : '' }}>TE — Teknik Elektronika</option>
+                                <option value="TJKT" {{ $selMajor === 'TJKT' ? 'selected' : '' }}>TJKT — Teknik Jaringan Komputer &amp; Telekomunikasi</option>
+                            </select>
+                            @error('major_code') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="title" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Judul Proyek Akhir <span class="text-rose-600">*</span></label>
+                        <input type="text" name="title" id="title" required value="{{ old('title') }}" placeholder="Contoh: Rancang Bangun Alat Uji Injektor Otomatis Berbasis Mikrokontroler" class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">
+                        @error('title') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="background_problem" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Latar Belakang &amp; Permasalahan <span class="text-rose-600">*</span></label>
+                            <textarea name="background_problem" id="background_problem" required rows="3" placeholder="Masalah nyata di bengkel/industri/masyarakat yang ingin diselesaikan..." class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">{{ old('background_problem') }}</textarea>
+                            @error('background_problem') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="product_idea" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Ide / Konsep Produk <span class="text-rose-600">*</span></label>
+                            <textarea name="product_idea" id="product_idea" required rows="3" placeholder="Konsep utama produk atau sistem yang akan dibuat..." class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">{{ old('product_idea') }}</textarea>
+                            @error('product_idea') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="abstract" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Deskripsi Produk Akhir</label>
+                        <textarea name="abstract" id="abstract" rows="2" placeholder="Ringkasan deskripsi produk akhir (opsional, otomatis mengambil dari Ide Produk jika dikosongkan)..." class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">{{ old('abstract') }}</textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="functions_benefits" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Fungsi &amp; Manfaat <span class="text-rose-600">*</span></label>
+                            <textarea name="functions_benefits" id="functions_benefits" required rows="3" placeholder="Apa fungsi utama dan manfaat produk bagi pengguna?" class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">{{ old('functions_benefits') }}</textarea>
+                            @error('functions_benefits') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="working_mechanism" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Cara Kerja / Mekanisme <span class="text-rose-600">*</span></label>
+                            <textarea name="working_mechanism" id="working_mechanism" required rows="3" placeholder="Alur kerja atau mekanisme operasional alat/sistem..." class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">{{ old('working_mechanism') }}</textarea>
+                            @error('working_mechanism') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="technology_materials" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Teknologi, Alat, atau Bahan Utama <span class="text-rose-600">*</span></label>
+                            <textarea name="technology_materials" id="technology_materials" required rows="3" placeholder="Komponen, software, mikrokontroler, mesin, atau bahan utama..." class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">{{ old('technology_materials') }}</textarea>
+                            @error('technology_materials') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="innovation_advantages" class="block text-xs font-black text-gray-950 uppercase tracking-wider mb-1.5">Keunggulan / Inovasi</label>
+                            <textarea name="innovation_advantages" id="innovation_advantages" rows="3" placeholder="Nilai tambah atau pembeda dibanding produk yang sudah ada..." class="w-full border-2 border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-950">{{ old('innovation_advantages') }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="block text-xs font-black text-gray-950 uppercase tracking-wider">
+                                Pilih 2–4 Anggota Kelompok <span class="text-indigo-700 font-bold normal-case">(Total 3–5 siswa bersama Anda sebagai Ketua)</span>
+                            </label>
+                            <input type="text" x-model="memberSearch" placeholder="Cari nama / kelas siswa..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-bold text-gray-800 w-56">
+                        </div>
+
+                        <div class="bg-gray-50 border-2 border-gray-300 rounded-2xl p-4 max-h-60 overflow-y-auto space-y-2">
+                            @forelse($classmates as $cm)
+                                @php
+                                    $cmCls = $cm->currentClassroom->first()?->class_name ?? '-';
+                                    $searchKey = strtolower($cm->full_name . ' ' . $cmCls . ' ' . ($cm->nisn ?? ''));
+                                @endphp
+                                <label x-show="memberSearch === '' || '{{ addslashes($searchKey) }}'.includes(memberSearch.toLowerCase())"
+                                    class="flex items-center p-3 bg-white border-2 border-gray-200 rounded-xl cursor-pointer hover:border-indigo-500 transition-all">
+                                    <div class="flex-shrink-0 relative flex items-center justify-center">
+                                        <input type="checkbox" name="member_ids[]" value="{{ $cm->id }}"
+                                            {{ is_array(old('member_ids')) && in_array($cm->id, old('member_ids')) ? 'checked' : '' }}
+                                            class="w-5 h-5 text-indigo-600 rounded border-2 border-gray-400 cursor-pointer"
+                                            style="position: relative !important; margin: 0 !important; float: none !important; opacity: 1 !important; appearance: checkbox !important; -webkit-appearance: checkbox !important;">
+                                    </div>
+                                    <div class="flex-1 min-w-0 pl-3">
+                                        <p class="text-xs font-black text-gray-950 truncate">{{ $cm->full_name }}</p>
+                                        <p class="text-[11px] text-gray-600 font-bold">Kelas: {{ $cmCls }} | NISN: {{ $cm->nisn ?? '-' }}</p>
+                                    </div>
+                                </label>
+                            @empty
+                                <div class="p-4 bg-amber-50 border-2 border-amber-500 rounded-xl text-amber-950 font-bold text-xs">
+                                    Belum ada siswa lain yang tersedia di sekolah Anda.
+                                </div>
+                            @endforelse
+                        </div>
+                        @error('member_ids') <p class="text-xs text-rose-600 mt-1 font-bold">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="flex flex-wrap justify-end gap-3 pt-3 border-t-2 border-gray-200">
+                        <button type="submit" name="submit_action" value="draft" class="bg-gray-100 hover:bg-gray-200 text-gray-800 border-2 border-gray-300 font-extrabold px-5 py-3 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i class="fas fa-save"></i> Simpan Draft
+                        </button>
+                        <button type="submit" name="submit_action" value="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-6 py-3 rounded-xl text-xs shadow-md hover:shadow-lg transition flex items-center gap-1.5">
+                            <i class="fas fa-robot"></i> Ajukan &amp; Analisis Kesamaan AI
+                        </button>
+                    </div>
+                </form>
             </div>
-            <h2 class="text-xl font-black text-gray-950">Menunggu Penetapan Panitia</h2>
-            <p class="text-sm font-bold text-gray-700 max-w-2xl mx-auto leading-relaxed">
-                Untuk Project Akhir SMK, <strong>Judul Project</strong> dan <strong>Kelompok</strong> Anda akan ditentukan dan dibentuk langsung oleh Panitia Project Akhir Sekolah. 
-                <br><br>
-                Silakan pantau terus portal ini secara berkala. Jika kelompok Anda telah dibentuk, halaman ini akan otomatis berubah menjadi halaman aktivitas Project Akhir Anda.
-            </p>
+
+            {{-- Sidebar Aturan Keputusan AI & Format --}}
+            <div class="space-y-6">
+                <div class="bg-white rounded-3xl border-2 border-indigo-200 shadow-md p-6 space-y-3">
+                    <h2 class="text-sm font-black text-gray-950 flex items-center gap-2 border-b border-gray-200 pb-2.5">
+                        <i class="fas fa-scale-balanced text-indigo-600"></i> Aturan Keputusan AI
+                    </h2>
+                    <div class="space-y-2 text-xs font-bold">
+                        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">0–30%: Diteruskan ke Admin (Risiko Rendah)</div>
+                        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">31–50%: Diteruskan dengan Peringatan</div>
+                        <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-900">51–75%: Wajib Revisi (Kemiripan Tinggi)</div>
+                        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">76–100%: Ditolak Sementara (Wajib Ide Baru)</div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border-2 border-gray-300 shadow-md p-6 space-y-4">
+                    <h2 class="text-sm font-black text-gray-950 flex items-center gap-2 border-b-2 border-gray-200 pb-3">
+                        <i class="fas fa-file-pdf text-rose-600"></i> Panduan &amp; Format {{ $entityName }}
+                    </h2>
+                    <div class="space-y-3">
+                        @forelse($formats as $f)
+                            <div class="flex items-start gap-3 p-3 bg-gray-50 rounded-2xl border border-gray-300">
+                                <div class="w-8 h-8 rounded-xl bg-rose-600 flex items-center justify-center text-white flex-shrink-0 text-xs">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs font-black text-gray-950 truncate">{{ $f->title }}</p>
+                                    <a href="{{ route('siswa.final-project.download-format', $f->id) }}" class="inline-flex items-center gap-1 text-xs text-indigo-700 font-black hover:underline mt-1">
+                                        <i class="fas fa-download"></i> Unduh File
+                                    </a>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-xs text-gray-600 font-bold">Belum ada file panduan yang diupload sekolah.</p>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
         </div>
     @else
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">

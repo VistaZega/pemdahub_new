@@ -113,7 +113,7 @@ class FinalProjectAdminController extends Controller
         $schoolId = $this->getSchoolId();
 
         $activeYear = \App\Models\AcademicYear::where('is_active', true)->first();
-        $query = FinalProject::with(['student.school', 'student.user', 'advisor.user']);
+        $query = FinalProject::with(['student.school', 'student.user', 'advisor.user', 'members.student', 'latestAiAnalysis']);
         if ($activeYear) {
             $query->where('academic_year_id', $activeYear->id);
         }
@@ -132,11 +132,21 @@ class FinalProjectAdminController extends Controller
             $query->where('status', $request->status);
         }
 
+        if ($request->filled('major_code')) {
+            $query->where('major_code', $request->major_code);
+        }
+
+        if ($request->filled('grade_level')) {
+            $query->where('grade_level', (int) $request->grade_level);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhereHas('student', function($sq) use ($search) {
+                  ->orWhere('group_name', 'like', "%{$search}%")
+                  ->orWhere('registration_number', 'like', "%{$search}%")
+                  ->orWhereHas('student', function ($sq) use ($search) {
                       $sq->where('full_name', 'like', "%{$search}%");
                   });
             });
@@ -202,24 +212,28 @@ class FinalProjectAdminController extends Controller
             }
         }
 
-        // Get class 12 classrooms from the selected school
+        $selectedSchool = $selectedSchoolId ? School::find($selectedSchoolId) : null;
+        $allowedGrades = ($selectedSchool && strtoupper($selectedSchool->type) === 'SMK') ? [10, 11, 12] : [12];
+
+        // Get eligible classrooms from the selected school (SMA: 12, SMK: 10/11/12)
         $classrooms = Classroom::where('academic_year_id', $activeYear->id)
-            ->where('grade_level', 12)
+            ->whereIn('grade_level', $allowedGrades)
             ->when($selectedSchoolId, fn($q) => $q->where('school_id', $selectedSchoolId))
+            ->orderBy('grade_level')
             ->orderBy('class_name')
             ->get();
 
         // Selected classroom for initial filter if requested
         $selectedClassroomId = $request->input('classroom_id');
 
-        // Fetch all available grade 12 students in the selected school who don't have a final project yet
+        // Fetch all available eligible students in the selected school who don't have a final project yet
         $studentsQuery = Student::with(['currentClassroom', 'classroom', 'school'])
             ->whereDoesntHave('finalProjectMemberships')
-            ->whereHas('studentClasses', function($q) use ($activeYear) {
+            ->whereHas('studentClasses', function ($q) use ($activeYear, $allowedGrades) {
                 $q->where('academic_year_id', $activeYear->id)
                   ->where('status', 'aktif')
-                  ->whereHas('classroom', function($cq) {
-                      $cq->where('grade_level', 12);
+                  ->whereHas('classroom', function ($cq) use ($allowedGrades) {
+                      $cq->whereIn('grade_level', $allowedGrades);
                   });
             })
             ->orderBy('full_name');
@@ -288,17 +302,29 @@ class FinalProjectAdminController extends Controller
         }
 
         $type = $leaderStudent->school->type === 'SMA' ? 'penelitian_ilmiah' : 'project_akhir';
+        $leaderClassroom = $leaderStudent->currentClassroom()->first();
+        $majorCode = $type === 'project_akhir'
+            ? (\App\Services\FinalProjectSimilarityService::resolveStudentMajorCode($leaderStudent) ?? 'UMUM')
+            : null;
+        $regNumber = $type === 'project_akhir'
+            ? FinalProject::generateRegistrationNumber($majorCode, (int) date('Y'))
+            : null;
 
         DB::beginTransaction();
         try {
             $project = FinalProject::create([
+                'registration_number' => $regNumber,
                 'student_id' => $leaderId,
                 'academic_year_id' => $activeYear->id,
                 'type' => $type,
+                'major_code' => $majorCode,
+                'grade_level' => $leaderClassroom ? (int) $leaderClassroom->grade_level : null,
                 'title' => $validated['title'],
                 'abstract' => $validated['abstract'] ?? 'Deskripsi ditentukan oleh Panitia',
                 'advisor_id' => $validated['advisor_id'],
                 'status' => 'approved', // Directly approved by Panitia
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
             ]);
 
             foreach ($validated['member_ids'] as $memberId) {
@@ -494,25 +520,41 @@ class FinalProjectAdminController extends Controller
         }
 
         $validated = $request->validate([
-            'action' => 'required|in:approve,reject',
+            'action' => 'required|in:approve,revision,reject',
             'advisor_id' => 'required_if:action,approve|nullable|exists:teachers,id',
-            'rejection_reason' => 'required_if:action,reject|nullable|string',
+            'rejection_reason' => 'required_if:action,reject,revision|nullable|string',
         ]);
 
         if ($validated['action'] === 'approve') {
-            // Verify advisor belongs to the same school
             $advisor = Teacher::findOrFail($validated['advisor_id']);
             if ($advisor->school_id != $project->student->school_id) {
                 return redirect()->back()->with('error', 'Guru pembimbing harus berasal dari sekolah yang sama dengan siswa.');
             }
 
+            $regNumber = $project->registration_number;
+            if (!$regNumber && $project->type === 'project_akhir') {
+                $majorCode = $project->major_code
+                    ?: (\App\Services\FinalProjectSimilarityService::resolveStudentMajorCode($project->student) ?? 'UMUM');
+                $regNumber = FinalProject::generateRegistrationNumber($majorCode, (int) date('Y'));
+            }
+
             $project->update([
+                'registration_number' => $regNumber,
                 'advisor_id' => $validated['advisor_id'],
                 'status' => 'approved',
                 'rejection_reason' => null,
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
             ]);
 
-            return redirect()->route('admin.final-projects.proposals.index')->with('success', 'Judul disetujui dan Guru Pembimbing berhasil ditugaskan.');
+            return redirect()->route('admin.final-projects.proposals.index')->with('success', 'Judul disetujui, Nomor Registrasi diterbitkan, dan Guru Pembimbing berhasil ditugaskan.');
+        } elseif ($validated['action'] === 'revision') {
+            $project->update([
+                'status' => FinalProject::STATUS_REVISION,
+                'rejection_reason' => $validated['rejection_reason'],
+            ]);
+
+            return redirect()->route('admin.final-projects.proposals.index')->with('success', 'Pengajuan dikembalikan ke kelompok untuk revisi.');
         } else {
             $project->update([
                 'advisor_id' => null,
@@ -522,6 +564,95 @@ class FinalProjectAdminController extends Controller
 
             return redirect()->route('admin.final-projects.proposals.index')->with('success', 'Pengajuan judul berhasil ditolak.');
         }
+    }
+
+    public function proposalsDownloadApproval($id)
+    {
+        $isSA = $this->isSuperAdmin();
+        $schoolId = $this->getSchoolId();
+
+        $project = FinalProject::with(['student.school', 'academicYear', 'advisor.user', 'members.student.currentClassroom', 'approver', 'latestAiAnalysis'])->findOrFail($id);
+        if (!$isSA && $project->student->school_id != $schoolId) {
+            abort(403);
+        }
+
+        if (!in_array($project->status, ['approved', 'in_progress', 'ready_for_exam', 'completed'], true)) {
+            return redirect()->back()->with('error', 'Lembar persetujuan hanya dapat diunduh untuk proyek yang telah disetujui.');
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.lembar_persetujuan_project', compact('project'));
+        $filename = 'Lembar_Persetujuan_' . str_replace(['/', '\\'], '-', $project->registration_number ?: ('PROYEK-' . $project->id)) . '.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    public function proposalsExportCsv(Request $request)
+    {
+        $projects = $this->buildFilteredProposalsQuery($request)->get();
+        $labels = FinalProject::getStatusLabels();
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="rekap_proyek_akhir_' . date('Ymd_His') . '.csv"',
+        ];
+
+        $callback = function () use ($projects, $labels) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['No', 'No. Registrasi', 'Nama Kelompok', 'Ketua', 'Jurusan', 'Tingkat', 'Judul Proyek', 'Skor AI (%)', 'Pembimbing', 'Status']);
+            foreach ($projects as $i => $p) {
+                fputcsv($out, [
+                    $i + 1,
+                    $p->registration_number ?? '-',
+                    $p->group_name ?: ($p->student->full_name ?? '-'),
+                    $p->student->full_name ?? '-',
+                    $p->major_code ?? '-',
+                    $p->grade_level ?? '-',
+                    $p->title,
+                    $p->similarity_score !== null ? number_format((float) $p->similarity_score, 0) : '-',
+                    $p->advisor->full_name ?? '-',
+                    $labels[$p->status] ?? $p->status,
+                ]);
+            }
+            fclose($out);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    public function proposalsExportPdf(Request $request)
+    {
+        $projects = $this->buildFilteredProposalsQuery($request)->get();
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.rekap_final_projects', compact('projects'))->setPaper('a4', 'landscape');
+        return $pdf->download('Rekap_Proyek_Akhir_' . date('Ymd_His') . '.pdf');
+    }
+
+    private function buildFilteredProposalsQuery(Request $request)
+    {
+        $isSA = $this->isSuperAdmin();
+        $schoolId = $this->getSchoolId();
+        $activeYear = AcademicYear::where('is_active', true)->first();
+
+        $query = FinalProject::with(['student.school', 'advisor', 'members'])
+            ->when($activeYear, fn($q) => $q->where('academic_year_id', $activeYear->id));
+
+        if (!$isSA) {
+            $query->whereHas('student', fn($q) => $q->where('school_id', $schoolId));
+        } elseif ($request->filled('school_id')) {
+            $query->whereHas('student', fn($q) => $q->where('school_id', $request->school_id));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('major_code')) {
+            $query->where('major_code', $request->major_code);
+        }
+        if ($request->filled('grade_level')) {
+            $query->where('grade_level', (int) $request->grade_level);
+        }
+
+        return $query->latest('id');
     }
 
     // ==========================================

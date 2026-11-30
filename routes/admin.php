@@ -556,12 +556,15 @@ Route::prefix('admin')->name('admin.')->middleware('auth', 'role:superadmin,admi
         Route::delete('/formats/{format}', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'formatsDestroy'])->name('formats.destroy');
 
         Route::get('/proposals', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsIndex'])->name('proposals.index');
+        Route::get('/proposals/export-csv', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsExportCsv'])->name('proposals.export-csv');
+        Route::get('/proposals/export-pdf', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsExportPdf'])->name('proposals.export-pdf');
         Route::get('/proposals/create', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsCreate'])->name('proposals.create');
         Route::post('/proposals/store', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsStore'])->name('proposals.store');
         Route::get('/proposals/{project}/edit', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsEdit'])->name('proposals.edit');
         Route::put('/proposals/{project}', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsUpdate'])->name('proposals.update');
         Route::delete('/proposals/{project}', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsDestroy'])->name('proposals.destroy');
         Route::post('/proposals/{project}/assign', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsAssign'])->name('proposals.assign');
+        Route::get('/proposals/{project}/approval-letter', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'proposalsDownloadApproval'])->name('proposals.approval-letter');
 
         Route::get('/exams', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'examsIndex'])->name('exams.index');
         Route::post('/exams/{project}/schedule', [App\Http\Controllers\Admin\FinalProjectAdminController::class, 'examsSchedule'])->name('exams.schedule');

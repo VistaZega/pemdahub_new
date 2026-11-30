@@ -106,6 +106,8 @@ Route::prefix('m')->name('mobile.')->group(function () {
         Route::get('/project-akhir', fn() => redirect()->route('mobile.final-project'))->name('project-akhir');
         Route::get('/penelitian-akhir', fn() => redirect()->route('mobile.final-project'))->name('penelitian-akhir');
         Route::post('/final-project/propose', [MobileStudentController::class, 'proposeFinalProject'])->name('final-project.propose');
+        Route::post('/final-project/revise', [MobileStudentController::class, 'reviseFinalProject'])->name('final-project.revise');
+        Route::get('/final-project/approval-letter', [MobileStudentController::class, 'downloadFinalProjectApprovalLetter'])->name('final-project.approval-letter');
         Route::post('/final-project/log', [MobileStudentController::class, 'storeFinalProjectLog'])->name('final-project.log');
         Route::get('/final-project/download-format/{format}', [MobileStudentController::class, 'downloadFinalProjectFormat'])->name('final-project.download-format');
 

@@ -72,6 +72,12 @@
             </div>
 
             <div class="flex items-center gap-3 flex-wrap">
+                <a href="{{ route('admin.final-projects.proposals.export-csv', request()->query()) }}" class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-black text-xs border border-white/25 transition">
+                    <i class="fas fa-file-csv text-emerald-300"></i> Ekspor Excel/CSV
+                </a>
+                <a href="{{ route('admin.final-projects.proposals.export-pdf', request()->query()) }}" class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-black text-xs border border-white/25 transition">
+                    <i class="fas fa-file-pdf text-rose-300"></i> Ekspor PDF
+                </a>
                 <a href="{{ route('admin.final-projects.proposals.create') }}" class="group inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all border border-emerald-300">
                     <div class="w-6 h-6 rounded-xl bg-slate-950/10 flex items-center justify-center text-slate-950">
                         <i class="fas fa-plus text-xs group-hover:rotate-90 transition-transform duration-300"></i>
@@ -182,24 +188,44 @@
             </div>
 
             {{-- Filter Status --}}
-            <div class="md:col-span-3">
+            <div class="md:col-span-2">
                 <select name="status" onchange="this.form.submit()" 
-                        class="w-full bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-4 py-2.5 text-xs md:text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all cursor-pointer">
-                    <option value="">Semua Status Proyek...</option>
-                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>⏳ Pending (Menunggu)</option>
-                    <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>✅ Disetujui (Approved)</option>
-                    <option value="in_progress" {{ request('status') === 'in_progress' ? 'selected' : '' }}>📘 Pengerjaan / Bimbingan</option>
-                    <option value="ready_for_exam" {{ request('status') === 'ready_for_exam' ? 'selected' : '' }}>🎯 Layak Sidang / Ujian</option>
+                        class="w-full bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all cursor-pointer">
+                    <option value="">Semua Status...</option>
+                    <option value="draft" {{ request('status') === 'draft' ? 'selected' : '' }}>📝 Draft</option>
+                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>⏳ Menunggu Validasi</option>
+                    <option value="revision" {{ request('status') === 'revision' ? 'selected' : '' }}>✏️ Wajib Revisi</option>
+                    <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>✅ Disetujui</option>
+                    <option value="in_progress" {{ request('status') === 'in_progress' ? 'selected' : '' }}>📘 Bimbingan</option>
+                    <option value="ready_for_exam" {{ request('status') === 'ready_for_exam' ? 'selected' : '' }}>🎯 Layak Sidang</option>
                     <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>🎓 Selesai / Lulus</option>
                     <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>❌ Ditolak</option>
                 </select>
             </div>
 
+            {{-- Filter Jurusan & Tingkat --}}
+            <div class="md:col-span-2">
+                <select name="major_code" onchange="this.form.submit()" class="w-full bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-900 cursor-pointer">
+                    <option value="">Semua Jurusan...</option>
+                    @foreach(['TKR', 'TSM', 'DPIB', 'TE', 'TJKT'] as $mj)
+                        <option value="{{ $mj }}" {{ request('major_code') === $mj ? 'selected' : '' }}>{{ $mj }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <select name="grade_level" onchange="this.form.submit()" class="w-full bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-900 cursor-pointer">
+                    <option value="">Semua Tingkat...</option>
+                    <option value="10" {{ request('grade_level') == '10' ? 'selected' : '' }}>Kelas X</option>
+                    <option value="11" {{ request('grade_level') == '11' ? 'selected' : '' }}>Kelas XI</option>
+                    <option value="12" {{ request('grade_level') == '12' ? 'selected' : '' }}>Kelas XII</option>
+                </select>
+            </div>
+
             {{-- Filter Sekolah (Khusus Super Admin) --}}
             @if($isSA)
-                <div class="md:col-span-3">
+                <div class="md:col-span-2">
                     <select name="school_id" onchange="this.form.submit()" 
-                            class="w-full bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-4 py-2.5 text-xs md:text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all cursor-pointer">
+                            class="w-full bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all cursor-pointer">
                         <option value="">Semua Sekolah...</option>
                         @foreach($schools as $sch)
                             <option value="{{ $sch->id }}" {{ request('school_id') == $sch->id ? 'selected' : '' }}>
@@ -211,7 +237,7 @@
             @endif
 
             {{-- Tombol Filter & Reset --}}
-            <div class="{{ $isSA ? 'md:col-span-2' : 'md:col-span-5' }} flex items-center gap-4">
+            <div class="{{ $isSA ? 'md:col-span-12 flex justify-end' : 'md:col-span-2 flex' }} items-center gap-3">
                 <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 px-4 rounded-2xl text-xs md:text-sm shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-1.5">
                     <i class="fas fa-filter text-xs"></i> Filter
                 </button>
@@ -312,6 +338,19 @@
                             {{-- Kolom Judul & Guru Pembimbing --}}
                             <td class="py-8 px-5 align-top min-w-[280px]">
                                 <div class="space-y-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @if($p->registration_number)
+                                            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-black">{{ $p->registration_number }}</span>
+                                        @endif
+                                        @if($p->major_code)
+                                            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-black">{{ $p->major_code }} {{ $p->grade_level ? 'Kls ' . $p->grade_level : '' }}</span>
+                                        @endif
+                                        @if($p->similarity_score !== null)
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-black border {{ $p->similarity_score <= 30 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($p->similarity_score <= 50 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-800 border-rose-200') }}">
+                                                <i class="fas fa-robot mr-0.5"></i> AI: {{ number_format((float) $p->similarity_score, 0) }}%
+                                            </span>
+                                        @endif
+                                    </div>
                                     <h4 class="font-extrabold text-slate-900 text-sm leading-snug hover:text-indigo-600 transition-colors" title="{{ $p->title }}">
                                         {{ $p->title }}
                                     </h4>
@@ -366,6 +405,15 @@
                                                 title="Verifikasi & Tetapkan Pembimbing">
                                             <i class="fas fa-circle-check text-xs"></i> Verifikasi
                                         </button>
+                                    @endif
+
+                                    {{-- Tombol Unduh Lembar Persetujuan PDF --}}
+                                    @if(in_array($p->status, ['approved', 'in_progress', 'ready_for_exam', 'completed']))
+                                        <a href="{{ route('admin.final-projects.proposals.approval-letter', $p->id) }}"
+                                           class="inline-flex items-center justify-center w-8 h-8 bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white rounded-xl text-xs border border-indigo-200 shadow-sm transition-all"
+                                           title="Unduh Lembar Persetujuan PDF">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
                                     @endif
 
                                     {{-- Tombol Edit --}}

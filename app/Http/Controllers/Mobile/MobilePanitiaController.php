@@ -253,6 +253,13 @@ class MobilePanitiaController extends Controller
             if (!empty($validated['advisor_id'])) {
                 $project->advisor_id = $validated['advisor_id'];
             }
+            if (!$project->registration_number && $project->type === 'project_akhir') {
+                $majorCode = $project->major_code
+                    ?: (\App\Services\FinalProjectSimilarityService::resolveStudentMajorCode($project->student) ?? 'UMUM');
+                $project->registration_number = FinalProject::generateRegistrationNumber($majorCode, (int) date('Y'));
+            }
+            $project->approved_by = \Illuminate\Support\Facades\Auth::id();
+            $project->approved_at = now();
             $project->rejection_reason = null;
         } elseif ($validated['status'] === 'rejected' || $validated['status'] === 'revision') {
             $project->rejection_reason = $validated['rejection_reason'] ?? 'Proposal memerlukan perbaikan oleh siswa.';

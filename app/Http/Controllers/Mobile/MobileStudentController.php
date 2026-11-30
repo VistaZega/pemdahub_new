@@ -659,35 +659,54 @@ class MobileStudentController extends Controller
         $gradeLevel = $classroom?->grade_level ?? $student->grade_level;
         $schoolType = strtoupper($student->school->type ?? '');
 
-        if (!in_array($schoolType, ['SMA', 'SMK']) || $gradeLevel != 12) {
-            return redirect()->route('mobile.dashboard')->with('error', 'Akses ditolak: Menu Project/Penelitian Akhir hanya untuk siswa Kelas XII SMA atau SMK.');
+        if (!in_array($schoolType, ['SMA', 'SMK'])) {
+            return redirect()->route('mobile.dashboard')->with('error', 'Akses ditolak: Menu Project/Penelitian Akhir hanya untuk siswa SMA atau SMK.');
+        }
+
+        if ($schoolType === 'SMA' && $gradeLevel != 12) {
+            return redirect()->route('mobile.dashboard')->with('error', 'Akses ditolak: Untuk SMA hanya untuk siswa Kelas XII.');
+        }
+
+        if ($schoolType === 'SMK' && !in_array((int) $gradeLevel, [10, 11, 12], true)) {
+            return redirect()->route('mobile.dashboard')->with('error', 'Akses ditolak: Hanya untuk siswa aktif SMK.');
         }
 
         $project = $student->currentFinalProject();
         $formats = FinalProjectFormat::where('school_id', $student->school_id)->get();
         $stages = FinalProject::getStages();
         $classmates = collect();
+        $detectedMajor = \App\Services\FinalProjectSimilarityService::resolveStudentMajorCode($student);
 
         if ($project) {
-            $project->load(['advisor.user', 'examiner.user', 'members.student.user']);
+            $project->load(['advisor.user', 'examiner.user', 'members.student.user', 'latestAiAnalysis']);
             $logs = $project->logs()->orderByDesc('log_date')->get();
         } else {
             $logs = collect();
             if ($schoolType === 'SMA' && $classroom) {
-                // Teman sekelas yang belum memiliki kelompok
                 $classmates = $classroom->students()
                     ->where('students.id', '!=', $student->id)
                     ->whereDoesntHave('finalProjectMemberships')
                     ->orderBy('full_name')
                     ->get();
+            } elseif ($schoolType === 'SMK' && $classroom) {
+                $classmates = \App\Models\Student::with(['currentClassroom', 'major'])
+                    ->where('school_id', $student->school_id)
+                    ->where('id', '!=', $student->id)
+                    ->whereDoesntHave('finalProjectMemberships')
+                    ->whereHas('studentClasses', function ($q) use ($classroom) {
+                        $q->where('academic_year_id', $classroom->academic_year_id)
+                            ->where('status', 'aktif');
+                    })
+                    ->orderBy('full_name')
+                    ->get();
             }
         }
 
-        return view('mobile.student.final_project', compact('student', 'classroom', 'schoolType', 'project', 'logs', 'formats', 'stages', 'classmates'));
+        return view('mobile.student.final_project', compact('student', 'classroom', 'schoolType', 'project', 'logs', 'formats', 'stages', 'classmates', 'detectedMajor'));
     }
 
     /**
-     * Pengajuan Proposal Penelitian Akhir Siswa (Khusus SMA)
+     * Pengajuan Proposal Penelitian/Proyek Akhir Siswa (SMA XII & SMK X/XI/XII)
      */
     public function proposeFinalProject(Request $request)
     {
@@ -698,58 +717,210 @@ class MobileStudentController extends Controller
 
         $classroom = $student->currentClassroom()->first();
         $schoolType = strtoupper($student->school->type ?? '');
-        $gradeLevel = $classroom?->grade_level ?? $student->grade_level;
+        $gradeLevel = (int) ($classroom?->grade_level ?? $student->grade_level);
 
-        if ($schoolType !== 'SMA' || $gradeLevel != 12) {
-            return back()->with('error', 'Pengajuan proposal mandiri hanya untuk siswa Kelas XII SMA.');
+        if (!in_array($schoolType, ['SMA', 'SMK'])) {
+            return back()->with('error', 'Menu ini hanya untuk siswa SMA atau SMK.');
+        }
+
+        if ($schoolType === 'SMA' && $gradeLevel !== 12) {
+            return back()->with('error', 'Pengajuan proposal SMA hanya untuk siswa Kelas XII.');
         }
 
         if ($student->currentFinalProject()) {
-            return back()->with('error', 'Anda sudah terdaftar dalam kelompok Penelitian Akhir.');
+            return back()->with('error', 'Anda sudah terdaftar dalam kelompok Proyek/Penelitian Akhir.');
         }
 
+        if ($schoolType === 'SMA') {
+            $validated = $request->validate([
+                'title' => 'required|string|max:255',
+                'abstract' => 'required|string',
+                'member_ids' => 'nullable|array',
+                'member_ids.*' => 'exists:students,id',
+            ]);
+
+            DB::beginTransaction();
+            try {
+                $project = FinalProject::create([
+                    'student_id' => $student->id,
+                    'academic_year_id' => $classroom->academic_year_id,
+                    'type' => 'penelitian_ilmiah',
+                    'grade_level' => $gradeLevel,
+                    'title' => $validated['title'],
+                    'abstract' => $validated['abstract'],
+                    'status' => 'pending',
+                ]);
+
+                FinalProjectMember::create([
+                    'final_project_id' => $project->id,
+                    'student_id' => $student->id,
+                    'role' => 'leader',
+                ]);
+
+                if (!empty($validated['member_ids'])) {
+                    foreach ($validated['member_ids'] as $memberId) {
+                        FinalProjectMember::create([
+                            'final_project_id' => $project->id,
+                            'student_id' => $memberId,
+                            'role' => 'member',
+                        ]);
+                    }
+                }
+
+                DB::commit();
+                return redirect()->route('mobile.final-project')->with('success', 'Proposal Penelitian Akhir berhasil diajukan dan menunggu persetujuan Panitia.');
+            } catch (\Exception $e) {
+                DB::rollBack();
+                return back()->with('error', 'Gagal mengajukan proposal: ' . $e->getMessage())->withInput();
+            }
+        }
+
+        // SMK: Pengajuan Proyek Akhir Kompetensi + AI Similarity
         $validated = $request->validate([
+            'group_name' => 'required|string|max:150',
+            'major_code' => 'required|string|in:TKR,TSM,DPIB,TE,TJKT',
             'title' => 'required|string|max:255',
-            'abstract' => 'required|string',
-            'member_ids' => 'nullable|array',
+            'background_problem' => 'required|string',
+            'product_idea' => 'required|string',
+            'abstract' => 'nullable|string',
+            'functions_benefits' => 'required|string',
+            'working_mechanism' => 'required|string',
+            'technology_materials' => 'required|string',
+            'innovation_advantages' => 'nullable|string',
+            'member_ids' => 'required|array|min:2|max:4',
             'member_ids.*' => 'exists:students,id',
+            'submit_action' => 'nullable|in:draft,submit',
         ]);
+
+        $submitAction = $validated['submit_action'] ?? 'submit';
 
         DB::beginTransaction();
         try {
             $project = FinalProject::create([
                 'student_id' => $student->id,
                 'academic_year_id' => $classroom->academic_year_id,
-                'type' => 'penelitian_ilmiah',
+                'type' => 'project_akhir',
+                'group_name' => $validated['group_name'],
+                'major_code' => $validated['major_code'],
+                'grade_level' => $gradeLevel,
                 'title' => $validated['title'],
-                'abstract' => $validated['abstract'],
-                'status' => 'pending',
+                'abstract' => ($validated['abstract'] ?? null) ?: $validated['product_idea'],
+                'background_problem' => $validated['background_problem'],
+                'product_idea' => $validated['product_idea'],
+                'functions_benefits' => $validated['functions_benefits'],
+                'working_mechanism' => $validated['working_mechanism'],
+                'technology_materials' => $validated['technology_materials'],
+                'innovation_advantages' => $validated['innovation_advantages'] ?? null,
+                'status' => $submitAction === 'draft' ? FinalProject::STATUS_DRAFT : FinalProject::STATUS_SUBMITTED,
             ]);
 
-            // Add leader
             FinalProjectMember::create([
                 'final_project_id' => $project->id,
                 'student_id' => $student->id,
-                'role' => 'leader'
+                'role' => 'leader',
             ]);
 
-            // Add members
-            if (!empty($validated['member_ids'])) {
-                foreach ($validated['member_ids'] as $memberId) {
+            foreach ($validated['member_ids'] as $memberId) {
+                if ((int) $memberId !== (int) $student->id) {
                     FinalProjectMember::create([
                         'final_project_id' => $project->id,
                         'student_id' => $memberId,
-                        'role' => 'member'
+                        'role' => 'member',
                     ]);
                 }
             }
 
             DB::commit();
-            return redirect()->route('mobile.final-project')->with('success', 'Proposal Penelitian Akhir berhasil diajukan dan menunggu persetujuan Panitia.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Gagal mengajukan proposal: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Gagal mengajukan proyek: ' . $e->getMessage())->withInput();
         }
+
+        if ($submitAction === 'draft') {
+            return redirect()->route('mobile.final-project')->with('success', 'Pengajuan disimpan sebagai Draft.');
+        }
+
+        $analysis = app(\App\Services\FinalProjectSimilarityService::class)->analyze($project);
+
+        return redirect()->route('mobile.final-project')->with(
+            'success',
+            'Analisis AI selesai (Kesamaan: ' . number_format((float) $analysis->overall_similarity, 0) . '% — ' . $analysis->decision_label . ').'
+        );
+    }
+
+    public function reviseFinalProject(Request $request)
+    {
+        $student = $this->getStudent();
+        if (!$student) {
+            return back()->with('error', 'Data siswa tidak ditemukan.');
+        }
+
+        $project = $student->currentFinalProject();
+        if (!$project || !in_array($project->status, [FinalProject::STATUS_DRAFT, FinalProject::STATUS_REVISION, FinalProject::STATUS_REJECTED], true)) {
+            return back()->with('error', 'Pengajuan tidak dapat direvisi pada status saat ini.');
+        }
+
+        $validated = $request->validate([
+            'group_name' => 'required|string|max:150',
+            'major_code' => 'required|string|in:TKR,TSM,DPIB,TE,TJKT',
+            'title' => 'required|string|max:255',
+            'background_problem' => 'required|string',
+            'product_idea' => 'required|string',
+            'abstract' => 'nullable|string',
+            'functions_benefits' => 'required|string',
+            'working_mechanism' => 'required|string',
+            'technology_materials' => 'required|string',
+            'innovation_advantages' => 'nullable|string',
+            'submit_action' => 'nullable|in:draft,submit',
+        ]);
+
+        $submitAction = $validated['submit_action'] ?? 'submit';
+
+        $project->update([
+            'group_name' => $validated['group_name'],
+            'major_code' => $validated['major_code'],
+            'title' => $validated['title'],
+            'abstract' => ($validated['abstract'] ?? null) ?: $validated['product_idea'],
+            'background_problem' => $validated['background_problem'],
+            'product_idea' => $validated['product_idea'],
+            'functions_benefits' => $validated['functions_benefits'],
+            'working_mechanism' => $validated['working_mechanism'],
+            'technology_materials' => $validated['technology_materials'],
+            'innovation_advantages' => $validated['innovation_advantages'] ?? null,
+            'status' => $submitAction === 'draft' ? FinalProject::STATUS_DRAFT : FinalProject::STATUS_SUBMITTED,
+        ]);
+
+        if ($submitAction === 'draft') {
+            return redirect()->route('mobile.final-project')->with('success', 'Revisi disimpan sebagai Draft.');
+        }
+
+        $analysis = app(\App\Services\FinalProjectSimilarityService::class)->analyze($project);
+
+        return redirect()->route('mobile.final-project')->with(
+            'success',
+            'Revisi dianalisis AI (Kesamaan: ' . number_format((float) $analysis->overall_similarity, 0) . '% — ' . $analysis->decision_label . ').'
+        );
+    }
+
+    public function downloadFinalProjectApprovalLetter()
+    {
+        $student = $this->getStudent();
+        $project = $student?->currentFinalProject();
+
+        if (!$project || !in_array($project->status, [
+            FinalProject::STATUS_APPROVED,
+            FinalProject::STATUS_IN_PROGRESS,
+            FinalProject::STATUS_READY_FOR_EXAM,
+            FinalProject::STATUS_COMPLETED,
+        ], true)) {
+            return back()->with('error', 'Lembar persetujuan belum tersedia.');
+        }
+
+        $project->load(['student.school', 'academicYear', 'advisor.user', 'members.student.currentClassroom', 'approver', 'latestAiAnalysis']);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.lembar_persetujuan_project', compact('project'));
+        $filename = 'Lembar_Persetujuan_' . str_replace(['/', '\\'], '-', $project->registration_number ?: ('PROYEK-' . $project->id)) . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     /**

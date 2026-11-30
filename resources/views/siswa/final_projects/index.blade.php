@@ -6,7 +6,10 @@
     {{-- Header Banner based on Project Status --}}
     @php
         $statusColors = match($project->status) {
+            'draft' => 'from-slate-600 via-slate-700 to-gray-800',
+            'submitted', 'analyzing' => 'from-sky-600 via-blue-700 to-indigo-800',
             'pending' => 'from-amber-600 via-amber-700 to-yellow-700',
+            'revision' => 'from-orange-600 via-orange-700 to-amber-800',
             'rejected' => 'from-rose-600 via-rose-700 to-red-700',
             'approved', 'in_progress' => 'from-indigo-700 via-indigo-800 to-violet-900',
             'ready_for_exam' => 'from-cyan-600 via-cyan-700 to-blue-700',
@@ -15,9 +18,13 @@
         };
         $entityName = $project->type === 'penelitian_ilmiah' ? 'Penelitian Ilmiah' : 'Project Akhir';
         $statusLabels = match($project->status) {
-            'pending' => 'Menunggu Persetujuan Judul',
-            'rejected' => 'Judul ' . $entityName . ' Ditolak',
-            'approved' => 'Judul Disetujui (Mulai Bimbingan)',
+            'draft' => 'Draft (Belum Diajukan)',
+            'submitted' => 'Diajukan ke Sistem',
+            'analyzing' => 'Sedang Dianalisis AI',
+            'pending' => 'Menunggu Validasi Admin / Kaprodi',
+            'revision' => 'Wajib Revisi (Kemiripan Tinggi / Catatan Admin)',
+            'rejected' => 'Ditolak Sementara (Wajib Ide Baru)',
+            'approved' => 'Judul Disetujui (Proposal & Bimbingan)',
             'in_progress' => 'Dalam Pengerjaan & Bimbingan',
             'ready_for_exam' => 'Dinyatakan Layak Sidang / Ujian',
             'completed' => 'Lulus & Selesai',
@@ -25,7 +32,10 @@
         };
         
         $statusIcons = match($project->status) {
+            'draft' => 'fa-file-pen',
+            'submitted', 'analyzing' => 'fa-robot',
             'pending' => 'fa-clock',
+            'revision' => 'fa-pen-to-square',
             'rejected' => 'fa-times-circle',
             'approved' => 'fa-check-circle',
             'in_progress' => 'fa-spinner fa-spin',
@@ -48,32 +58,167 @@
                     {{ $project->title }}
                 </h1>
                 <p class="text-xs text-white font-bold">
-                    Jenis: <span class="underline decoration-white/60 decoration-2">{{ $project->type === 'penelitian_ilmiah' ? 'Penelitian Ilmiah (SMA)' : 'Project Akhir (SMK)' }}</span> | Kelas: <span class="bg-white/25 px-2 py-0.5 rounded font-black">{{ $classroom->class_name }}</span>
+                    Jenis: <span class="underline decoration-white/60 decoration-2">{{ $project->type === 'penelitian_ilmiah' ? 'Penelitian Ilmiah (SMA)' : 'Project Akhir (SMK)' }}</span>
+                    | Kelas: <span class="bg-white/25 px-2 py-0.5 rounded font-black">{{ $classroom->class_name }}</span>
+                    @if($project->major_code)
+                        | Jurusan: <span class="bg-white/25 px-2 py-0.5 rounded font-black">{{ $project->major_code }}</span>
+                    @endif
+                    @if($project->registration_number)
+                        | No. Reg: <span class="bg-emerald-500/80 px-2 py-0.5 rounded font-black">{{ $project->registration_number }}</span>
+                    @endif
                 </p>
             </div>
-            
-            @if($project->status === 'rejected')
-                <div class="flex-shrink-0">
+
+            <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                @if(in_array($project->status, ['approved', 'in_progress', 'ready_for_exam', 'completed']))
+                    <a href="{{ route('siswa.final-project.approval-letter') }}" class="bg-white hover:bg-gray-100 text-indigo-800 font-extrabold px-5 py-3 rounded-2xl text-xs shadow-md transition flex items-center gap-2">
+                        <i class="fas fa-file-pdf text-rose-600"></i> Unduh Lembar Persetujuan
+                    </a>
+                @endif
+                @if($project->status === 'rejected' && $project->type === 'penelitian_ilmiah')
                     <button onclick="toggleModal('repropose-modal')" class="bg-white hover:bg-gray-55 text-rose-700 font-extrabold px-6 py-3 rounded-2xl text-xs shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
                         <i class="fas fa-rotate-left"></i> Ajukan Judul Baru
                     </button>
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
         <div class="absolute right-0 bottom-0 opacity-20 text-[10rem] md:text-[12rem] transform translate-x-12 translate-y-12 pointer-events-none">
             <i class="fas fa-file-invoice"></i>
         </div>
     </div>
 
-    @if($project->status === 'rejected' && $project->rejection_reason)
+    @if(in_array($project->status, ['rejected', 'revision']) && $project->rejection_reason)
         <div class="bg-rose-100 border border-rose-350 text-rose-900 px-6 py-4 rounded-2xl text-xs md:text-sm shadow-md flex items-start gap-3">
             <div class="w-8 h-8 rounded-xl bg-rose-200 flex items-center justify-center text-rose-800 flex-shrink-0 mt-0.5 border border-rose-300">
                 <i class="fas fa-exclamation-triangle"></i>
             </div>
             <div>
-                <h4 class="font-extrabold text-rose-950 mb-0.5 text-xs md:text-sm">Catatan Penolakan Koordinator/Admin:</h4>
+                <h4 class="font-extrabold text-rose-950 mb-0.5 text-xs md:text-sm">Catatan Evaluasi Sistem / Admin:</h4>
                 <p class="italic font-bold">"{{ $project->rejection_reason }}"</p>
             </div>
+        </div>
+    @endif
+
+    {{-- Panel Hasil Analisis Kesamaan AI (Khusus Proyek Akhir SMK) --}}
+    @if($project->latestAiAnalysis)
+        @php $ai = $project->latestAiAnalysis; @endphp
+        <div class="bg-white rounded-3xl border-2 border-indigo-200 shadow-md p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
+                <div>
+                    <h3 class="text-sm md:text-base font-black text-gray-950 flex items-center gap-2">
+                        <i class="fas fa-robot text-indigo-600"></i> Hasil Analisis Kesamaan AI (Percobaan ke-{{ $ai->attempt_number }})
+                    </h3>
+                    <p class="text-xs font-bold text-gray-600 mt-0.5">{{ $ai->decision_label }}</p>
+                </div>
+                <div class="px-4 py-2 rounded-2xl font-black text-sm {{ $ai->overall_similarity <= 30 ? 'bg-emerald-100 text-emerald-800' : ($ai->overall_similarity <= 50 ? 'bg-amber-100 text-amber-800' : ($ai->overall_similarity <= 75 ? 'bg-orange-100 text-orange-800' : 'bg-rose-100 text-rose-800')) }}">
+                    Kesamaan Keseluruhan: {{ number_format((float) $ai->overall_similarity, 0) }}%
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-center">
+                @foreach([
+                    'Judul' => $ai->title_similarity,
+                    'Ide/Konsep' => $ai->idea_similarity,
+                    'Fungsi' => $ai->function_similarity,
+                    'Mekanisme' => $ai->mechanism_similarity,
+                    'Teknologi' => $ai->technology_similarity,
+                    'Produk' => $ai->product_similarity,
+                    'Masalah' => $ai->problem_similarity,
+                ] as $label => $score)
+                    <div class="p-3 rounded-2xl bg-gray-50 border border-gray-200">
+                        <p class="text-[10px] font-black text-gray-500 uppercase">{{ $label }}</p>
+                        <p class="text-base font-black text-gray-950 mt-1">{{ number_format((float) $score, 0) }}%</p>
+                    </div>
+                @endforeach
+            </div>
+
+            @if($ai->ai_recommendation)
+                <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-950">
+                    <span class="font-black uppercase text-[10px] text-indigo-700 block mb-1">Rekomendasi AI:</span>
+                    {{ $ai->ai_recommendation }}
+                </div>
+            @endif
+
+            @if(!empty($ai->similar_projects_json))
+                <div class="space-y-2">
+                    <p class="text-xs font-black text-gray-800 uppercase">Proyek Pembanding Terdekat:</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        @foreach($ai->similar_projects_json as $sp)
+                            <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs">
+                                <div class="flex items-center justify-between gap-2 font-black text-gray-900">
+                                    <span class="truncate">{{ $sp['title'] ?? '-' }}</span>
+                                    <span class="text-rose-600 flex-shrink-0">{{ $sp['similarity'] ?? 0 }}%</span>
+                                </div>
+                                @if(!empty($sp['reason']))
+                                    <p class="text-[11px] text-gray-600 mt-1">{{ $sp['reason'] }}</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </div>
+    @endif
+
+    {{-- Form Revisi Pengajuan SMK jika status draft / revision / rejected --}}
+    @if($project->type === 'project_akhir' && in_array($project->status, ['draft', 'revision', 'rejected']))
+        <div class="bg-white rounded-3xl border-2 border-orange-300 shadow-md p-6 space-y-4">
+            <h3 class="text-sm md:text-base font-black text-gray-950 flex items-center gap-2 border-b border-gray-200 pb-3">
+                <i class="fas fa-edit text-orange-600"></i> Perbarui / Revisi Pengajuan Proyek Akhir
+            </h3>
+            <form action="{{ route('siswa.final-project.revise') }}" method="POST" class="space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Nama Kelompok</label>
+                        <input type="text" name="group_name" required value="{{ old('group_name', $project->group_name) }}" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Program Keahlian</label>
+                        <select name="major_code" required class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+                            @foreach(['TKR', 'TSM', 'DPIB', 'TE', 'TJKT'] as $mj)
+                                <option value="{{ $mj }}" {{ old('major_code', $project->major_code) === $mj ? 'selected' : '' }}>{{ $mj }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-900 mb-1">Judul Proyek Akhir</label>
+                    <input type="text" name="title" required value="{{ old('title', $project->title) }}" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Latar Belakang &amp; Permasalahan</label>
+                        <textarea name="background_problem" required rows="2" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">{{ old('background_problem', $project->background_problem) }}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Ide / Konsep Produk</label>
+                        <textarea name="product_idea" required rows="2" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">{{ old('product_idea', $project->product_idea) }}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Fungsi &amp; Manfaat</label>
+                        <textarea name="functions_benefits" required rows="2" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">{{ old('functions_benefits', $project->functions_benefits) }}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Cara Kerja / Mekanisme</label>
+                        <textarea name="working_mechanism" required rows="2" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">{{ old('working_mechanism', $project->working_mechanism) }}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Teknologi, Alat, atau Bahan Utama</label>
+                        <textarea name="technology_materials" required rows="2" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">{{ old('technology_materials', $project->technology_materials) }}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-900 mb-1">Keunggulan / Inovasi</label>
+                        <textarea name="innovation_advantages" rows="2" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 text-xs font-bold">{{ old('innovation_advantages', $project->innovation_advantages) }}</textarea>
+                    </div>
+                </div>
+                <div class="flex flex-wrap justify-end gap-3 pt-2">
+                    <button type="submit" name="submit_action" value="draft" class="px-4 py-2.5 rounded-xl bg-gray-100 border border-gray-300 text-xs font-black text-gray-800">Simpan Draft</button>
+                    <button type="submit" name="submit_action" value="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-black text-white shadow">
+                        <i class="fas fa-robot mr-1"></i> Kirim Revisi &amp; Analisis Ulang AI
+                    </button>
+                </div>
+            </form>
         </div>
     @endif
 

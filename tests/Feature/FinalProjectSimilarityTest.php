@@ -149,4 +149,116 @@ class FinalProjectSimilarityTest extends TestCase
         $this->assertEquals(FinalProject::STATUS_REVISION, $submission->fresh()->status);
         $this->assertEquals(64.0, (float) $submission->fresh()->similarity_score);
     }
+
+    public function test_smk_grade_10_student_can_propose_revise_and_download_approval_pdf(): void
+    {
+        $smk = School::where('type', 'SMK')->first();
+        $classX = \App\Models\Classroom::create([
+            'school_id' => $smk->id,
+            'academic_year_id' => $this->academicYear->id,
+            'class_code' => 'X-TKR-1',
+            'class_name' => 'X TKR 1',
+            'class_type' => 'reguler',
+            'grade_level' => 10,
+            'is_active' => true,
+        ]);
+
+        $smkStudents = Student::where('school_id', $smk->id)->take(3)->get();
+        $this->assertGreaterThanOrEqual(3, $smkStudents->count(), 'Seeder harus menyediakan minimal 3 siswa SMK.');
+
+        foreach ($smkStudents as $st) {
+            \App\Models\StudentClass::where('student_id', $st->id)->delete();
+            \App\Models\StudentClass::create([
+                'student_id' => $st->id,
+                'classroom_id' => $classX->id,
+                'academic_year_id' => $this->academicYear->id,
+                'status' => 'aktif',
+            ]);
+            $st->user->update(['must_change_password' => false]);
+        }
+
+        $leader = $smkStudents[0];
+        $memberIds = [$smkStudents[1]->id, $smkStudents[2]->id];
+
+        // 1. Siswa SMK kelas X dapat membuka portal pengajuan
+        $this->actingAs($leader->user)
+            ->get(route('siswa.final-project.index'))
+            ->assertStatus(200)
+            ->assertViewIs('siswa.final_projects.propose');
+
+        // 2. Simpan Draft terlebih dahulu
+        $payload = [
+            'group_name' => 'Tim TKR Muda',
+            'major_code' => 'TKR',
+            'title' => 'Alat Uji Tekanan Bahan Bakar Digital',
+            'background_problem' => 'Pengukuran tekanan bahan bakar manual kurang akurat.',
+            'product_idea' => 'Sensor tekanan digital dengan LCD OLED.',
+            'functions_benefits' => 'Membaca tekanan fuel pump secara real-time.',
+            'working_mechanism' => 'Sensor membaca tekanan dan mengirim ke mikrokontroler.',
+            'technology_materials' => 'ESP32, Pressure Transducer, OLED 0.96.',
+            'innovation_advantages' => 'Lebih akurat dan hemat biaya.',
+            'member_ids' => $memberIds,
+            'submit_action' => 'draft',
+        ];
+
+        $resp = $this->actingAs($leader->user)
+            ->post(route('siswa.final-project.propose'), $payload);
+
+        $resp->assertSessionHasNoErrors();
+        $this->assertNull(session('error'), 'Unexpected error: ' . session('error'));
+        $resp->assertRedirect(route('siswa.final-project.index'));
+
+        $project = FinalProject::where('student_id', $leader->id)->firstOrFail();
+        $this->assertEquals(FinalProject::STATUS_DRAFT, $project->status);
+        $this->assertEquals(10, $project->grade_level);
+        $this->assertEquals(3, $project->members()->count());
+
+        // 3. Kirim revisi untuk dianalisis AI (tanpa pembanding -> skor 0% -> status pending)
+        $payload['submit_action'] = 'submit';
+        $this->actingAs($leader->user)
+            ->post(route('siswa.final-project.revise'), $payload)
+            ->assertRedirect(route('siswa.final-project.index'));
+
+        $project->refresh();
+        $this->assertEquals(FinalProject::STATUS_PENDING, $project->status);
+        $this->assertNotNull($project->latestAiAnalysis);
+
+        // 4. Siswa dapat membuka Bank Proyek Terdahulu
+        $this->actingAs($leader->user)
+            ->get(route('siswa.final-project.archive'))
+            ->assertStatus(200);
+
+        // 5. Admin menyetujui dan menerbitkan No. Registrasi + PDF Lembar Persetujuan
+        $admin = \App\Models\User::where('role', 'admin_sekolah')->where('school_id', $smk->id)->first();
+        $admin->update(['must_change_password' => false]);
+        $teacher = \App\Models\Teacher::where('school_id', $smk->id)->first();
+
+        $this->actingAs($admin)
+            ->post(route('admin.final-projects.proposals.assign', $project->id), [
+                'action' => 'approve',
+                'advisor_id' => $teacher->id,
+            ])
+            ->assertRedirect(route('admin.final-projects.proposals.index'));
+
+        $project->refresh();
+        $this->assertEquals(FinalProject::STATUS_APPROVED, $project->status);
+        $this->assertStringStartsWith('PAK/TKR/', (string) $project->registration_number);
+
+        // 6. Siswa & Admin dapat mengunduh Lembar Persetujuan PDF serta Admin dapat ekspor CSV & PDF
+        $this->actingAs($leader->user)
+            ->get(route('siswa.final-project.approval-letter'))
+            ->assertStatus(200);
+
+        $this->actingAs($admin)
+            ->get(route('admin.final-projects.proposals.approval-letter', $project->id))
+            ->assertStatus(200);
+
+        $this->actingAs($admin)
+            ->get(route('admin.final-projects.proposals.export-csv'))
+            ->assertStatus(200);
+
+        $this->actingAs($admin)
+            ->get(route('admin.final-projects.proposals.export-pdf'))
+            ->assertStatus(200);
+    }
 }

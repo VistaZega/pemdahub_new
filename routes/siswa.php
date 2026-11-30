@@ -104,10 +104,13 @@ Route::prefix('siswa')->name('siswa.')->middleware('auth', 'role:siswa')->group(
         Route::post('/log', [App\Http\Controllers\Siswa\PklStudentController::class, 'storeLog'])->name('log.store');
     });
 
-    // Final Project / Tugas Akhir Routes (Siswa Class XII SMA/SMK)
+    // Final Project / Tugas Akhir Routes (Siswa SMA XII & SMK X/XI/XII)
     Route::prefix('final-project')->name('final-project.')->group(function () {
         Route::get('/', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'index'])->name('index');
         Route::post('/propose', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'propose'])->name('propose');
+        Route::post('/revise', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'revise'])->name('revise');
+        Route::get('/archive', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'archive'])->name('archive');
+        Route::get('/approval-letter', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'downloadApprovalLetter'])->name('approval-letter');
         Route::post('/log', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'storeLog'])->name('log.store');
         Route::get('/download-format/{format}', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'downloadFormat'])->name('download-format');
         Route::get('/guideline/download', [App\Http\Controllers\Siswa\FinalProjectStudentController::class, 'downloadGuideline'])->name('guideline.download');
