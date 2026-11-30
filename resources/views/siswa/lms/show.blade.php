@@ -422,7 +422,7 @@ if (!function_exists('balanceHtmlTags')) {
             {{-- Materials List --}}
             <div class="p-4 space-y-2">
                 @if($module->description)
-                <p class="text-sm text-gray-500 mb-3 italic px-3 py-2 border-l-2 {{ $mColor['border'] }} bg-gray-50 rounded-r-lg">{{ $module->description }}</p>
+                <p class="text-sm text-gray-900 font-medium mb-3 italic px-3 py-2 border-l-2 {{ $mColor['border'] }} bg-gray-50 rounded-r-lg">{{ $module->description }}</p>
                 @endif
                 
                 @forelse($module->materials as $material)
@@ -658,7 +658,7 @@ if (!function_exists('balanceHtmlTags')) {
 
                         {{-- Text Content --}}
                         @if($material->content)
-                        <div class="prose prose-sm max-w-none text-gray-600 mt-3 mb-4">{!! formatLmsContent($material->content) !!}</div>
+                        <div class="prose prose-sm max-w-none text-gray-900 prose-p:text-gray-900 prose-headings:text-black prose-li:text-gray-900 prose-strong:text-black mt-3 mb-4">{!! formatLmsContent($material->content) !!}</div>
                         @endif
                         
                         {{-- ═══════════════════════════════════════════════ --}}
