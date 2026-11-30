@@ -207,10 +207,10 @@ class SkillPassportService
             return $raw ? "data:{$mime};base64," . base64_encode($raw) : null;
         };
 
-        // 1. Institution logo
-        $logoUri = $toDataUri(public_path('images/logo-pembda.png'))
-            ?? $toDataUri(public_path('images/logo-yayasan.png'))
-            ?? $toDataUri(public_path('images/app-logo.png'));
+        // 1. Official Yayasan logo (wajib Logo Yayasan, bukan logo aplikasi)
+        $logoUri = $toDataUri(public_path('images/logo-yayasan.png'))
+            ?? $toDataUri(public_path('images/logo_yayasan.png'))
+            ?? $toDataUri(public_path('images/logo-pembda.png'));
 
         // 2. Student photo (local storage -> fallback default-student.jpg)
         $photoUri = null;

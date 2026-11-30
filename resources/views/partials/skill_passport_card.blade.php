@@ -95,7 +95,7 @@
                     <p class="text-[10px] font-black uppercase tracking-wider text-indigo-800 flex items-center md:justify-center gap-1">
                         <i class="fas fa-qrcode text-amber-600"></i> Scan Verifikasi
                     </p>
-                    <p class="text-[10px] text-slate-600 font-mono mt-0.5">{{ $certNumber }}</p>
+                    <p class="text-[10px] text-slate-600 font-mono mt-0.5 whitespace-nowrap">{{ $certNumber }}</p>
                 </div>
             </div>
         </div>

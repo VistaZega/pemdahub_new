@@ -82,6 +82,12 @@
             border-top: 1.5px solid #111827;
             border-bottom: 1.5px solid #111827;
         }
+        .transcript-table thead {
+            display: table-header-group;
+        }
+        .transcript-table tr {
+            page-break-inside: avoid;
+        }
         .transcript-table thead th {
             border-bottom: 1px solid #111827;
             padding: 5px 4px;
@@ -109,9 +115,11 @@
             margin-top: 12px;
             font-size: 8.5pt;
             line-height: 1.45;
+            page-break-inside: avoid;
         }
         .footer-sig {
             margin-top: 24px;
+            page-break-inside: avoid;
         }
         .footer-sig td {
             vertical-align: bottom;
@@ -141,8 +149,8 @@
         <div class="content">
             {{-- Header --}}
             <div class="doc-header">
-                <h1>{{ $schoolName }}</h1>
-                <h2>TRANSKRIP KOMPETENSI &amp; PORTOFOLIO SISWA</h2>
+                <h1>YAYASAN PERGURUAN PEMBDA NIAS &bull; {{ $schoolName }}</h1>
+                <h2>DAFTAR PORTOFOLIO KEAHLIAN &amp; TRANSKRIP KOMPETENSI</h2>
             </div>
 
             {{-- Biodata + Photo --}}
@@ -185,7 +193,7 @@
                                 <td>{{ $birthDate }}</td>
                                 <td>Nomor Dokumen</td>
                                 <td>:</td>
-                                <td style="font-family: 'DejaVu Sans', sans-serif; font-weight: bold;">{{ $certNumber }}</td>
+                                <td style="font-family: 'DejaVu Sans', sans-serif; font-weight: bold; white-space: nowrap;">{{ $certNumber }}</td>
                             </tr>
                             <tr>
                                 <td>Tanggal Terbit</td>

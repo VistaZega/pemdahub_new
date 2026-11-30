@@ -16,7 +16,7 @@
     <style>
         @page {
             size: A4 landscape;
-            margin: 10mm;
+            margin: 8mm;
         }
         body {
             font-family: "DejaVu Serif", Georgia, serif;
@@ -32,17 +32,19 @@
         }
         .inner-frame {
             border: 1px solid #92400e;
-            padding: 18px 26px;
+            padding: 14px 24px;
             position: relative;
-            min-height: 168mm;
+            height: 175mm;
+            overflow: hidden;
+            box-sizing: border-box;
         }
         .watermark {
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 320px;
-            opacity: 0.08;
+            width: 300px;
+            opacity: 0.09;
             z-index: 0;
         }
         .content {
@@ -59,23 +61,24 @@
         .qr-box {
             border: 1px solid #cbd5e1;
             background: #ffffff;
-            padding: 4px;
+            padding: 3px;
             display: inline-block;
         }
         .cert-num {
             font-family: "DejaVu Sans", sans-serif;
-            font-size: 9.5pt;
+            font-size: 9pt;
             font-weight: bold;
             color: #1e293b;
             text-align: right;
+            white-space: nowrap;
         }
         .title-block {
             text-align: center;
-            margin-top: -12px;
-            margin-bottom: 10px;
+            margin-top: -16px;
+            margin-bottom: 8px;
         }
         .cert-title {
-            font-size: 23pt;
+            font-size: 22pt;
             font-weight: bold;
             letter-spacing: 3px;
             color: #0f172a;
@@ -87,75 +90,75 @@
             font-weight: bold;
             letter-spacing: 1px;
             color: #334155;
-            margin: 4px 0 2px;
+            margin: 3px 0 2px;
         }
         .school-name {
-            font-size: 14pt;
+            font-size: 13.5pt;
             font-weight: bold;
             color: #0f172a;
             margin: 2px 0;
         }
         .decree-line {
-            font-size: 8.5pt;
+            font-size: 8pt;
             color: #475569;
-            margin: 4px auto 0;
-            max-width: 760px;
+            margin: 3px auto 0;
+            max-width: 780px;
         }
         .stated-line {
             text-align: center;
-            font-size: 10.5pt;
+            font-size: 10pt;
             font-style: italic;
-            margin: 14px 0 6px;
+            margin: 10px 0 4px;
             color: #1f2937;
         }
         .student-name {
             text-align: center;
-            font-size: 22pt;
+            font-size: 20pt;
             font-weight: bold;
             font-style: italic;
             color: #0f172a;
-            margin: 4px 0 8px;
+            margin: 2px 0 6px;
         }
         .identity-table {
-            width: 440px;
-            margin: 0 auto 12px;
-            font-size: 9.5pt;
+            width: 460px;
+            margin: 0 auto 8px;
+            font-size: 9pt;
         }
         .identity-table td {
-            padding: 2px 4px;
+            padding: 1.5px 4px;
             color: #1f2937;
         }
         .body-paragraph {
             text-align: center;
-            font-size: 10pt;
-            line-height: 1.55;
-            margin: 6px auto 10px;
+            font-size: 9.5pt;
+            line-height: 1.45;
+            margin: 4px auto 6px;
             max-width: 820px;
             color: #1f2937;
         }
         .competency-highlight {
             text-align: center;
-            font-size: 15pt;
+            font-size: 14pt;
             font-weight: bold;
             font-style: italic;
             color: #0f172a;
-            margin: 8px 0 10px;
+            margin: 6px 0 8px;
         }
         .closing-line {
             text-align: center;
-            font-size: 9.5pt;
+            font-size: 9pt;
             color: #334155;
-            margin: 4px 0 14px;
+            margin: 2px 0 10px;
         }
         .bottom-table {
-            margin-top: 8px;
+            margin-top: 4px;
         }
         .bottom-table td {
             vertical-align: bottom;
         }
         .sig-cell {
             width: 36%;
-            font-size: 9.5pt;
+            font-size: 9pt;
             color: #111827;
         }
         .photo-cell {
@@ -163,14 +166,14 @@
             text-align: center;
         }
         .student-photo {
-            width: 82px;
-            height: 106px;
+            width: 76px;
+            height: 98px;
             object-fit: cover;
             border: 1.5px solid #475569;
             background: #ffffff;
         }
         .sig-space {
-            height: 44px;
+            height: 36px;
         }
         .sig-name {
             font-weight: bold;
@@ -178,7 +181,7 @@
         }
         .digital-seal {
             font-family: "DejaVu Sans", sans-serif;
-            font-size: 7.5pt;
+            font-size: 7pt;
             color: #065f46;
             border: 1px solid #10b981;
             background: #ecfdf5;
@@ -190,26 +193,26 @@
 </head>
 <body>
     @if(!empty($assets['logo_data_uri']))
-        <img src="{{ $assets['logo_data_uri'] }}" class="watermark" alt="Watermark">
+        <img src="{{ $assets['logo_data_uri'] }}" class="watermark" alt="Watermark Logo Yayasan">
     @endif
 
     <div class="outer-frame">
         <div class="inner-frame">
             <div class="content">
-                {{-- Top Bar: QR Code & Certificate Number --}}
+                {{-- Top Bar: QR Code & Certificate Number (Guaranteed Single Line) --}}
                 <table class="top-row">
                     <tr>
-                        <td style="width: 25%;">
+                        <td style="width: 18%;">
                             @if(!empty($assets['qr_data_uri']))
                                 <div class="qr-box">
-                                    <img src="{{ $assets['qr_data_uri'] }}" style="width: 68px; height: 68px;" alt="QR">
+                                    <img src="{{ $assets['qr_data_uri'] }}" style="width: 62px; height: 62px;" alt="QR">
                                 </div>
                             @elseif(!empty($assets['logo_data_uri']))
-                                <img src="{{ $assets['logo_data_uri'] }}" style="width: 56px; height: 56px;" alt="Logo">
+                                <img src="{{ $assets['logo_data_uri'] }}" style="width: 54px; height: 54px;" alt="Logo Yayasan">
                             @endif
                         </td>
-                        <td style="width: 50%;"></td>
-                        <td style="width: 25%;" class="cert-num">
+                        <td style="width: 27%;"></td>
+                        <td style="width: 55%;" class="cert-num">
                             Nomor : {{ $certNumber }}
                         </td>
                     </tr>
@@ -221,7 +224,7 @@
                     <p class="cert-subtitle">YAYASAN PERGURUAN PEMBDA NIAS</p>
                     <p class="school-name">{{ $schoolName }}</p>
                     <p class="decree-line">
-                        Sertifikat Kompetensi &amp; Portofolio Digital Siswa (Digital Skill Passport) Terintegrasi Sistem Akademik PembdaHUB
+                        Sertifikat Kompetensi &amp; Portofolio Keahlian Siswa Terverifikasi Sistem Akademik
                         @if($school?->npsn) &bull; NPSN: {{ $school->npsn }} @endif
                     </p>
                 </div>
@@ -254,11 +257,11 @@
                 </table>
 
                 <p class="body-paragraph">
-                    Telah tercatat aktif dan menyelesaikan capaian kompetensi akademik, pembelajaran digital LMS
+                    Telah tercatat aktif dan menyelesaikan capaian kompetensi akademik, pembelajaran digital
                     (<strong>{{ $passport['summary']['certificates_count'] }} sertifikat kompetensi</strong>),
                     karya/proyek pembelajaran (<strong>{{ $passport['summary']['projects_count'] }} proyek</strong>),
                     serta catatan prestasi &amp; praktik kerja lapangan (<strong>{{ $passport['summary']['pkl_count'] }} penempatan industri</strong>)
-                    pada satuan pendidikan <strong>{{ $school->name ?? 'Perguruan PEMBDA Nias' }}</strong> dalam bidang keahlian:
+                    pada satuan pendidikan <strong>{{ $school->name ?? 'Yayasan Perguruan PEMBDA Nias' }}</strong> dalam bidang keahlian:
                 </p>
 
                 <div class="competency-highlight">
@@ -266,7 +269,7 @@
                 </div>
 
                 <p class="closing-line">
-                    Keabsahan sertifikat ini dapat diverifikasi secara daring melalui pemindaian QR Code resmi pada dokumen ini.<br>
+                    Daftar rincian kompetensi &amp; portofolio terlampir pada lembar terpisah (Transkrip Portofolio Keahlian).<br>
                     Diterbitkan di {{ $city }}, pada tanggal {{ now()->translatedFormat('d F Y') }}.
                 </p>
 
@@ -277,10 +280,10 @@
                             <div>Wakil Kepala Bidang Kurikulum /</div>
                             <div>Ketua Program Keahlian,</div>
                             <div class="sig-space">
-                                <span class="digital-seal">Verified by PembdaHUB</span>
+                                <span class="digital-seal">Verified Digital Record</span>
                             </div>
                             <div class="sig-name">Tim Kurikulum &amp; Kejuruan</div>
-                            <div style="font-size: 8.5pt; color: #475569;">{{ $school->name ?? 'Perguruan PEMBDA Nias' }}</div>
+                            <div style="font-size: 8pt; color: #475569;">{{ $school->name ?? 'Perguruan PEMBDA Nias' }}</div>
                         </td>
                         <td class="photo-cell">
                             @if(!empty($assets['photo_data_uri']))
@@ -291,10 +294,10 @@
                             <div>{{ $city }}, {{ now()->translatedFormat('d F Y') }}</div>
                             <div>Kepala Sekolah,</div>
                             <div class="sig-space">
-                                <span class="digital-seal">Signed Digitally • {{ strtoupper(substr($passport['verification']['token'], 0, 8)) }}</span>
+                                <span class="digital-seal">Signed • {{ strtoupper(substr($passport['verification']['token'], 0, 8)) }}</span>
                             </div>
                             <div class="sig-name">{{ $principalName }}</div>
-                            <div style="font-size: 8.5pt; color: #475569;">{{ $school->name ?? 'Perguruan PEMBDA Nias' }}</div>
+                            <div style="font-size: 8pt; color: #475569;">{{ $school->name ?? 'Perguruan PEMBDA Nias' }}</div>
                         </td>
                     </tr>
                 </table>
