@@ -90,19 +90,38 @@ class SkillPassportService
                 ->get();
         }
 
-        // 3. PKL DUDI Placements & Approved Logs
+        // 3. PKL DUDI Placements, Approved Logs & Industry Photo Evidence
         $pklPlacements = collect();
+        $pklGalleries = collect();
         if (Schema::hasTable('pkl_placements')) {
             $pklPlacements = PklPlacement::where('student_id', $student->id)
                 ->with('dudi')
                 ->orderByDesc('start_date')
                 ->get()
-                ->map(function ($placement) {
-                    $approvedLogsCount = Schema::hasTable('pkl_logs')
-                        ? PklLog::where('pkl_placement_id', $placement->id)
+                ->map(function ($placement) use (&$pklGalleries) {
+                    $approvedLogsCount = 0;
+                    if (Schema::hasTable('pkl_logs')) {
+                        $approvedLogsCount = PklLog::where('pkl_placement_id', $placement->id)
                             ->where('status', 'approved')
-                            ->count()
-                        : 0;
+                            ->count();
+
+                        $photoLogs = PklLog::where('pkl_placement_id', $placement->id)
+                            ->where('status', 'approved')
+                            ->whereNotNull('photo')
+                            ->where('photo', '!=', '')
+                            ->orderByDesc('log_date')
+                            ->take(4)
+                            ->get(['id', 'log_date', 'activity', 'photo']);
+
+                        foreach ($photoLogs as $log) {
+                            $pklGalleries->push([
+                                'company'  => $placement->dudi->name ?? $placement->company_name ?? 'Mitra Industri',
+                                'log_date' => $log->log_date,
+                                'activity' => $log->activity,
+                                'photo_url'=> asset('storage/' . ltrim(str_replace('storage/', '', $log->photo), '/')),
+                            ]);
+                        }
+                    }
 
                     $grade = Schema::hasTable('pkl_grades')
                         ? PklGrade::where('pkl_placement_id', $placement->id)->latest('id')->first()
@@ -113,6 +132,7 @@ class SkillPassportService
                     return $placement;
                 });
         }
+        $pklGalleries = $pklGalleries->take(4);
 
         // 4. Verified Student Achievements
         $achievements = collect();
@@ -166,12 +186,18 @@ class SkillPassportService
 
         $urls = $this->getVerificationUrls($student);
 
+        $headline = $student->major?->name
+            ? "Peserta didik bidang keahlian {$student->major->name} dengan rekam jejak kompetensi terverifikasi pada " . ($student->school->name ?? 'Perguruan PEMBDA Nias') . "."
+            : "Peserta didik aktif dengan rekam jejak kompetensi akademik, proyek, dan prestasi terverifikasi pada " . ($student->school->name ?? 'Perguruan PEMBDA Nias') . ".";
+
         return [
             'student'          => $student,
             'classroom_name'   => $classroomName,
+            'headline'         => $headline,
             'certificates'     => $certificates,
             'final_projects'   => $finalProjects,
             'pkl_placements'   => $pklPlacements,
+            'pkl_galleries'    => $pklGalleries,
             'achievements'     => $achievements,
             'extracurriculars' => $extracurriculars,
             'sim_projects'     => $simProjects,

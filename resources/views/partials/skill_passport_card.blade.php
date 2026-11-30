@@ -151,6 +151,19 @@
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     <div class="p-6 md:p-8 space-y-7 print:p-6 print:space-y-5">
 
+        {{-- Executive Profile Summary (Industry Standard 15-Second Scan) --}}
+        @if(!empty($passport['headline']))
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fas fa-user-tie text-xs"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-extrabold text-indigo-700 uppercase tracking-wider">Ringkasan Profil Keahlian</p>
+                <p class="text-xs md:text-sm text-slate-800 font-medium mt-0.5 leading-relaxed">{{ $passport['headline'] }}</p>
+            </div>
+        </div>
+        @endif
+
         {{-- Skill & Competency Tags --}}
         @if($passport['skill_tags']->isNotEmpty())
         <div>
@@ -232,9 +245,48 @@
                             <i class="fas fa-check-double mr-1"></i>{{ $pkl->approved_logs_count ?? 0 }} Logbook Disetujui
                         </span>
                     </div>
+                    @if($pkl->grade_record)
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-4 gap-1.5 text-center">
+                            <div class="bg-slate-50 rounded-lg py-1 px-1">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase">Disiplin</p>
+                                <p class="text-xs font-black text-slate-900">{{ $pkl->grade_record->score_discipline ?? '-' }}</p>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg py-1 px-1">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase">Tim</p>
+                                <p class="text-xs font-black text-slate-900">{{ $pkl->grade_record->score_teamwork ?? '-' }}</p>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg py-1 px-1">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase">Teknis</p>
+                                <p class="text-xs font-black text-slate-900">{{ $pkl->grade_record->score_technical ?? '-' }}</p>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg py-1 px-1">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase">K3</p>
+                                <p class="text-xs font-black text-slate-900">{{ $pkl->grade_record->score_safety ?? '-' }}</p>
+                            </div>
+                        </div>
+                    @endif
                 </div>
                 @endforeach
             </div>
+
+            @if(!empty($passport['pkl_galleries']) && $passport['pkl_galleries']->isNotEmpty())
+            <div class="mt-4">
+                <p class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <i class="fas fa-camera text-violet-600"></i> Bukti Dokumentasi Kerja Nyata (Terverifikasi Pembimbing)
+                </p>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    @foreach($passport['pkl_galleries'] as $gal)
+                    <a href="{{ $gal['photo_url'] }}" target="_blank" class="group block rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs hover:shadow-md transition">
+                        <img src="{{ $gal['photo_url'] }}" alt="{{ $gal['activity'] }}" class="w-full h-24 object-cover group-hover:scale-105 transition duration-200">
+                        <div class="p-2">
+                            <p class="text-[10px] font-bold text-slate-900 truncate">{{ $gal['activity'] }}</p>
+                            <p class="text-[9px] text-slate-500 mt-0.5">{{ $gal['log_date'] ? \Carbon\Carbon::parse($gal['log_date'])->format('d M Y') : '' }}</p>
+                        </div>
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         </div>
         @endif
 

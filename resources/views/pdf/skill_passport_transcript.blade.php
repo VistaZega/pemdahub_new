@@ -208,6 +208,14 @@
                 </tr>
             </table>
 
+            {{-- Core Skills Strip (Industry Scannable) --}}
+            @if($passport['skill_tags']->isNotEmpty())
+            <div style="margin-top: 8px; padding: 5px 8px; border: 1px solid #cbd5e1; background: #fffdf5; font-size: 8.2pt;">
+                <strong>Keahlian &amp; Kompetensi Utama :</strong>
+                {{ $passport['skill_tags']->implode(' • ') }}
+            </div>
+            @endif
+
             {{-- Main Competency Transcript Table --}}
             <table class="transcript-table">
                 <thead>
@@ -252,6 +260,9 @@
                         <td>
                             <strong>{{ $pkl->dudi->name ?? $pkl->company_name ?? 'Mitra Industri' }}</strong>
                             ({{ $pkl->approved_logs_count ?? 0 }} logbook terverifikasi)
+                            @if($pkl->grade_record)
+                                <br><span style="font-size: 7.5pt; color: #334155;">Evaluasi Industri — Disiplin: {{ $pkl->grade_record->score_discipline ?? '-' }}, Kerja Tim: {{ $pkl->grade_record->score_teamwork ?? '-' }}, Teknis: {{ $pkl->grade_record->score_technical ?? '-' }}, K3: {{ $pkl->grade_record->score_safety ?? '-' }}</span>
+                            @endif
                         </td>
                         <td style="text-align: center;">{{ $pkl->grade_record?->score_average ? number_format($pkl->grade_record->score_average, 1) : 'Aktif' }}</td>
                         <td style="text-align: right;">{{ $pkl->start_date ? $pkl->start_date->format('d/m/Y') : '-' }}</td>
