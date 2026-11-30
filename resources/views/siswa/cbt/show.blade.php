@@ -105,7 +105,7 @@
     </div>
 
     {{-- Last Result --}}
-    @if($lastResult)
+@if($exam->show_result && $lastResult)
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <div class="flex items-center gap-3 mb-5">
             <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center"><i class="fas fa-chart-line text-blue-600"></i></div>
