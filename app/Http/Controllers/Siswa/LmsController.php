@@ -332,10 +332,12 @@ class LmsController extends Controller
             ->orderByDesc('updated_at')
             ->get(['id', 'title', 'board_type', 'share_token', 'updated_at']);
 
+        $aiQuotaInfo = app(\App\Services\AiStudentAssistantService::class)->getUsageInfo($student->id);
+
         return view('siswa.lms.show', compact(
             'student', 'course', 'submissionMap', 'studentGroupMap', 'attemptMap', 'gameAttemptMap',
             'materialProgressMap', 'courseProgress', 'progressBreakdown', 'discussionCount',
-            'reactionsMap', 'completedMaterialIds', 'unassignedMaterials', 'mySimProjects'
+            'reactionsMap', 'completedMaterialIds', 'unassignedMaterials', 'mySimProjects', 'aiQuotaInfo'
         ));
     }
 
@@ -387,7 +389,9 @@ class LmsController extends Controller
             ->pluck('material_id')
             ->toArray();
 
-        return view('siswa.lms.material_player', compact('student', 'course', 'material', 'note', 'completedMaterialIds'));
+        $aiQuotaInfo = app(\App\Services\AiStudentAssistantService::class)->getUsageInfo($student->id);
+
+        return view('siswa.lms.material_player', compact('student', 'course', 'material', 'note', 'completedMaterialIds', 'aiQuotaInfo'));
     }
 
     /**
@@ -1818,6 +1822,10 @@ HTML;
 
         $prompt = $prompts[$action];
 
+        // Panggil AI via AiStudentAssistantService (dengan kuota harian)
+        $aiService = app(\App\Services\AiStudentAssistantService::class);
+        $usage = $aiService->getUsageInfo($student->id);
+
         // Cache key: berbeda per materi + siswa + aksi
         $cacheKey = "lms_ai_assist_{$material->id}_{$student->id}_{$action}";
 
@@ -1825,23 +1833,23 @@ HTML;
         $cached = cache()->get($cacheKey);
         if ($cached) {
             return response()->json([
-                'success'  => true,
-                'result'   => $cached,
-                'from_cache' => true,
-                'action'   => $action,
+                'success'         => true,
+                'result'          => $cached,
+                'from_cache'      => true,
+                'action'          => $action,
+                'remaining_quota' => $usage['remaining'],
+                'quota_limit'     => $usage['limit'],
             ]);
         }
 
-        // Panggil AI via AiStudentAssistantService (dengan kuota harian)
-        $aiService = app(\App\Services\AiStudentAssistantService::class);
-
         // Cek kuota dulu
-        $usage = $aiService->getUsageInfo($student->id);
         if ($usage['is_exceeded']) {
             return response()->json([
-                'success'       => false,
-                'message'       => "Kuota harian Pembda AI ({$usage['limit']} permintaan/hari) telah habis. Kuota akan terisi ulang besok.",
-                'is_quota_error' => true,
+                'success'         => false,
+                'message'         => "Kuota harian Pembda AI ({$usage['limit']} permintaan/hari) telah habis. Kuota akan terisi ulang besok.",
+                'is_quota_error'  => true,
+                'remaining_quota' => 0,
+                'quota_limit'     => $usage['limit'],
             ]);
         }
 
@@ -1884,6 +1892,7 @@ HTML;
                 'from_cache'       => false,
                 'action'           => $action,
                 'remaining_quota'  => max(0, $usage['remaining'] - 1),
+                'quota_limit'      => $usage['limit'],
             ]);
 
         } catch (\Exception $e) {

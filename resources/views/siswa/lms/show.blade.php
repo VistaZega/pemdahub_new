@@ -676,7 +676,13 @@ if (!function_exists('balanceHtmlTags')) {
                                         <p class="text-[9px] text-slate-400 font-bold mt-0.5">Bantu pahami materi ini</p>
                                     </div>
                                 </div>
-                                <div class="ai-quota-badge-{{ $material->id }} hidden px-2 py-0.5 rounded-lg bg-white/10 border border-white/20 text-[9px] font-black text-slate-300"></div>
+                                @php
+                                    $qRem = $aiQuotaInfo['remaining'] ?? 0;
+                                    $qLim = $aiQuotaInfo['limit'] ?? 30;
+                                @endphp
+                                <div class="ai-quota-badge ai-quota-badge-{{ $material->id }} px-2.5 py-1 rounded-lg border text-[10px] font-black {{ $qRem > 0 ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-red-500/20 border-red-400/40 text-red-200' }}">
+                                    <i class="fas fa-bolt mr-1 {{ $qRem > 0 ? 'text-amber-300' : 'text-red-300' }}"></i>Stok Kuota: {{ $qRem }}/{{ $qLim }}
+                                </div>
                             </div>
                             {{-- 3 Tombol Aksi --}}
                             <div class="px-4 py-3 flex flex-wrap gap-2">
@@ -1967,8 +1973,16 @@ function validateLmsFileSize(input) { return handleLmsFileSelection(input); }
             cachedBadge.classList.toggle('hidden', !data.from_cache);
 
             if (typeof data.remaining_quota !== 'undefined') {
-                quotaBadge.textContent = `Kuota: ${data.remaining_quota} tersisa`;
-                quotaBadge.classList.remove('hidden');
+                const qLimit = data.quota_limit || {{ $aiQuotaInfo['limit'] ?? 30 }};
+                document.querySelectorAll('.ai-quota-badge').forEach(badge => {
+                    badge.innerHTML = `<i class="fas fa-bolt mr-1 ${data.remaining_quota > 0 ? 'text-amber-300' : 'text-red-300'}"></i>Stok Kuota: ${data.remaining_quota}/${qLimit}`;
+                    badge.classList.remove('hidden', 'bg-emerald-500/20', 'border-emerald-400/40', 'text-emerald-200', 'bg-red-500/20', 'border-red-400/40', 'text-red-200');
+                    if (data.remaining_quota > 0) {
+                        badge.classList.add('bg-emerald-500/20', 'border-emerald-400/40', 'text-emerald-200');
+                    } else {
+                        badge.classList.add('bg-red-500/20', 'border-red-400/40', 'text-red-200');
+                    }
+                });
             }
 
             errorEl.classList.add('hidden');

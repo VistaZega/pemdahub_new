@@ -207,7 +207,13 @@
                                 <p class="text-[10px] text-slate-400 font-bold mt-0.5">Asisten Belajar Cerdas untuk Materi Ini</p>
                             </div>
                         </div>
-                        <div id="ai-quota-badge" class="hidden px-2.5 py-1 rounded-xl bg-white/10 border border-white/20 text-[10px] font-black text-slate-300"></div>
+                        @php
+                            $qRem = $aiQuotaInfo['remaining'] ?? 0;
+                            $qLim = $aiQuotaInfo['limit'] ?? 30;
+                        @endphp
+                        <div id="ai-quota-badge" class="px-2.5 py-1 rounded-xl border text-[10px] font-black {{ $qRem > 0 ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-red-500/20 border-red-400/40 text-red-200' }}">
+                            <i class="fas fa-bolt mr-1 {{ $qRem > 0 ? 'text-amber-300' : 'text-red-300' }}"></i>Stok Kuota: {{ $qRem }}/{{ $qLim }}
+                        </div>
                     </div>
 
                     {{-- Action Buttons --}}
@@ -514,8 +520,14 @@
 
             // Update quota badge
             if (typeof data.remaining_quota !== 'undefined') {
-                quotaBadge.textContent = `Kuota: ${data.remaining_quota} tersisa hari ini`;
-                quotaBadge.classList.remove('hidden');
+                const qLimit = data.quota_limit || {{ $aiQuotaInfo['limit'] ?? 30 }};
+                quotaBadge.innerHTML = `<i class="fas fa-bolt mr-1 ${data.remaining_quota > 0 ? 'text-amber-300' : 'text-red-300'}"></i>Stok Kuota: ${data.remaining_quota}/${qLimit}`;
+                quotaBadge.classList.remove('hidden', 'bg-emerald-500/20', 'border-emerald-400/40', 'text-emerald-200', 'bg-red-500/20', 'border-red-400/40', 'text-red-200');
+                if (data.remaining_quota > 0) {
+                    quotaBadge.classList.add('bg-emerald-500/20', 'border-emerald-400/40', 'text-emerald-200');
+                } else {
+                    quotaBadge.classList.add('bg-red-500/20', 'border-red-400/40', 'text-red-200');
+                }
             }
 
             errorEl.classList.add('hidden');
