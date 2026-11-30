@@ -332,12 +332,10 @@ class LmsController extends Controller
             ->orderByDesc('updated_at')
             ->get(['id', 'title', 'board_type', 'share_token', 'updated_at']);
 
-        $aiQuotaInfo = app(\App\Services\AiStudentAssistantService::class)->getUsageInfo($student->id);
-
         return view('siswa.lms.show', compact(
             'student', 'course', 'submissionMap', 'studentGroupMap', 'attemptMap', 'gameAttemptMap',
             'materialProgressMap', 'courseProgress', 'progressBreakdown', 'discussionCount',
-            'reactionsMap', 'completedMaterialIds', 'unassignedMaterials', 'mySimProjects', 'aiQuotaInfo'
+            'reactionsMap', 'completedMaterialIds', 'unassignedMaterials', 'mySimProjects'
         ));
     }
 
@@ -389,9 +387,7 @@ class LmsController extends Controller
             ->pluck('material_id')
             ->toArray();
 
-        $aiQuotaInfo = app(\App\Services\AiStudentAssistantService::class)->getUsageInfo($student->id);
-
-        return view('siswa.lms.material_player', compact('student', 'course', 'material', 'note', 'completedMaterialIds', 'aiQuotaInfo'));
+        return view('siswa.lms.material_player', compact('student', 'course', 'material', 'note', 'completedMaterialIds'));
     }
 
     /**
@@ -1741,167 +1737,6 @@ HTML;
         });
 
         return response()->json(['live' => $live]);
-    }
-
-    /**
-     * AI Assistant untuk Materi Pelajaran — Fase 2 LMS
-     *
-     * Actions:
-     *   summarize  → Buat ringkasan singkat konten materi (poin-poin kunci)
-     *   explain    → Jelaskan ulang dengan bahasa sederhana + analogi
-     *   practice   → Buat 5 soal latihan dari konten materi
-     *
-     * Cache: 60 menit per {material_id}_{student_id}_{action}
-     * Kuota: menggunakan AiStudentAssistantService (quota per hari)
-     */
-    public function aiAssistMaterial(\App\Models\LmsMaterial $material, Request $request)
-    {
-        $student = $this->getStudent();
-        if (!$student) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
-        }
-
-        $action = $request->input('action'); // summarize | explain | practice
-        if (!in_array($action, ['summarize', 'explain', 'practice'])) {
-            return response()->json(['success' => false, 'message' => 'Aksi tidak valid.'], 422);
-        }
-
-        // Susun konten materi untuk dikirim ke AI
-        $courseNameStr = $material->course->course_name ?? $material->course->name ?? 'Mata Pelajaran';
-        $materialTitle = $material->title ?? 'Materi';
-
-        // Ambil teks konten (untuk materi artikel/teks)
-        $rawContent = '';
-        if (!empty($material->content)) {
-            // Strip HTML tags, jaga teks bersih
-            $rawContent = strip_tags($material->content);
-            $rawContent = preg_replace('/\s+/', ' ', $rawContent);
-            $rawContent = mb_substr(trim($rawContent), 0, 4000); // maks 4000 karakter
-        }
-
-        $contextParts = ["Judul Materi: {$materialTitle}", "Mata Pelajaran / Course: {$courseNameStr}"];
-        if (!empty($material->description)) {
-            $contextParts[] = "Deskripsi: " . mb_substr(strip_tags($material->description), 0, 500);
-        }
-        if (!empty($rawContent)) {
-            $contextParts[] = "Konten Materi:\n{$rawContent}";
-        } else {
-            $materialTypeLabel = match($material->material_type) {
-                'video'  => 'video pembelajaran',
-                'pdf'    => 'dokumen PDF',
-                default  => 'berkas lampiran',
-            };
-            $contextParts[] = "Catatan: Materi ini berupa {$materialTypeLabel} (tidak ada teks yang bisa dianalisis langsung). Gunakan judul dan deskripsi di atas sebagai dasar.";
-        }
-        $materialContext = implode("\n", $contextParts);
-
-        // Buat prompt berdasarkan action
-        $prompts = [
-            'summarize' => "Berdasarkan materi berikut, buatkan RINGKASAN MATERI yang padat dan jelas dengan format:\n"
-                . "1. 🎯 **Tujuan Pembelajaran** (1-2 kalimat)\n"
-                . "2. 📌 **Poin-Poin Utama** (5-8 poin bullet, singkat dan to the point)\n"
-                . "3. 💡 **Kata Kunci Penting** (5-8 istilah/konsep kunci)\n"
-                . "4. 🔑 **Kesimpulan Singkat** (2-3 kalimat)\n\n"
-                . "MATERI:\n{$materialContext}",
-
-            'explain'   => "Berdasarkan materi berikut, berikan PENJELASAN ULANG yang mudah dipahami siswa SMP/SMA/SMK dengan:\n"
-                . "1. 🧠 **Inti Materi** — jelaskan konsep utama dengan bahasa sederhana\n"
-                . "2. 🎨 **Analogi / Contoh Nyata** — bandingkan dengan kehidupan sehari-hari agar mudah diingat\n"
-                . "3. 📐 **Rumus / Poin Teknis** — jika ada rumus, tulis dengan format KaTeX ($...$)\n"
-                . "4. ❓ **Hal yang Sering Membingungkan** — 2-3 misconception umum dan koreksinya\n\n"
-                . "MATERI:\n{$materialContext}",
-
-            'practice'  => "Berdasarkan materi berikut, buatkan 5 SOAL LATIHAN MANDIRI dengan format:\n"
-                . "Untuk setiap soal:\n"
-                . "- Nomor dan pertanyaan yang jelas\n"
-                . "- 4 pilihan jawaban (A, B, C, D) untuk soal pilihan ganda\n"
-                . "- Di akhir semua soal, tampilkan bagian **📋 KUNCI JAWABAN** lengkap dengan penjelasan singkat\n\n"
-                . "Variasikan tingkat kesulitan: 2 soal mudah, 2 soal sedang, 1 soal menantang.\n\n"
-                . "MATERI:\n{$materialContext}",
-        ];
-
-        $prompt = $prompts[$action];
-
-        // Panggil AI via AiStudentAssistantService (dengan kuota harian)
-        $aiService = app(\App\Services\AiStudentAssistantService::class);
-        $usage = $aiService->getUsageInfo($student->id);
-
-        // Cache key: berbeda per materi + siswa + aksi
-        $cacheKey = "lms_ai_assist_{$material->id}_{$student->id}_{$action}";
-
-        // Cek cache dulu (hemat kuota AI)
-        $cached = cache()->get($cacheKey);
-        if ($cached) {
-            return response()->json([
-                'success'         => true,
-                'result'          => $cached,
-                'from_cache'      => true,
-                'action'          => $action,
-                'remaining_quota' => $usage['remaining'],
-                'quota_limit'     => $usage['limit'],
-            ]);
-        }
-
-        // Cek kuota dulu
-        if ($usage['is_exceeded']) {
-            return response()->json([
-                'success'         => false,
-                'message'         => "Kuota harian Pembda AI ({$usage['limit']} permintaan/hari) telah habis. Kuota akan terisi ulang besok.",
-                'is_quota_error'  => true,
-                'remaining_quota' => 0,
-                'quota_limit'     => $usage['limit'],
-            ]);
-        }
-
-        // Panggil Gemini langsung dengan system prompt khusus materi
-        try {
-            $gemini = app(\App\Services\GeminiService::class);
-            $messages = [
-                [
-                    'role'    => 'system',
-                    'content' => "Anda adalah Asisten Belajar AI untuk materi LMS PembdaHUB Perguruan PEMBDA Nias. "
-                        . "Tugas Anda adalah membantu siswa memahami materi pelajaran secara mendalam. "
-                        . "Gunakan Bahasa Indonesia yang baku namun ramah, format Markdown yang rapi, "
-                        . "dan KaTeX ($...$ atau $$...$$) untuk rumus matematika/sains jika diperlukan. "
-                        . "Jawaban harus fokus, terstruktur, dan sesuai tingkat pemahaman siswa SMP/SMA/SMK.",
-                ],
-                [
-                    'role'    => 'user',
-                    'content' => $prompt,
-                ],
-            ];
-
-            $result = $gemini->generateChat($messages);
-
-            if (empty(trim((string) $result))) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'AI tidak menghasilkan respons. Silakan coba lagi.',
-                ]);
-            }
-
-            // Simpan ke cache 60 menit
-            cache()->put($cacheKey, $result, 3600);
-
-            // Increment kuota harian
-            $aiService->incrementUsage($student->id);
-
-            return response()->json([
-                'success'          => true,
-                'result'           => $result,
-                'from_cache'       => false,
-                'action'           => $action,
-                'remaining_quota'  => max(0, $usage['remaining'] - 1),
-                'quota_limit'      => $usage['limit'],
-            ]);
-
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('LMS AI Assist error: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Terjadi kendala menghubungi Pembda AI. Silakan coba lagi nanti.',
-            ], 500);
-        }
     }
 
     /**
