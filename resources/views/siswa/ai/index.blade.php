@@ -443,7 +443,7 @@
                     </div>
                 </div>
 
-                <form @submit.prevent="submitMessage()" class="flex items-end gap-2 bg-gray-50 border border-gray-300 rounded-2xl p-2 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 transition">
+                <form @submit.prevent="submitMessage()" class="flex items-end gap-2 bg-gray-50 border border-gray-300 rounded-2xl p-3 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 transition">
                     <input type="file" x-ref="imageInput" accept="image/jpeg,image/png,image/webp" class="hidden" @change="handleImageSelect($event)">
 
                     <button type="button"
@@ -464,9 +464,9 @@
                     <textarea x-ref="promptInput"
                               x-model="userInput"
                               @keydown.enter.prevent="if(!$event.shiftKey) submitMessage()"
-                              placeholder="Tanya materi, cek tugas LMS, atau upload foto soal..."
-                              rows="1"
-                              class="flex-1 py-2 px-1 bg-transparent text-xs sm:text-sm text-gray-800 placeholder-gray-400 outline-none resize-none max-h-32"
+                              placeholder="Tanya materi, cek tugas LMS, atau upload foto soal... (Shift+Enter untuk baris baru)"
+                              rows="3"
+                              class="flex-1 py-2.5 px-2 bg-transparent text-sm text-gray-800 placeholder-gray-400 outline-none resize-none min-h-[72px] max-h-48"
                               :disabled="isSending || usageInfo.remaining <= 0"></textarea>
 
                     <button type="submit"
@@ -519,7 +519,13 @@ function aiChatApp() {
             this.initSpeechRecognition();
             @if(!empty($prefillPrompt))
                 this.$nextTick(() => {
-                    if (this.$refs.promptInput) this.$refs.promptInput.focus();
+                    if (this.$refs.promptInput) {
+                        this.$refs.promptInput.focus();
+                        // Hanya isi textarea, JANGAN auto-submit agar kuota tidak terpakai otomatis
+                        // Siswa harus menekan Kirim sendiri setelah membaca prompt yang sudah terisi
+                        this.$refs.promptInput.style.height = 'auto';
+                        this.$refs.promptInput.style.height = this.$refs.promptInput.scrollHeight + 'px';
+                    }
                 });
             @endif
         },
