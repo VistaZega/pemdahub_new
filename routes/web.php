@@ -1204,6 +1204,9 @@ Route::prefix('psb-test')->name('psb.test.')->middleware('auth', 'role:superadmi
 // Public QR Code Document Verification Route
 Route::get('/verifikasi-surat/{hash}', [App\Http\Controllers\PublicLetterVerificationController::class, 'verify'])->name('public.letters.verify');
 
+// Public Digital Skill Passport & Portfolio QR Verification Route
+Route::get('/passport/{student}/{token}', [App\Http\Controllers\PublicPassportController::class, 'show'])->name('public.passport.verify');
+
 // General Dashboard Redirect Route
 Route::get('/dashboard', function () {
     if (auth()->check()) {

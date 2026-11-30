@@ -97,6 +97,12 @@
             <span>Sertifikat Saya</span>
         </a>
 
+        <a href="{{ route('siswa.skill-passport.index') }}" class="menu-item flex items-center gap-3 px-3 py-2 rounded-xl text-sm {{ request()->routeIs('siswa.skill-passport.*') ? $ac : $nc }}">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white"><i class="fas fa-id-card-alt text-[10px]"></i></div>
+            <span class="flex-1">Skill Passport</span>
+            <span class="text-[9px] font-black bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-full border border-indigo-200">QR</span>
+        </a>
+
         @if(\App\Models\Setting::getValue('siswa_access_lms', true))
         @php
             $hasActiveTemu = false;
