@@ -88,6 +88,7 @@ Route::prefix('siswa')->name('siswa.')->middleware('auth', 'role:siswa')->group(
         Route::get('/materials/{material}/view', [App\Http\Controllers\Siswa\LmsController::class, 'viewMaterial'])->name('materials.view');
         Route::get('/materials/{material}/player', [App\Http\Controllers\Siswa\LmsController::class, 'playerMaterial'])->name('materials.player');
         Route::post('/materials/{material}/notes', [App\Http\Controllers\Siswa\LmsController::class, 'saveNote'])->name('materials.notes');
+        Route::post('/materials/{material}/ai-assist', [App\Http\Controllers\Siswa\LmsController::class, 'aiAssistMaterial'])->name('materials.ai');
 
         // Discussions
         Route::get('/{course}/discussions', [App\Http\Controllers\Siswa\LmsController::class, 'discussions'])->name('discussions.index');
