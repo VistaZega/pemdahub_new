@@ -95,16 +95,15 @@ class SkillPassportService
                 ->with('dudi')
                 ->orderByDesc('start_date')
                 ->get()
-                ->map(function ($placement) use ($student) {
+                ->map(function ($placement) {
                     $approvedLogsCount = Schema::hasTable('pkl_logs')
-                        ? PklLog::where('student_id', $student->id)
-                            ->where('pkl_placement_id', $placement->id)
+                        ? PklLog::where('pkl_placement_id', $placement->id)
                             ->where('status', 'approved')
                             ->count()
                         : 0;
 
                     $grade = Schema::hasTable('pkl_grades')
-                        ? PklGrade::where('student_id', $student->id)->latest('id')->first()
+                        ? PklGrade::where('pkl_placement_id', $placement->id)->latest('id')->first()
                         : null;
 
                     $placement->approved_logs_count = $approvedLogsCount;
