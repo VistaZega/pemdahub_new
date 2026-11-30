@@ -10,6 +10,8 @@ use App\Models\PklPlacement;
 use App\Models\SimProject;
 use App\Models\Student;
 use App\Models\StudentAchievement;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 
 class SkillPassportService
@@ -175,12 +177,72 @@ class SkillPassportService
             'sim_projects'     => $simProjects,
             'skill_tags'       => $skillTags,
             'verification'     => $urls,
+            'cert_number'      => 'PMB-DSP-' . date('Y') . '-' . str_pad((string) $student->id, 4, '0', STR_PAD_LEFT) . '-' . strtoupper(substr($urls['token'], 0, 4)),
             'summary'          => [
                 'certificates_count' => $certificates->count(),
                 'achievements_count' => $achievements->count(),
                 'projects_count'     => $finalProjects->count() + $simProjects->count(),
                 'pkl_count'          => $pklPlacements->count(),
             ],
+        ];
+    }
+
+    /**
+     * Prepare base64 data URIs (logo, student photo, QR code) for DomPDF rendering.
+     */
+    public function getPdfAssets(Student $student, array $verification): array
+    {
+        $toDataUri = function (?string $filePath): ?string {
+            if (!$filePath || !file_exists($filePath) || !is_file($filePath)) {
+                return null;
+            }
+            $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+            $mime = match ($ext) {
+                'png'  => 'image/png',
+                'webp' => 'image/webp',
+                'svg'  => 'image/svg+xml',
+                default => 'image/jpeg',
+            };
+            $raw = @file_get_contents($filePath);
+            return $raw ? "data:{$mime};base64," . base64_encode($raw) : null;
+        };
+
+        // 1. Institution logo
+        $logoUri = $toDataUri(public_path('images/logo-pembda.png'))
+            ?? $toDataUri(public_path('images/logo-yayasan.png'))
+            ?? $toDataUri(public_path('images/app-logo.png'));
+
+        // 2. Student photo (local storage -> fallback default-student.jpg)
+        $photoUri = null;
+        $rawPhoto = $student->photo ?? $student->user?->photo ?? null;
+        if (!empty($rawPhoto) && !str_starts_with($rawPhoto, 'http')) {
+            $clean = ltrim(str_replace('storage/', '', $rawPhoto), '/');
+            $photoUri = $toDataUri(storage_path('app/public/' . $clean))
+                ?? $toDataUri(public_path('storage/' . $clean));
+        }
+        $photoUri = $photoUri ?? $toDataUri(public_path('images/default-student.jpg'));
+
+        // 3. QR Code image (cached 7 days, skipped during unit tests for speed)
+        $qrUri = null;
+        if (!app()->runningUnitTests()) {
+            $cacheKey = 'passport_qr_b64_' . md5($verification['public_url']);
+            $qrUri = Cache::remember($cacheKey, 60 * 60 * 24 * 7, function () use ($verification) {
+                try {
+                    $resp = Http::timeout(4)->get($verification['qr_image_url']);
+                    if ($resp->successful() && !empty($resp->body())) {
+                        return 'data:image/png;base64,' . base64_encode($resp->body());
+                    }
+                } catch (\Throwable $e) {
+                    // Fallback gracefully without QR image if offline
+                }
+                return null;
+            });
+        }
+
+        return [
+            'logo_data_uri'  => $logoUri,
+            'photo_data_uri' => $photoUri,
+            'qr_data_uri'    => $qrUri,
         ];
     }
 }

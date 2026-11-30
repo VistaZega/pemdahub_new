@@ -51,22 +51,28 @@
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <button type="button"
                     onclick="copyPassportUrl()"
-                    class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold border border-slate-300 shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                    class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold border border-slate-300 shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fas fa-link text-indigo-600"></i>
-                <span>Salin Link Verifikasi</span>
+                <span>Salin Link</span>
             </button>
             <a href="{{ $passport['verification']['public_url'] }}"
                target="_blank"
-               class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5">
+               class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5">
                 <i class="fas fa-external-link-alt"></i>
                 <span>Pratinjau Publik</span>
             </a>
-            <button type="button"
-                    onclick="window.print()"
-                    class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-black shadow-md transition flex items-center gap-2 cursor-pointer">
+            <a href="{{ route('siswa.skill-passport.transcript') }}"
+               target="_blank"
+               class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-md transition flex items-center gap-2">
+                <i class="fas fa-file-alt text-amber-400"></i>
+                <span>Transkrip Resmi (PDF)</span>
+            </a>
+            <a href="{{ route('siswa.skill-passport.certificate') }}"
+               target="_blank"
+               class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-black shadow-md transition flex items-center gap-2">
                 <i class="fas fa-award"></i>
-                <span>Cetak Sertifikat / PDF</span>
-            </button>
+                <span>Cetak Sertifikat Resmi (PDF)</span>
+            </a>
         </div>
     </div>
 

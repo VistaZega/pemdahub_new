@@ -123,6 +123,8 @@ Route::prefix('siswa')->name('siswa.')->middleware('auth', 'role:siswa')->group(
 
     // Digital Skill Passport & Portofolio QR
     Route::get('/skill-passport', [App\Http\Controllers\Siswa\SkillPassportController::class, 'index'])->name('skill-passport.index');
+    Route::get('/skill-passport/certificate', [App\Http\Controllers\Siswa\SkillPassportController::class, 'downloadCertificate'])->name('skill-passport.certificate');
+    Route::get('/skill-passport/transcript', [App\Http\Controllers\Siswa\SkillPassportController::class, 'downloadTranscript'])->name('skill-passport.transcript');
 
     // Pembda AI Routes (Tutor, Konsultasi BK/Karir & LMS Assistant)
     Route::prefix('ai')->name('ai.')->group(function () {

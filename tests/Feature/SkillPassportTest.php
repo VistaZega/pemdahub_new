@@ -71,4 +71,41 @@ class SkillPassportTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    #[Test]
+    public function student_can_generate_official_certificate_and_transcript_pdfs(): void
+    {
+        [$user] = $this->createStudentUser();
+
+        $certResponse = $this->actingAs($user)
+            ->get(route('siswa.skill-passport.certificate'));
+        $certResponse->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $certResponse->headers->get('content-type'));
+
+        $transcriptResponse = $this->actingAs($user)
+            ->get(route('siswa.skill-passport.transcript'));
+        $transcriptResponse->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $transcriptResponse->headers->get('content-type'));
+    }
+
+    #[Test]
+    public function public_qr_can_generate_official_certificate_and_transcript_pdfs_with_valid_token(): void
+    {
+        [, $student] = $this->createStudentUser();
+        $token = app(SkillPassportService::class)->generateToken($student);
+
+        $certResponse = $this->get(route('public.passport.certificate', [
+            'student' => $student->id,
+            'token'   => $token,
+        ]));
+        $certResponse->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $certResponse->headers->get('content-type'));
+
+        $transcriptResponse = $this->get(route('public.passport.transcript', [
+            'student' => $student->id,
+            'token'   => $token,
+        ]));
+        $transcriptResponse->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $transcriptResponse->headers->get('content-type'));
+    }
 }

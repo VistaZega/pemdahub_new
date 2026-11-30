@@ -41,9 +41,18 @@
                     <p class="text-xs text-emerald-800">Portofolio &amp; sertifikat kompetensi ini sah dan terhubung langsung dengan basis data resmi Perguruan PEMBDA.</p>
                 </div>
             </div>
-            <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-black shadow-sm cursor-pointer flex items-center gap-1.5">
-                <i class="fas fa-award"></i> Cetak Sertifikat / PDF
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('public.passport.transcript', ['student' => $passport['student']->id, 'token' => $passport['verification']['token']]) }}"
+                   target="_blank"
+                   class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-sm flex items-center gap-1.5">
+                    <i class="fas fa-file-alt text-amber-400"></i> Transkrip Resmi (PDF)
+                </a>
+                <a href="{{ route('public.passport.certificate', ['student' => $passport['student']->id, 'token' => $passport['verification']['token']]) }}"
+                   target="_blank"
+                   class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-black shadow-sm flex items-center gap-1.5">
+                    <i class="fas fa-award"></i> Sertifikat Resmi (PDF)
+                </a>
+            </div>
         </div>
 
         @include('partials.skill_passport_card', ['passport' => $passport])

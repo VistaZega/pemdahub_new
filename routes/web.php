@@ -1206,6 +1206,8 @@ Route::get('/verifikasi-surat/{hash}', [App\Http\Controllers\PublicLetterVerific
 
 // Public Digital Skill Passport & Portfolio QR Verification Route
 Route::get('/passport/{student}/{token}', [App\Http\Controllers\PublicPassportController::class, 'show'])->name('public.passport.verify');
+Route::get('/passport/{student}/{token}/certificate', [App\Http\Controllers\PublicPassportController::class, 'downloadCertificate'])->name('public.passport.certificate');
+Route::get('/passport/{student}/{token}/transcript', [App\Http\Controllers\PublicPassportController::class, 'downloadTranscript'])->name('public.passport.transcript');
 
 // General Dashboard Redirect Route
 Route::get('/dashboard', function () {
