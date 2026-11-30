@@ -3,46 +3,69 @@
 @section('title', 'Digital Skill Passport & Portofolio QR')
 
 @push('styles')
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <style>
+    .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+
     @media print {
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
+        }
         aside, header, nav, .no-print { display: none !important; }
-        body, main { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+        body, main {
+            background: #ffffff !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .passport-sheet {
+            border: 3px double #b45309 !important;
+            outline: 1px solid #0f172a !important;
+            outline-offset: -8px !important;
+        }
     }
 </style>
 @endpush
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="max-w-5xl mx-auto space-y-6 pb-10">
     {{-- Action Toolbar --}}
-    <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="no-print bg-gradient-to-r from-white via-slate-50 to-indigo-50/60 rounded-3xl border border-slate-200 p-5 md:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h1 class="text-lg md:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
+                <i class="fas fa-sparkles"></i> Portofolio Resmi Terverifikasi
+            </div>
+            <h1 class="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-2.5">
                 <i class="fas fa-id-card-alt text-indigo-600"></i>
-                <span>Digital Skill Passport & Portofolio QR</span>
+                <span>Digital Skill Passport &amp; Portofolio QR</span>
             </h1>
             <p class="text-xs text-slate-600 mt-1">
-                Ringkasan kompetensi, sertifikat LMS, PKL, proyek, dan prestasi resmi Anda yang dapat diverifikasi via QR Code.
+                Siap dicetak menjadi sertifikat kompetensi resmi berbingkai emas atau dibagikan langsung ke perusahaan/kampus via QR Code.
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <button type="button"
                     onclick="copyPassportUrl()"
-                    class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-link"></i>
+                    class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold border border-slate-300 shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fas fa-link text-indigo-600"></i>
                 <span>Salin Link Verifikasi</span>
             </button>
             <a href="{{ $passport['verification']['public_url'] }}"
                target="_blank"
-               class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5">
+               class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5">
                 <i class="fas fa-external-link-alt"></i>
-                <span>Lihat Halaman Publik</span>
+                <span>Pratinjau Publik</span>
             </a>
             <button type="button"
                     onclick="window.print()"
-                    class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fas fa-print"></i>
-                <span>Cetak / Simpan PDF</span>
+                    class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-black shadow-md transition flex items-center gap-2 cursor-pointer">
+                <i class="fas fa-award"></i>
+                <span>Cetak Sertifikat / PDF</span>
             </button>
         </div>
     </div>
