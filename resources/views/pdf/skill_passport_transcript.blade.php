@@ -150,7 +150,7 @@
             {{-- Header --}}
             <div class="doc-header">
                 <h1>YAYASAN PERGURUAN PEMBDA NIAS &bull; {{ $schoolName }}</h1>
-                <h2>DAFTAR PORTOFOLIO KEAHLIAN &amp; TRANSKRIP KOMPETENSI</h2>
+                <h2>DAFTAR PORTOFOLIO KEAHLIAN &amp; CAPAIAN SISWA</h2>
             </div>
 
             {{-- Biodata + Photo --}}

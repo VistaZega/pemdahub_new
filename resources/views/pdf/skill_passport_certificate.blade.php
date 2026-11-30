@@ -220,16 +220,16 @@
 
                 {{-- Title Header --}}
                 <div class="title-block">
-                    <h1 class="cert-title">CERTIFICATE</h1>
+                    <h1 class="cert-title" style="font-size: 19pt; letter-spacing: 2px;">PORTOFOLIO KOMPETENSI SISWA</h1>
                     <p class="cert-subtitle">YAYASAN PERGURUAN PEMBDA NIAS</p>
                     <p class="school-name">{{ $schoolName }}</p>
                     <p class="decree-line">
-                        Sertifikat Kompetensi &amp; Portofolio Keahlian Siswa Terverifikasi Sistem Akademik
+                        Dokumen Resmi Rekam Jejak Kompetensi, Proyek, Praktik Industri &amp; Prestasi Peserta Didik
                         @if($school?->npsn) &bull; NPSN: {{ $school->npsn }} @endif
                     </p>
                 </div>
 
-                <p class="stated-line">Dengan ini menerangkan bahwa :</p>
+                <p class="stated-line">Dengan ini menerangkan bahwa peserta didik berikut :</p>
 
                 <div class="student-name">{{ $student->full_name }}</div>
 
@@ -257,11 +257,12 @@
                 </table>
 
                 <p class="body-paragraph">
-                    Telah tercatat aktif dan menyelesaikan capaian kompetensi akademik, pembelajaran digital
-                    (<strong>{{ $passport['summary']['certificates_count'] }} sertifikat kompetensi</strong>),
+                    Tercatat aktif dan memiliki rekam jejak portofolio kompetensi pembelajaran digital
+                    (<strong>{{ $passport['summary']['certificates_count'] }} sertifikat LMS</strong>),
                     karya/proyek pembelajaran (<strong>{{ $passport['summary']['projects_count'] }} proyek</strong>),
-                    serta catatan prestasi &amp; praktik kerja lapangan (<strong>{{ $passport['summary']['pkl_count'] }} penempatan industri</strong>)
-                    pada satuan pendidikan <strong>{{ $school->name ?? 'Yayasan Perguruan PEMBDA Nias' }}</strong> dalam bidang keahlian:
+                    prestasi terverifikasi (<strong>{{ $passport['summary']['achievements_count'] }} prestasi</strong>),
+                    serta pengalaman praktik industri (<strong>{{ $passport['summary']['pkl_count'] }} penempatan PKL</strong>)
+                    di <strong>{{ $school->name ?? 'Yayasan Perguruan PEMBDA Nias' }}</strong> pada bidang keahlian:
                 </p>
 
                 <div class="competency-highlight">
@@ -269,7 +270,7 @@
                 </div>
 
                 <p class="closing-line">
-                    Daftar rincian kompetensi &amp; portofolio terlampir pada lembar terpisah (Transkrip Portofolio Keahlian).<br>
+                    Dokumen ini merupakan portofolio resmi capaian belajar siswa (bukan ijazah kelulusan). Rincian lengkap terlampir pada lembar Daftar Portofolio Keahlian.<br>
                     Diterbitkan di {{ $city }}, pada tanggal {{ now()->translatedFormat('d F Y') }}.
                 </p>
 

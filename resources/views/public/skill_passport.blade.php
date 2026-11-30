@@ -45,12 +45,12 @@
                 <a href="{{ route('public.passport.transcript', ['student' => $passport['student']->id, 'token' => $passport['verification']['token']]) }}"
                    target="_blank"
                    class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-sm flex items-center gap-1.5">
-                    <i class="fas fa-file-alt text-amber-400"></i> Transkrip Resmi (PDF)
+                    <i class="fas fa-file-alt text-amber-400"></i> Daftar Portofolio Keahlian (PDF)
                 </a>
                 <a href="{{ route('public.passport.certificate', ['student' => $passport['student']->id, 'token' => $passport['verification']['token']]) }}"
                    target="_blank"
                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 text-xs font-black shadow-sm flex items-center gap-1.5">
-                    <i class="fas fa-award"></i> Sertifikat Resmi (PDF)
+                    <i class="fas fa-award"></i> Piagam Portofolio Resmi (PDF)
                 </a>
             </div>
         </div>
