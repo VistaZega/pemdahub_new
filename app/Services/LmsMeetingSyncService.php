@@ -281,7 +281,7 @@ class LmsMeetingSyncService
         $sessionKey = 'lms_meeting_session_' . $courseId;
         $isActive = Cache::has($sessionKey);
 
-        return [
+        $state = [
             'is_active'       => $isActive,
             'attendees'       => $attendees,
             'raised_hands'    => $raisedHands,
@@ -293,6 +293,20 @@ class LmsMeetingSyncService
             'available_moods' => $availableMoods,
             'server_time'     => time(),
         ];
+
+        // ETag ringan: hash dari data yang sering berubah (peserta, chat, poll, quiz, QA)
+        $state['_hash'] = md5(json_encode([
+            count($attendees),
+            count($visibleChats),
+            count($raisedHands),
+            $state['poll']['id'] ?? null,
+            $state['poll']['votes'] ?? null,
+            $state['quiz']['phase'] ?? null,
+            $state['quiz']['current_index'] ?? null,
+            array_column($attendees, 'mood'),
+        ]));
+
+        return $state;
     }
 
     // ─────────────────────────────────────────────────────────

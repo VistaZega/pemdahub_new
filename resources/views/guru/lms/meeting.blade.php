@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -2969,6 +2969,7 @@
                 if (!res.ok) throw new Error("Sync HTTP " + res.status);
                 const data = await res.json();
                 handleMeetingSyncData(data);
+                if (window.teacherPoller) window.teacherPoller.onResponse(data?._hash ?? null);
             } catch (err) {
                 console.warn("Sync warning:", err);
             } finally {
@@ -3287,6 +3288,7 @@
                 recipientName = select.options[select.selectedIndex].text.replace(/^[^\w]+/, '').trim();
             }
 
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'send_chat',
                 text: text,
@@ -3300,6 +3302,7 @@
         }
 
         async function dismissHand(targetUserId) {
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'dismiss_hand',
                 target_user_id: targetUserId
@@ -3383,6 +3386,7 @@
                 return;
             }
 
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'create_poll',
                 question: question,
@@ -3394,11 +3398,15 @@
 
         async function endCurrentPoll() {
             if (!confirm('Apakah Anda yakin ingin menutup dan mengunci polling ini?')) return;
+            if (window.teacherPoller) window.teacherPoller.nudge();
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({ action: 'end_poll' });
         }
 
         async function clearCurrentPoll() {
             if (!confirm('Hapus hasil polling dan buat baru?')) return;
+            if (window.teacherPoller) window.teacherPoller.nudge();
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({ action: 'clear_poll' });
         }
 
@@ -3482,6 +3490,7 @@
 
         // Q&A Functions for Guru
         async function updateQaStatus(questionId, status) {
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'update_qa_status',
                 question_id: questionId,
@@ -3490,6 +3499,7 @@
         }
 
         async function upvoteQa(questionId) {
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'upvote_qa',
                 question_id: questionId
@@ -3628,6 +3638,7 @@
                 }
                 const timeLimit = parseInt(document.getElementById('guru-quiz-lms-time')?.value || '20');
 
+                if (window.teacherPoller) window.teacherPoller.nudge();
                 await syncMeetingState({
                     action: 'start_live_quiz',
                     quiz_id: quizId,
@@ -3659,6 +3670,7 @@
                 }
                 const timeLimit = parseInt(document.getElementById('guru-custom-quiz-time')?.value || '20');
 
+                if (window.teacherPoller) window.teacherPoller.nudge();
                 await syncMeetingState({
                     action: 'start_live_quiz',
                     title: title,
@@ -3676,6 +3688,7 @@
         }
 
         async function showGuruQuizScoreboard() {
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'show_quiz_scoreboard'
             });
@@ -3685,6 +3698,7 @@
             if (!currentGuruQuizData) return;
             const nextIdx = (currentGuruQuizData.current_question_index || 0) + 1;
             if (nextIdx < (currentGuruQuizData.total_questions || 1)) {
+                if (window.teacherPoller) window.teacherPoller.nudge();
                 await syncMeetingState({
                     action: 'next_quiz_question',
                     question_index: nextIdx
@@ -3695,6 +3709,7 @@
         }
 
         async function endGuruQuizToPodium() {
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'end_live_quiz'
             });
@@ -3702,6 +3717,7 @@
 
         async function cancelGuruQuiz() {
             if (confirm('Hentikan dan bersihkan kuis live ini?')) {
+                if (window.teacherPoller) window.teacherPoller.nudge();
                 await syncMeetingState({
                     action: 'clear_live_quiz'
                 });
@@ -3709,6 +3725,7 @@
         }
 
         async function clearGuruLiveQuiz() {
+            if (window.teacherPoller) window.teacherPoller.nudge();
             await syncMeetingState({
                 action: 'clear_live_quiz'
             });
@@ -4402,8 +4419,8 @@
                 showAgoraError(err.message || 'Kamera atau mikrofon tidak dapat dibuka');
             });
 
-            setInterval(syncMeetingState, 3500);
-            syncMeetingState();
+            window.teacherPoller = new SmartPoller(syncMeetingState, { base: 3500, max: 15000 });
+            window.teacherPoller.start();
         });
 
         window.addEventListener('beforeunload', async () => {
@@ -4416,5 +4433,6 @@
             if (agoraClient) await agoraClient.leave();
         });
     </script>
+    <script src="{{ asset('js/smart-poller.js') }}"></script>
 </body>
 </html>

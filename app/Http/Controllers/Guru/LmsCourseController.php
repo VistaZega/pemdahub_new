@@ -2030,6 +2030,12 @@ HTML;
             'meeting_started_at' => now(),
         ]);
 
+        // Invalidasi cache liveStatus semua siswa yang enrolled agar notifikasi live langsung muncul
+        LmsEnrollment::whereHas('lmsClass', fn($q) => $q->where('course_id', $course->id))
+            ->whereIn('status', ['enrolled', 'in_progress'])
+            ->pluck('student_id')
+            ->each(fn($sid) => cache()->forget("lms_live_status_{$sid}"));
+
         // Buat record sesi meeting
         $session = LmsMeetingSession::create([
             'course_id'  => $course->id,
@@ -2154,6 +2160,12 @@ HTML;
             'meeting_active'     => false,
             'meeting_started_at' => null,
         ]);
+
+        // Invalidasi cache liveStatus semua siswa enrolled agar tampilan live menghilang segera
+        LmsEnrollment::whereHas('lmsClass', fn($q) => $q->where('course_id', $course->id))
+            ->whereIn('status', ['enrolled', 'in_progress'])
+            ->pluck('student_id')
+            ->each(fn($sid) => cache()->forget("lms_live_status_{$sid}"));
 
         $message = 'Sesi PembdaTEMU berhasil diakhiri.';
         if ($pointEarned) {

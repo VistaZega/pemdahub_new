@@ -1714,24 +1714,29 @@ HTML;
             return response()->json(['live' => []]);
         }
 
-        $enrolledCourseIds = LmsEnrollment::whereHas('lmsClass', function ($q) use ($student) {
-                $q->whereHas('course', fn($cq) => $cq->where('meeting_active', true));
-            })
-            ->where('student_id', $student->id)
-            ->whereIn('status', ['enrolled', 'in_progress'])
-            ->with('lmsClass.course')
-            ->get()
-            ->pluck('lmsClass.course')
-            ->filter()
-            ->map(fn($c) => [
-                'id'          => $c->id,
-                'name'        => $c->name,
-                'join_url'    => route('siswa.lms.meeting.join', $c->id),
-                'started_at'  => $c->meeting_started_at?->diffForHumans(),
-            ])
-            ->values();
+        // Cache 15 detik — query ringan tapi dipanggil tiap 30 detik per siswa
+        $cacheKey = 'lms_live_status_' . $student->id;
+        $live = cache()->remember($cacheKey, 15, function () use ($student) {
+            return LmsEnrollment::whereHas('lmsClass', function ($q) use ($student) {
+                    $q->whereHas('course', fn($cq) => $cq->where('meeting_active', true));
+                })
+                ->where('student_id', $student->id)
+                ->whereIn('status', ['enrolled', 'in_progress'])
+                ->with('lmsClass.course')
+                ->get()
+                ->pluck('lmsClass.course')
+                ->filter()
+                ->map(fn($c) => [
+                    'id'          => $c->id,
+                    'name'        => $c->name,
+                    'join_url'    => route('siswa.lms.meeting.join', $c->id),
+                    'started_at'  => $c->meeting_started_at?->diffForHumans(),
+                ])
+                ->values()
+                ->toArray();
+        });
 
-        return response()->json(['live' => $enrolledCourseIds]);
+        return response()->json(['live' => $live]);
     }
 
     /**

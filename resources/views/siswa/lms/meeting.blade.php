@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -2254,6 +2254,7 @@
                 if (label) label.textContent = 'Angkat Tangan';
                 if (handLocal) handLocal.classList.add('hidden');
             }
+            if (window.meetingPoller) window.meetingPoller.nudge();
             await syncMeetingStudent({ raise_hand: isRaiseHand });
         }
 
@@ -2288,6 +2289,7 @@
             }
 
             closeMoodModal();
+            if (window.meetingPoller) window.meetingPoller.nudge();
             await syncMeetingStudent({ mood: key });
         }
 
@@ -2558,6 +2560,7 @@
                 if (!res.ok) throw new Error("Sync HTTP " + res.status);
                 const data = await res.json();
                 handleStudentMeetingSyncData(data);
+                if (window.meetingPoller) window.meetingPoller.onResponse(data?._hash ?? null);
             } catch(err) {
                 console.warn("Sync siswa warning:", err);
             } finally {
@@ -2790,6 +2793,7 @@
                 recipientName = select.options[select.selectedIndex].text.replace(/^[^\w]+/, '').trim();
             }
 
+            if (window.meetingPoller) window.meetingPoller.nudge();
             await syncMeetingStudent({
                 action: 'send_chat',
                 text: text,
@@ -2808,6 +2812,7 @@
         let studentCurrentPoll = null;
 
         async function voteStudentPoll(optionIndex) {
+            if (window.meetingPoller) window.meetingPoller.nudge();
             await syncMeetingStudent({
                 action: 'vote_poll',
                 option_index: optionIndex
@@ -2965,6 +2970,7 @@
             }
 
             input.value = '';
+            if (window.meetingPoller) window.meetingPoller.nudge();
             await syncMeetingStudent({
                 action: 'ask_question',
                 text: text
@@ -2975,6 +2981,7 @@
         }
 
         async function upvoteStudentQa(questionId) {
+            if (window.meetingPoller) window.meetingPoller.nudge();
             await syncMeetingStudent({
                 action: 'upvote_qa',
                 question_id: questionId
@@ -3088,6 +3095,7 @@
             const ind = document.getElementById('student-answered-indicator');
             if (ind) ind.classList.remove('hidden');
 
+            if (window.meetingPoller) window.meetingPoller.nudge();
             await syncMeetingStudent({
                 action: 'submit_quiz_answer',
                 answer_index: answerIndex
@@ -3488,9 +3496,10 @@
                 console.error("Agora student init error:", err);
             });
 
-            setInterval(syncMeetingStudent, 3500);
-            syncMeetingStudent();
+            window.meetingPoller = new SmartPoller(syncMeetingStudent, { base: 3500, max: 15000 });
+            window.meetingPoller.start();
         });
     </script>
+    <script src="{{ asset('js/smart-poller.js') }}"></script>
 </body>
 </html>
