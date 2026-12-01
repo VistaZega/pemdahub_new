@@ -63,7 +63,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PembdaHUB">
-    <link rel="apple-touch-icon" href="/images/icons/icon-192x192.png?v=7">
+    <link rel="icon" type="image/png" sizes="192x192" href="/images/icons/icon-192x192.png?v=8">
+    <link rel="shortcut icon" href="/favicon.ico?v=8">
+    <link rel="apple-touch-icon" href="/images/icons/icon-192x192.png?v=8">
 
     <script>
       if ('serviceWorker' in navigator) {
