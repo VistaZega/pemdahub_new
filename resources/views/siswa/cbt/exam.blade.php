@@ -186,8 +186,8 @@
                 <div class="bg-slate-50 rounded-b-2xl border border-t-0 border-slate-200 px-6 py-5">
                     @if($question->question_type === 'multiple_choice')
                     @php
-                        $options = $question->options->sortBy('sort_order');
-                        if(isset($optionOrders[$question->id])) {
+                        $options = $question->options->sortBy([['sort_order', 'asc'], ['option_label', 'asc']]);
+                        if($exam->randomize_options && isset($optionOrders[$question->id])) {
                             $orderMap = collect($optionOrders[$question->id]);
                             $options = $orderMap->map(fn($label) => $question->options->firstWhere('option_label', $label))->filter();
                         }
@@ -445,8 +445,8 @@
                 @foreach($questions as $idx => $question)
                 @if($question->question_type === 'multiple_choice')
                 @php
-                    $opts = $question->options->sortBy('sort_order');
-                    if(isset($optionOrders[$question->id])) {
+                    $opts = $question->options->sortBy([['sort_order', 'asc'], ['option_label', 'asc']]);
+                    if($exam->randomize_options && isset($optionOrders[$question->id])) {
                         $orderMap = collect($optionOrders[$question->id]);
                         $opts = $orderMap->map(fn($l) => $question->options->firstWhere('option_label', $l))->filter();
                     }

@@ -271,8 +271,14 @@ class CbtController extends Controller
                 ->with('warning', 'Waktu ujian telah habis. Jawaban Anda telah dikumpulkan otomatis.');
         }
 
-        // Load soal sesuai urutan
+        // Load soal sesuai urutan (hormati flag randomize_questions saat ini)
         $questionIds = $session->question_order ?? [];
+        if (!$exam->randomize_questions) {
+            $orderedExamQuestionIds = $exam->examQuestions()->pluck('question_id')->toArray();
+            if (!empty($orderedExamQuestionIds) && (empty($questionIds) || count($orderedExamQuestionIds) === count($questionIds))) {
+                $questionIds = $orderedExamQuestionIds;
+            }
+        }
         $questions = collect();
 
         if (!empty($questionIds)) {
@@ -289,8 +295,8 @@ class CbtController extends Controller
             ->get()
             ->keyBy('question_id');
 
-        // Option orders for randomized options
-        $optionOrders = $session->option_orders ?? [];
+        // Option orders only apply when randomize_options is enabled
+        $optionOrders = $exam->randomize_options ? ($session->option_orders ?? []) : [];
 
         $remainingSeconds = $session->deadline_at
             ? max(0, now()->diffInSeconds($session->deadline_at, false))

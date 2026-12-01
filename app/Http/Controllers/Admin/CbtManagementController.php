@@ -1443,6 +1443,8 @@ class CbtManagementController extends Controller
             'classrooms.*'        => 'exists:classrooms,id',
         ]);
 
+        $wasRandomizeQuestions = (bool) $exam->randomize_questions;
+
         // Update data ujian
         $exam->update([
             'exam_title'          => $validated['exam_title'],
@@ -1483,6 +1485,11 @@ class CbtManagementController extends Controller
         }
         foreach ($toAdd as $classroomId) {
             $exam->participants()->create(['classroom_id' => $classroomId]);
+        }
+
+        // Re-prepare exam questions if randomize_questions changed and no sessions exist yet
+        if ($wasRandomizeQuestions !== (bool) $exam->randomize_questions && !$exam->sessions()->exists()) {
+            $this->cbtService->prepareExamQuestions($exam);
         }
 
         return redirect()->route('admin.cbt.show', $exam)

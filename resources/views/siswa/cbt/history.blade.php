@@ -38,6 +38,7 @@
                 <tbody class="divide-y divide-gray-50">
                     @forelse($results as $result)
                     @php
+                        $showResult = (bool) ($result->exam->show_result ?? false);
                         $passed = ($result->final_score ?? 0) >= ($result->exam->passing_score ?? 0);
                         $pColor = match($result->predicate ?? '') {
                             'A' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -59,6 +60,7 @@
                             </div>
                         </td>
                         <td class="px-5 py-4 text-gray-600">{{ $result->exam->subject->subject_name ?? $result->exam->subject->name ?? '-' }}</td>
+                        @if($showResult)
                         <td class="px-5 py-4 text-center">
                             <span class="text-lg font-bold {{ $passed ? 'text-emerald-600' : 'text-red-600' }}">{{ number_format($result->final_score, 1) }}</span>
                         </td>
@@ -76,6 +78,13 @@
                                 {{ $passed ? 'Lulus' : 'Tidak Lulus' }}
                             </span>
                         </td>
+                        @else
+                        <td colspan="5" class="px-5 py-4 text-center">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                <i class="fas fa-eye-slash"></i> Hasil disembunyikan oleh guru
+                            </span>
+                        </td>
+                        @endif
                         <td class="px-5 py-4 text-right text-gray-500 text-xs">{{ $result->created_at->format('d/m/Y H:i') }}</td>
                     </tr>
                     @empty

@@ -39,9 +39,16 @@ class CbtService
             foreach ($exam->questionBanks as $bank) {
                 $count = $bank->pivot->questions_to_pick;
 
-                $questionIds = CbtQuestion::where('question_bank_id', $bank->id)
-                    ->where('is_active', true)
-                    ->inRandomOrder()
+                $questionQuery = CbtQuestion::where('question_bank_id', $bank->id)
+                    ->where('is_active', true);
+
+                if ($exam->randomize_questions) {
+                    $questionQuery->inRandomOrder();
+                } else {
+                    $questionQuery->orderBy('id');
+                }
+
+                $questionIds = $questionQuery
                     ->limit($count)
                     ->pluck('id')
                     ->toArray();

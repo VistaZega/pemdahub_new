@@ -76,7 +76,7 @@
                 </div>
             </div>
             <div class="flex flex-col items-end gap-3 flex-shrink-0">
-                @if($exam->last_result)
+                @if($exam->show_result && $exam->last_result)
                 <div class="text-center px-5 py-3 bg-gray-50 rounded-xl border border-gray-100">
                     <div class="text-2xl font-bold {{ $exam->last_result->final_score >= $exam->passing_score ? 'text-emerald-600' : 'text-red-600' }}">{{ number_format($exam->last_result->final_score, 1) }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">Nilai Terakhir</div>
