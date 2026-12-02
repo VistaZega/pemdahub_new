@@ -130,6 +130,7 @@ class ScheduleItem {
   final String startTime;
   final String endTime;
   final String? room;
+  final String statusLabel;
 
   const ScheduleItem({
     required this.id,
@@ -141,6 +142,7 @@ class ScheduleItem {
     required this.startTime,
     required this.endTime,
     this.room,
+    this.statusLabel = 'Terjadwal',
   });
 
   factory ScheduleItem.fromJson(Map<String, dynamic> json) {
@@ -154,6 +156,7 @@ class ScheduleItem {
       startTime: (json['start_time'] as String?) ?? '-',
       endTime: (json['end_time'] as String?) ?? '-',
       room: json['room'] as String?,
+      statusLabel: (json['status_label'] as String?) ?? 'Terjadwal',
     );
   }
 }
@@ -213,19 +216,62 @@ class AnnouncementItem {
   }
 }
 
+class DashboardStats {
+  final double attendancePercentage;
+  final int presentDays;
+  final int effectiveDays;
+  final double averageGrade;
+  final int reputationPoints;
+  final String reputationTier;
+  final String billingStatusLabel;
+  final bool isPaidOff;
+
+  const DashboardStats({
+    required this.attendancePercentage,
+    required this.presentDays,
+    required this.effectiveDays,
+    required this.averageGrade,
+    required this.reputationPoints,
+    required this.reputationTier,
+    required this.billingStatusLabel,
+    required this.isPaidOff,
+  });
+
+  factory DashboardStats.fromJson(Map<String, dynamic> json) {
+    final att = (json['attendance'] as Map<String, dynamic>?) ?? {};
+    final rep = (json['reputation'] as Map<String, dynamic>?) ?? {};
+    final bill = (json['billing'] as Map<String, dynamic>?) ?? {};
+
+    return DashboardStats(
+      attendancePercentage: (att['percentage'] as num?)?.toDouble() ?? 0.0,
+      presentDays: (att['present_days'] as num?)?.toInt() ?? 0,
+      effectiveDays: (att['effective_days'] as num?)?.toInt() ?? 0,
+      averageGrade: (json['average_grade'] as num?)?.toDouble() ?? 0.0,
+      reputationPoints: (rep['points'] as num?)?.toInt() ?? 0,
+      reputationTier: (rep['tier'] as String?) ?? 'Newbie',
+      billingStatusLabel: (bill['status_label'] as String?) ?? 'Belum Lunas',
+      isPaidOff: (bill['is_paid_off'] as bool?) ?? false,
+    );
+  }
+}
+
 class StudentDashboardData {
   final String todayLabel;
+  final String? academicYear;
   final StudentProfile student;
   final AttendanceRecord? todayAttendance;
   final AttendanceSummary monthlySummary;
+  final DashboardStats stats;
   final List<ScheduleItem> todaySchedules;
   final List<AnnouncementItem> announcements;
 
   const StudentDashboardData({
     required this.todayLabel,
+    this.academicYear,
     required this.student,
     this.todayAttendance,
     required this.monthlySummary,
+    required this.stats,
     required this.todaySchedules,
     required this.announcements,
   });
@@ -235,6 +281,7 @@ class StudentDashboardData {
     final rawAnnouncements = (json['announcements'] as List<dynamic>?) ?? [];
     return StudentDashboardData(
       todayLabel: (json['today_label'] as String?) ?? '',
+      academicYear: json['academic_year'] as String?,
       student: StudentProfile.fromJson(
         (json['student'] as Map<String, dynamic>?) ?? {},
       ),
@@ -245,6 +292,9 @@ class StudentDashboardData {
           : null,
       monthlySummary: AttendanceSummary.fromJson(
         (json['monthly_summary'] as Map<String, dynamic>?) ?? {},
+      ),
+      stats: DashboardStats.fromJson(
+        (json['stats'] as Map<String, dynamic>?) ?? {},
       ),
       todaySchedules: rawSchedules
           .map((e) => ScheduleItem.fromJson(e as Map<String, dynamic>))

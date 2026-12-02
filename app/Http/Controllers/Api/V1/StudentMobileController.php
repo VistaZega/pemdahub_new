@@ -5,14 +5,18 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
-use App\Models\LmsAnnouncement;
-use App\Models\LmsEnrollment;
+use App\Models\Grade;
 use App\Models\Schedule;
+use App\Models\Semester;
 use App\Models\Student;
+use App\Models\StudentBill;
+use App\Services\AttendanceStatisticsService;
 use App\Services\VocationalMajorFilterService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class StudentMobileController extends Controller
 {
@@ -26,8 +30,14 @@ class StudentMobileController extends Controller
         'sunday' => 'Minggu',
     ];
 
+    private const MONTH_LABELS = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+
     /**
-     * Ringkasan dashboard siswa untuk aplikasi mobile Fase 1.
+     * Ringkasan dashboard siswa (selaras dengan Dashboard Siswa di Web).
      */
     public function dashboard(Request $request): JsonResponse
     {
@@ -36,42 +46,74 @@ class StudentMobileController extends Controller
             return $this->studentNotFoundResponse();
         }
 
+        $activeYear = Cache::remember('active_academic_year', 3600, fn () => AcademicYear::where('is_active', true)->first());
+        $activeSemester = Cache::remember('active_semester', 3600, fn () => Semester::where('is_active', true)->first());
+        $currentClassroom = $student->currentClassroom()->first() ?? $student->classroom;
+
         $today = Carbon::today();
         $todayDate = $today->toDateString();
         $todayDayKey = strtolower($today->englishDayOfWeek);
         $todayLabel = (self::DAY_LABELS[$todayDayKey] ?? ucfirst($todayDayKey))
-            . ', ' . $today->translatedFormat('d M Y');
-        $classroomIds = $this->resolveClassroomIds($student);
+            . ', ' . $today->format('d') . ' ' . (self::MONTH_LABELS[(int) $today->format('n')] ?? $today->format('M'))
+            . ' ' . $today->format('Y');
 
-        // Absensi hari ini (ambil catatan terbaru hari ini)
+        $classroomIds = $this->resolveClassroomIds($student, $currentClassroom?->id);
+
+        // 1. Absensi hari ini & statistik presensi semester/tahun aktif
         $todayAttendance = Attendance::where('student_id', $student->id)
             ->whereDate('date', $todayDate)
             ->latest('id')
             ->first();
 
-        // Ringkasan absensi bulan berjalan
+        $attendanceStats = $this->buildWebAlignedAttendanceStats($student, $activeYear, $currentClassroom?->id);
+
+        // 2. Rata-rata nilai semester aktif
+        $avgScore = 0.0;
+        if ($activeSemester) {
+            $avgScore = round((float) (Grade::where('student_id', $student->id)
+                ->where('semester_id', $activeSemester->id)
+                ->avg('score') ?? 0), 1);
+        }
+
+        // 3. Poin reputasi
+        $user = $student->user;
+        $user?->loadMissing('reputation');
+        $reputationPoints = (int) ($user?->reputation?->total_points ?? 0);
+        $reputationTier = (string) ($user?->reputation?->level_name ?? 'Newbie');
+
+        // 4. Biaya pendidikan / SPP
+        $billingStats = $this->buildBillingStats($student, $activeYear);
+
+        // 5. Jadwal hari ini
+        $todaySchedules = $this->querySchedules($student, $classroomIds, $todayDayKey)
+            ->map(fn (Schedule $s) => $this->formatSchedule($s, true))
+            ->values();
+
+        // 6. Ringkasan bulanan (kompatibilitas)
         $monthStart = Carbon::now()->startOfMonth()->toDateString();
         $monthEnd = Carbon::now()->endOfMonth()->toDateString();
         $monthlySummary = $this->buildAttendanceSummary($student->id, $monthStart, $monthEnd);
-
-        // Jadwal hari ini (filter jurusan kejuruan jika kelas gabungan)
-        $todaySchedules = $this->querySchedules($student, $classroomIds, $todayDayKey)
-            ->map(fn (Schedule $s) => $this->formatSchedule($s))
-            ->values();
-
-        // Pengumuman LMS terbaru
-        $announcements = $this->queryAnnouncements($student, 5);
 
         return response()->json([
             'success' => true,
             'data' => [
                 'today_date' => $todayDate,
                 'today_label' => $todayLabel,
-                'student' => $this->formatStudentProfile($student),
+                'academic_year' => $activeYear?->year ? 'TP ' . $activeYear->year : null,
+                'student' => $this->formatStudentProfile($student, $currentClassroom?->name),
                 'today_attendance' => $todayAttendance ? $this->formatAttendance($todayAttendance) : null,
                 'monthly_summary' => $monthlySummary,
+                'stats' => [
+                    'attendance' => $attendanceStats,
+                    'average_grade' => $avgScore,
+                    'reputation' => [
+                        'points' => $reputationPoints,
+                        'tier' => $reputationTier,
+                    ],
+                    'billing' => $billingStats,
+                ],
                 'today_schedules' => $todaySchedules,
-                'announcements' => $announcements,
+                'announcements' => [],
             ],
         ]);
     }
@@ -86,7 +128,8 @@ class StudentMobileController extends Controller
             return $this->studentNotFoundResponse();
         }
 
-        $classroomIds = $this->resolveClassroomIds($student);
+        $currentClassroom = $student->currentClassroom()->first() ?? $student->classroom;
+        $classroomIds = $this->resolveClassroomIds($student, $currentClassroom?->id);
         $dayFilter = $request->query('day');
 
         $schedules = $this->querySchedules($student, $classroomIds, $dayFilter ? strtolower((string) $dayFilter) : null);
@@ -96,7 +139,7 @@ class StudentMobileController extends Controller
         foreach ($dayOrder as $dayKey) {
             $items = $schedules
                 ->filter(fn (Schedule $s) => strtolower(trim((string) $s->day_of_week)) === $dayKey)
-                ->map(fn (Schedule $s) => $this->formatSchedule($s))
+                ->map(fn (Schedule $s) => $this->formatSchedule($s, false))
                 ->values();
             if ($items->isNotEmpty()) {
                 $grouped[] = [
@@ -154,7 +197,7 @@ class StudentMobileController extends Controller
     }
 
     /**
-     * Daftar pengumuman terbaru untuk siswa.
+     * Daftar pengumuman untuk siswa.
      */
     public function announcements(Request $request): JsonResponse
     {
@@ -163,11 +206,9 @@ class StudentMobileController extends Controller
             return $this->studentNotFoundResponse();
         }
 
-        $limit = min(max((int) $request->query('limit', 20), 1), 50);
-
         return response()->json([
             'success' => true,
-            'data' => $this->queryAnnouncements($student, $limit),
+            'data' => [],
         ]);
     }
 
@@ -183,7 +224,7 @@ class StudentMobileController extends Controller
             ->first();
     }
 
-    protected function resolveClassroomIds(Student $student): array
+    protected function resolveClassroomIds(Student $student, ?int $currentClassroomId = null): array
     {
         $activeYear = AcademicYear::active()->first();
 
@@ -196,6 +237,10 @@ class StudentMobileController extends Controller
             $pivotIds = $student->classrooms()
                 ->pluck('classrooms.id')
                 ->toArray();
+        }
+
+        if ($currentClassroomId && !in_array($currentClassroomId, $pivotIds, true)) {
+            $pivotIds[] = $currentClassroomId;
         }
 
         if (!empty($student->classroom_id) && !in_array($student->classroom_id, $pivotIds, true)) {
@@ -213,7 +258,7 @@ class StudentMobileController extends Controller
 
         $activeYear = AcademicYear::active()->first();
 
-        return Schedule::with(['subject', 'teacher', 'classroom', 'timeSlot'])
+        return Schedule::with(['subject', 'teacher.user', 'classroom', 'timeSlot'])
             ->whereIn('classroom_id', $classroomIds)
             ->when($activeYear, function ($q) use ($activeYear) {
                 $q->where(function ($sub) use ($activeYear) {
@@ -240,11 +285,75 @@ class StudentMobileController extends Controller
             ->values();
     }
 
-    protected function queryAnnouncements(Student $student, int $limit)
+    protected function buildWebAlignedAttendanceStats(Student $student, ?AcademicYear $activeYear, ?int $classroomId): array
     {
-        // Dashboard Siswa di Web tidak menampilkan lms_announcements internal kursus.
-        // Pengumuman khusus LMS akan ditampilkan pada modul LMS di Fase 2.
-        return collect();
+        if (!$activeYear || !$classroomId || !$activeYear->start_date) {
+            return [
+                'percentage' => 0.0,
+                'present_days' => 0,
+                'effective_days' => 0,
+            ];
+        }
+
+        $effectiveStartDate = $activeYear->start_date->gt(now()) ? now() : $activeYear->start_date;
+        $statsService = app(AttendanceStatisticsService::class);
+        $z = (int) $statsService->calculateZ($effectiveStartDate->format('Y-m-d'), date('Y-m-d'), $classroomId);
+
+        $dayOfWeekQuery = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%w', date) NOT IN ('0', '6')"
+            : "DAYOFWEEK(attendances.date) NOT IN (1, 7)";
+
+        $presentCount = (int) Attendance::where('student_id', $student->id)
+            ->whereBetween('date', [$effectiveStartDate->format('Y-m-d'), date('Y-m-d')])
+            ->whereIn('status', ['hadir', 'terlambat'])
+            ->whereRaw($dayOfWeekQuery)
+            ->select(DB::raw('COUNT(DISTINCT date) as count'))
+            ->value('count');
+
+        $percentage = $z > 0 ? round(min(100, ($presentCount / $z) * 100), 1) : 0.0;
+
+        return [
+            'percentage' => $percentage,
+            'present_days' => $presentCount,
+            'effective_days' => $z,
+        ];
+    }
+
+    protected function buildBillingStats(Student $student, ?AcademicYear $activeYear): array
+    {
+        if (!$activeYear) {
+            return [
+                'status_label' => 'Lunas',
+                'outstanding' => 0,
+                'is_paid_off' => true,
+            ];
+        }
+
+        $allBills = StudentBill::where('student_id', $student->id)
+            ->where('academic_year_id', $activeYear->id)
+            ->get();
+
+        $tunggakanAmount = (int) $allBills->filter(function ($b) {
+            if ($b->status === 'lunas') {
+                return false;
+            }
+            if (method_exists($b, 'isOverdue') && $b->isOverdue()) {
+                return true;
+            }
+            if ($b->due_date) {
+                return now()->isAfter(Carbon::parse($b->due_date)->endOfDay());
+            }
+            return false;
+        })->sum(fn ($b) => max(0, $b->amount - $b->paid_amount));
+
+        $hasUnpaid = $allBills->where('status', '!=', 'lunas')->isNotEmpty();
+        $isPaidOff = !$hasUnpaid && $tunggakanAmount <= 0;
+
+        return [
+            'status_label' => $isPaidOff ? 'Lunas' : 'Belum Lunas',
+            'outstanding' => $tunggakanAmount,
+            'is_paid_off' => $isPaidOff,
+        ];
     }
 
     protected function buildAttendanceSummary(int $studentId, string $startDate, string $endDate): array
@@ -265,7 +374,7 @@ class StudentMobileController extends Controller
         ];
     }
 
-    protected function formatStudentProfile(Student $student): array
+    protected function formatStudentProfile(Student $student, ?string $classroomName = null): array
     {
         $photoPath = $student->photo ?: $student->user?->photo;
         $avatarUrl = null;
@@ -279,28 +388,46 @@ class StudentMobileController extends Controller
             'nis' => (string) ($student->nis ?? ''),
             'nisn' => (string) ($student->nisn ?? ''),
             'school_name' => (string) ($student->school?->name ?? ''),
-            'classroom_name' => (string) ($student->classroom?->name ?? ''),
+            'classroom_name' => (string) ($classroomName ?? $student->classroom?->name ?? ''),
             'major_name' => (string) ($student->major?->name ?? ''),
             'avatar_url' => $avatarUrl,
         ];
     }
 
-    protected function formatSchedule(Schedule $schedule): array
+    protected function formatSchedule(Schedule $schedule, bool $withStatus = false): array
     {
         $dayKey = strtolower(trim((string) $schedule->day_of_week));
-        $startTime = $schedule->timeSlot?->start_time ?? $schedule->start_time;
-        $endTime = $schedule->timeSlot?->end_time ?? $schedule->end_time;
+        $startRaw = $schedule->timeSlot?->start_time ?? $schedule->start_time;
+        $endRaw = $schedule->timeSlot?->end_time ?? $schedule->end_time;
+        $startTime = $startRaw ? substr((string) $startRaw, 0, 5) : '-';
+        $endTime = $endRaw ? substr((string) $endRaw, 0, 5) : '-';
+
+        $statusLabel = 'Terjadwal';
+        if ($withStatus && $startTime !== '-' && $endTime !== '-') {
+            $nowHm = now()->format('H:i');
+            if ($nowHm >= $startTime && $nowHm <= $endTime) {
+                $statusLabel = 'Berlangsung';
+            } elseif ($nowHm > $endTime) {
+                $statusLabel = 'Selesai';
+            }
+        }
+
+        $teacherName = $schedule->teacher?->full_name
+            ?? $schedule->teacher?->name
+            ?? $schedule->teacher?->user?->name
+            ?? '-';
 
         return [
             'id' => (int) $schedule->id,
             'day_key' => $dayKey,
             'day_label' => self::DAY_LABELS[$dayKey] ?? ucfirst($dayKey),
             'subject_name' => (string) ($schedule->subject?->name ?? 'Mata Pelajaran'),
-            'teacher_name' => (string) ($schedule->teacher?->full_name ?? $schedule->teacher?->name ?? '-'),
+            'teacher_name' => (string) $teacherName,
             'classroom_name' => (string) ($schedule->classroom?->name ?? ''),
-            'start_time' => $startTime ? substr((string) $startTime, 0, 5) : '-',
-            'end_time' => $endTime ? substr((string) $endTime, 0, 5) : '-',
+            'start_time' => $startTime,
+            'end_time' => $endTime,
             'room' => $schedule->room,
+            'status_label' => $statusLabel,
         ];
     }
 
