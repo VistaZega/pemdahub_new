@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\SpaceController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\StudentMobileController;
 
 // Public routes
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -40,4 +41,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+
+    // Student Mobile App (Fase 1)
+    Route::prefix('student')->group(function () {
+        Route::get('/dashboard', [StudentMobileController::class, 'dashboard']);
+        Route::get('/schedule', [StudentMobileController::class, 'schedule']);
+        Route::get('/attendance', [StudentMobileController::class, 'attendance']);
+        Route::get('/announcements', [StudentMobileController::class, 'announcements']);
+    });
 });

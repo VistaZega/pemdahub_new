@@ -1,0 +1,279 @@
+class UserProfile {
+  final int id;
+  final String name;
+  final String username;
+  final String role;
+  final String? avatarUrl;
+  final String? schoolName;
+  final String? classroomName;
+
+  const UserProfile({
+    required this.id,
+    required this.name,
+    required this.username,
+    required this.role,
+    this.avatarUrl,
+    this.schoolName,
+    this.classroomName,
+  });
+
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    return UserProfile(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] as String?) ?? '',
+      username: (json['username'] as String?) ?? '',
+      role: (json['role'] as String?) ?? 'siswa',
+      avatarUrl: json['avatar_url'] as String?,
+      schoolName: json['school_name'] as String?,
+      classroomName: json['classroom_name'] as String?,
+    );
+  }
+}
+
+class StudentProfile {
+  final int id;
+  final String fullName;
+  final String nis;
+  final String nisn;
+  final String schoolName;
+  final String classroomName;
+  final String majorName;
+  final String? avatarUrl;
+
+  const StudentProfile({
+    required this.id,
+    required this.fullName,
+    required this.nis,
+    required this.nisn,
+    required this.schoolName,
+    required this.classroomName,
+    required this.majorName,
+    this.avatarUrl,
+  });
+
+  factory StudentProfile.fromJson(Map<String, dynamic> json) {
+    return StudentProfile(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      fullName: (json['full_name'] as String?) ?? '',
+      nis: (json['nis'] as String?) ?? '',
+      nisn: (json['nisn'] as String?) ?? '',
+      schoolName: (json['school_name'] as String?) ?? '',
+      classroomName: (json['classroom_name'] as String?) ?? '',
+      majorName: (json['major_name'] as String?) ?? '',
+      avatarUrl: json['avatar_url'] as String?,
+    );
+  }
+}
+
+class AttendanceSummary {
+  final int hadir;
+  final int terlambat;
+  final int izin;
+  final int sakit;
+  final int alpa;
+
+  const AttendanceSummary({
+    required this.hadir,
+    required this.terlambat,
+    required this.izin,
+    required this.sakit,
+    required this.alpa,
+  });
+
+  factory AttendanceSummary.fromJson(Map<String, dynamic> json) {
+    return AttendanceSummary(
+      hadir: (json['hadir'] as num?)?.toInt() ?? 0,
+      terlambat: (json['terlambat'] as num?)?.toInt() ?? 0,
+      izin: (json['izin'] as num?)?.toInt() ?? 0,
+      sakit: (json['sakit'] as num?)?.toInt() ?? 0,
+      alpa: (json['alpa'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class AttendanceRecord {
+  final int id;
+  final String? date;
+  final String status;
+  final String? timeIn;
+  final String? timeOut;
+  final String? notes;
+
+  const AttendanceRecord({
+    required this.id,
+    this.date,
+    required this.status,
+    this.timeIn,
+    this.timeOut,
+    this.notes,
+  });
+
+  factory AttendanceRecord.fromJson(Map<String, dynamic> json) {
+    return AttendanceRecord(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      date: json['date'] as String?,
+      status: (json['status'] as String?) ?? '',
+      timeIn: json['time_in'] as String?,
+      timeOut: json['time_out'] as String?,
+      notes: json['notes'] as String?,
+    );
+  }
+}
+
+class ScheduleItem {
+  final int id;
+  final String dayKey;
+  final String dayLabel;
+  final String subjectName;
+  final String teacherName;
+  final String classroomName;
+  final String startTime;
+  final String endTime;
+  final String? room;
+
+  const ScheduleItem({
+    required this.id,
+    required this.dayKey,
+    required this.dayLabel,
+    required this.subjectName,
+    required this.teacherName,
+    required this.classroomName,
+    required this.startTime,
+    required this.endTime,
+    this.room,
+  });
+
+  factory ScheduleItem.fromJson(Map<String, dynamic> json) {
+    return ScheduleItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      dayKey: (json['day_key'] as String?) ?? '',
+      dayLabel: (json['day_label'] as String?) ?? '',
+      subjectName: (json['subject_name'] as String?) ?? '',
+      teacherName: (json['teacher_name'] as String?) ?? '-',
+      classroomName: (json['classroom_name'] as String?) ?? '',
+      startTime: (json['start_time'] as String?) ?? '-',
+      endTime: (json['end_time'] as String?) ?? '-',
+      room: json['room'] as String?,
+    );
+  }
+}
+
+class ScheduleDayGroup {
+  final String dayKey;
+  final String dayLabel;
+  final List<ScheduleItem> items;
+
+  const ScheduleDayGroup({
+    required this.dayKey,
+    required this.dayLabel,
+    required this.items,
+  });
+
+  factory ScheduleDayGroup.fromJson(Map<String, dynamic> json) {
+    final rawItems = (json['items'] as List<dynamic>?) ?? [];
+    return ScheduleDayGroup(
+      dayKey: (json['day_key'] as String?) ?? '',
+      dayLabel: (json['day_label'] as String?) ?? '',
+      items: rawItems
+          .map((e) => ScheduleItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class AnnouncementItem {
+  final int id;
+  final String title;
+  final String content;
+  final String courseName;
+  final String authorName;
+  final bool isPinned;
+  final String? publishedAt;
+
+  const AnnouncementItem({
+    required this.id,
+    required this.title,
+    required this.content,
+    required this.courseName,
+    required this.authorName,
+    required this.isPinned,
+    this.publishedAt,
+  });
+
+  factory AnnouncementItem.fromJson(Map<String, dynamic> json) {
+    return AnnouncementItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      content: (json['content'] as String?) ?? '',
+      courseName: (json['course_name'] as String?) ?? 'Informasi Sekolah',
+      authorName: (json['author_name'] as String?) ?? 'Admin',
+      isPinned: (json['is_pinned'] as bool?) ?? false,
+      publishedAt: json['published_at'] as String?,
+    );
+  }
+}
+
+class StudentDashboardData {
+  final StudentProfile student;
+  final AttendanceRecord? todayAttendance;
+  final AttendanceSummary monthlySummary;
+  final List<ScheduleItem> todaySchedules;
+  final List<AnnouncementItem> announcements;
+
+  const StudentDashboardData({
+    required this.student,
+    this.todayAttendance,
+    required this.monthlySummary,
+    required this.todaySchedules,
+    required this.announcements,
+  });
+
+  factory StudentDashboardData.fromJson(Map<String, dynamic> json) {
+    final rawSchedules = (json['today_schedules'] as List<dynamic>?) ?? [];
+    final rawAnnouncements = (json['announcements'] as List<dynamic>?) ?? [];
+    return StudentDashboardData(
+      student: StudentProfile.fromJson(
+        (json['student'] as Map<String, dynamic>?) ?? {},
+      ),
+      todayAttendance: json['today_attendance'] != null
+          ? AttendanceRecord.fromJson(
+              json['today_attendance'] as Map<String, dynamic>,
+            )
+          : null,
+      monthlySummary: AttendanceSummary.fromJson(
+        (json['monthly_summary'] as Map<String, dynamic>?) ?? {},
+      ),
+      todaySchedules: rawSchedules
+          .map((e) => ScheduleItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      announcements: rawAnnouncements
+          .map((e) => AnnouncementItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class MonthlyAttendanceData {
+  final String month;
+  final AttendanceSummary summary;
+  final List<AttendanceRecord> records;
+
+  const MonthlyAttendanceData({
+    required this.month,
+    required this.summary,
+    required this.records,
+  });
+
+  factory MonthlyAttendanceData.fromJson(Map<String, dynamic> json) {
+    final rawRecords = (json['records'] as List<dynamic>?) ?? [];
+    return MonthlyAttendanceData(
+      month: (json['month'] as String?) ?? '',
+      summary: AttendanceSummary.fromJson(
+        (json['summary'] as Map<String, dynamic>?) ?? {},
+      ),
+      records: rawRecords
+          .map((e) => AttendanceRecord.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
