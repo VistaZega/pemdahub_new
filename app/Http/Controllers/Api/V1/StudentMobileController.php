@@ -188,8 +188,7 @@ class StudentMobileController extends Controller
 
         $activeYear = AcademicYear::active()->first();
 
-        return Schedule::with(['subject', 'teacher', 'classroom'])
-            ->active()
+        return Schedule::with(['subject', 'teacher', 'classroom', 'timeSlot'])
             ->whereIn('classroom_id', $classroomIds)
             ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
             ->when($dayKey, fn ($q) => $q->where('day_of_week', $dayKey))
