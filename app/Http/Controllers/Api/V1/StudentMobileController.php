@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\LmsAnnouncement;
+use App\Models\LmsEnrollment;
 use App\Models\Schedule;
 use App\Models\Student;
 use Carbon\Carbon;
@@ -198,8 +199,12 @@ class StudentMobileController extends Controller
 
     protected function queryAnnouncements(Student $student, int $limit)
     {
-        $courseIds = $student->lmsEnrollments()
-            ->pluck('course_id')
+        $courseIds = LmsEnrollment::query()
+            ->join('lms_classes', 'lms_classes.id', '=', 'lms_enrollments.lms_class_id')
+            ->where('lms_enrollments.student_id', $student->id)
+            ->pluck('lms_classes.course_id')
+            ->unique()
+            ->values()
             ->toArray();
 
         return LmsAnnouncement::with(['course.subject', 'author'])
