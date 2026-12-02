@@ -15,6 +15,16 @@ use Illuminate\Http\Request;
 
 class StudentMobileController extends Controller
 {
+    private const DAY_LABELS = [
+        'monday' => 'Senin',
+        'tuesday' => 'Selasa',
+        'wednesday' => 'Rabu',
+        'thursday' => 'Kamis',
+        'friday' => 'Jumat',
+        'saturday' => 'Sabtu',
+        'sunday' => 'Minggu',
+    ];
+
     /**
      * Ringkasan dashboard siswa untuk aplikasi mobile Fase 1.
      */
@@ -25,13 +35,16 @@ class StudentMobileController extends Controller
             return $this->studentNotFoundResponse();
         }
 
-        $today = Carbon::today()->toDateString();
-        $todayDayKey = strtolower(Carbon::today()->englishDayOfWeek);
+        $today = Carbon::today();
+        $todayDate = $today->toDateString();
+        $todayDayKey = strtolower($today->englishDayOfWeek);
+        $todayLabel = (self::DAY_LABELS[$todayDayKey] ?? ucfirst($todayDayKey))
+            . ', ' . $today->translatedFormat('d M Y');
         $classroomIds = $this->resolveClassroomIds($student);
 
         // Absensi hari ini (ambil catatan terbaru hari ini)
         $todayAttendance = Attendance::where('student_id', $student->id)
-            ->whereDate('date', $today)
+            ->whereDate('date', $todayDate)
             ->latest('id')
             ->first();
 
@@ -51,6 +64,8 @@ class StudentMobileController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
+                'today_date' => $todayDate,
+                'today_label' => $todayLabel,
                 'student' => $this->formatStudentProfile($student),
                 'today_attendance' => $todayAttendance ? $this->formatAttendance($todayAttendance) : null,
                 'monthly_summary' => $monthlySummary,
@@ -78,11 +93,14 @@ class StudentMobileController extends Controller
         $dayOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
         $grouped = [];
         foreach ($dayOrder as $dayKey) {
-            $items = $schedules->where('day_of_week', $dayKey)->map(fn (Schedule $s) => $this->formatSchedule($s))->values();
+            $items = $schedules
+                ->filter(fn (Schedule $s) => strtolower(trim((string) $s->day_of_week)) === $dayKey)
+                ->map(fn (Schedule $s) => $this->formatSchedule($s))
+                ->values();
             if ($items->isNotEmpty()) {
                 $grouped[] = [
                     'day_key' => $dayKey,
-                    'day_label' => Schedule::DAYS[$dayKey] ?? ucfirst($dayKey),
+                    'day_label' => self::DAY_LABELS[$dayKey] ?? ucfirst($dayKey),
                     'items' => $items,
                 ];
             }
@@ -173,6 +191,12 @@ class StudentMobileController extends Controller
             ->pluck('classrooms.id')
             ->toArray();
 
+        if (empty($pivotIds)) {
+            $pivotIds = $student->classrooms()
+                ->pluck('classrooms.id')
+                ->toArray();
+        }
+
         if (!empty($student->classroom_id) && !in_array($student->classroom_id, $pivotIds, true)) {
             $pivotIds[] = (int) $student->classroom_id;
         }
@@ -190,10 +214,16 @@ class StudentMobileController extends Controller
 
         return Schedule::with(['subject', 'teacher', 'classroom', 'timeSlot'])
             ->whereIn('classroom_id', $classroomIds)
-            ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
-            ->when($dayKey, fn ($q) => $q->where('day_of_week', $dayKey))
-            ->orderBy('start_time')
-            ->get();
+            ->when($activeYear, function ($q) use ($activeYear) {
+                $q->where(function ($sub) use ($activeYear) {
+                    $sub->where('academic_year_id', $activeYear->id)
+                        ->orWhereNull('academic_year_id');
+                });
+            })
+            ->when($dayKey, fn ($q) => $q->whereRaw('LOWER(day_of_week) = ?', [strtolower($dayKey)]))
+            ->get()
+            ->sortBy(fn (Schedule $s) => $s->timeSlot?->start_time ?? $s->start_time ?? '99:99')
+            ->values();
     }
 
     protected function queryAnnouncements(Student $student, int $limit)
@@ -268,15 +298,19 @@ class StudentMobileController extends Controller
 
     protected function formatSchedule(Schedule $schedule): array
     {
+        $dayKey = strtolower(trim((string) $schedule->day_of_week));
+        $startTime = $schedule->timeSlot?->start_time ?? $schedule->start_time;
+        $endTime = $schedule->timeSlot?->end_time ?? $schedule->end_time;
+
         return [
             'id' => (int) $schedule->id,
-            'day_key' => (string) $schedule->day_of_week,
-            'day_label' => (string) $schedule->getDayLabel(),
+            'day_key' => $dayKey,
+            'day_label' => self::DAY_LABELS[$dayKey] ?? ucfirst($dayKey),
             'subject_name' => (string) ($schedule->subject?->name ?? 'Mata Pelajaran'),
             'teacher_name' => (string) ($schedule->teacher?->full_name ?? $schedule->teacher?->name ?? '-'),
             'classroom_name' => (string) ($schedule->classroom?->name ?? ''),
-            'start_time' => $schedule->start_time ? substr((string) $schedule->start_time, 0, 5) : '-',
-            'end_time' => $schedule->end_time ? substr((string) $schedule->end_time, 0, 5) : '-',
+            'start_time' => $startTime ? substr((string) $startTime, 0, 5) : '-',
+            'end_time' => $endTime ? substr((string) $endTime, 0, 5) : '-',
             'room' => $schedule->room,
         ];
     }

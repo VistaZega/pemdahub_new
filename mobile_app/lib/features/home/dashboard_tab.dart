@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/student_service.dart';
@@ -108,7 +109,7 @@ class _DashboardTabState extends State<DashboardTab> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _buildTodayAttendanceCard(data.todayAttendance),
+                _buildTodayAttendanceCard(data.todayAttendance, data.todayLabel),
                 const SizedBox(height: 16),
                 _buildMonthlySummary(data.monthlySummary),
                 const SizedBox(height: 20),
@@ -147,7 +148,10 @@ class _DashboardTabState extends State<DashboardTab> {
     );
   }
 
-  Widget _buildTodayAttendanceCard(AttendanceRecord? today) {
+  Widget _buildTodayAttendanceCard(AttendanceRecord? today, String todayLabel) {
+    final dateText = todayLabel.isNotEmpty
+        ? todayLabel
+        : DateFormat('dd MMM yyyy').format(DateTime.now());
     final hasRecord = today != null;
     final statusText = hasRecord ? today.status.toUpperCase() : 'BELUM ABSEN';
     final isWarning = !hasRecord ||
@@ -191,7 +195,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Status Absensi Hari Ini',
+                    'Absensi • $dateText',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.88),
                       fontSize: 12,

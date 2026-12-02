@@ -214,6 +214,7 @@ class AnnouncementItem {
 }
 
 class StudentDashboardData {
+  final String todayLabel;
   final StudentProfile student;
   final AttendanceRecord? todayAttendance;
   final AttendanceSummary monthlySummary;
@@ -221,6 +222,7 @@ class StudentDashboardData {
   final List<AnnouncementItem> announcements;
 
   const StudentDashboardData({
+    required this.todayLabel,
     required this.student,
     this.todayAttendance,
     required this.monthlySummary,
@@ -232,6 +234,7 @@ class StudentDashboardData {
     final rawSchedules = (json['today_schedules'] as List<dynamic>?) ?? [];
     final rawAnnouncements = (json['announcements'] as List<dynamic>?) ?? [];
     return StudentDashboardData(
+      todayLabel: (json['today_label'] as String?) ?? '',
       student: StudentProfile.fromJson(
         (json['student'] as Map<String, dynamic>?) ?? {},
       ),
