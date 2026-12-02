@@ -168,7 +168,7 @@ class StudentMobileController extends Controller
         $activeYear = AcademicYear::active()->first();
 
         $pivotIds = $student->classrooms()
-            ->when($activeYear, fn ($q) => $q->wherePivot('academic_year_id', $activeYear->id))
+            ->when($activeYear, fn ($q) => $q->where('student_classes.academic_year_id', $activeYear->id))
             ->pluck('classrooms.id')
             ->toArray();
 
