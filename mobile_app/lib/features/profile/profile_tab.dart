@@ -138,10 +138,10 @@ class ProfileTab extends StatelessWidget {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.info_outline_rounded),
-                  title: const Text('Versi Aplikasi'),
-                  trailing: const Text(
+                const ListTile(
+                  leading: Icon(Icons.info_outline_rounded),
+                  title: Text('Versi Aplikasi'),
+                  trailing: Text(
                     '1.0.0 (Fase 1)',
                     style: TextStyle(color: AppTheme.textSecondary),
                   ),
