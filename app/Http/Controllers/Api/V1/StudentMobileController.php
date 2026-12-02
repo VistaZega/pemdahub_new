@@ -9,6 +9,7 @@ use App\Models\LmsAnnouncement;
 use App\Models\LmsEnrollment;
 use App\Models\Schedule;
 use App\Models\Student;
+use App\Services\VocationalMajorFilterService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,8 +54,8 @@ class StudentMobileController extends Controller
         $monthEnd = Carbon::now()->endOfMonth()->toDateString();
         $monthlySummary = $this->buildAttendanceSummary($student->id, $monthStart, $monthEnd);
 
-        // Jadwal hari ini
-        $todaySchedules = $this->querySchedules($classroomIds, $todayDayKey)
+        // Jadwal hari ini (filter jurusan kejuruan jika kelas gabungan)
+        $todaySchedules = $this->querySchedules($student, $classroomIds, $todayDayKey)
             ->map(fn (Schedule $s) => $this->formatSchedule($s))
             ->values();
 
@@ -88,7 +89,7 @@ class StudentMobileController extends Controller
         $classroomIds = $this->resolveClassroomIds($student);
         $dayFilter = $request->query('day');
 
-        $schedules = $this->querySchedules($classroomIds, $dayFilter ? strtolower((string) $dayFilter) : null);
+        $schedules = $this->querySchedules($student, $classroomIds, $dayFilter ? strtolower((string) $dayFilter) : null);
 
         $dayOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
         $grouped = [];
@@ -204,7 +205,7 @@ class StudentMobileController extends Controller
         return array_values(array_unique(array_filter($pivotIds)));
     }
 
-    protected function querySchedules(array $classroomIds, ?string $dayKey = null)
+    protected function querySchedules(Student $student, array $classroomIds, ?string $dayKey = null)
     {
         if (empty($classroomIds)) {
             return collect();
@@ -222,6 +223,19 @@ class StudentMobileController extends Controller
             })
             ->when($dayKey, fn ($q) => $q->whereRaw('LOWER(day_of_week) = ?', [strtolower($dayKey)]))
             ->get()
+            ->filter(function (Schedule $s) use ($student) {
+                $keywords = VocationalMajorFilterService::getSubjectMajorKeywords(
+                    $s->subject?->name,
+                    $s->subject?->code ?? null,
+                    $s->classroom?->name
+                );
+
+                return VocationalMajorFilterService::isStudentMatchingVocationalSubject(
+                    $student,
+                    $keywords,
+                    $s->classroom
+                );
+            })
             ->sortBy(fn (Schedule $s) => $s->timeSlot?->start_time ?? $s->start_time ?? '99:99')
             ->values();
     }
@@ -231,19 +245,36 @@ class StudentMobileController extends Controller
         $courseIds = LmsEnrollment::query()
             ->join('lms_classes', 'lms_classes.id', '=', 'lms_enrollments.lms_class_id')
             ->where('lms_enrollments.student_id', $student->id)
+            ->where('lms_enrollments.status', '!=', 'dropped')
             ->pluck('lms_classes.course_id')
             ->unique()
             ->values()
             ->toArray();
 
+        if (empty($courseIds)) {
+            return collect();
+        }
+
         return LmsAnnouncement::with(['course.subject', 'author'])
             ->published()
-            ->when(!empty($courseIds), fn ($q) => $q->whereIn('course_id', $courseIds))
+            ->whereIn('course_id', $courseIds)
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit($limit)
             ->get()
+            ->filter(function (LmsAnnouncement $item) use ($student) {
+                $keywords = VocationalMajorFilterService::getSubjectMajorKeywords(
+                    $item->course?->subject?->name ?? $item->course?->title,
+                    $item->course?->subject?->code ?? null,
+                    $item->course?->title
+                );
+
+                return VocationalMajorFilterService::isStudentMatchingVocationalSubject(
+                    $student,
+                    $keywords
+                );
+            })
             ->map(function (LmsAnnouncement $item) {
                 return [
                     'id' => (int) $item->id,
