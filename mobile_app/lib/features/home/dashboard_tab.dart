@@ -49,6 +49,7 @@ class _DashboardTabState extends State<DashboardTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
@@ -136,26 +137,32 @@ class _DashboardTabState extends State<DashboardTab> {
 
             final data = snapshot.data!;
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: EdgeInsets.zero,
               children: [
-                _buildHeroCard(data),
-                const SizedBox(height: 12),
+                _buildHeroSection(data),
                 _buildNextAgendaStrip(data),
-                const SizedBox(height: 14),
-                _buildMetricsGrid(data.stats),
-                const SizedBox(height: 18),
+                const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
+                _buildMetricsSection(data.stats),
+                Container(height: 8, color: AppTheme.surface),
                 _buildQuickModules(),
-                const SizedBox(height: 20),
+                Container(height: 8, color: AppTheme.surface),
                 _buildSectionHeader(
                   title: 'Jadwal Hari Ini (${data.todaySchedules.length})',
                   actionLabel: 'Lihat Semua →',
                   onTap: widget.onOpenSchedule,
                 ),
-                const SizedBox(height: 8),
                 if (data.todaySchedules.isEmpty)
-                  _emptyCard('Tidak ada jadwal pelajaran hari ini.')
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                    child: Text(
+                      'Tidak ada jadwal pelajaran hari ini.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                    ),
+                  )
                 else
-                  ...data.todaySchedules.map(_buildScheduleCard),
+                  ...data.todaySchedules.map(_buildScheduleRow),
+                const SizedBox(height: 16),
               ],
             );
           },
@@ -164,7 +171,7 @@ class _DashboardTabState extends State<DashboardTab> {
     );
   }
 
-  Widget _buildHeroCard(StudentDashboardData data) {
+  Widget _buildHeroSection(StudentDashboardData data) {
     final student = data.student;
     final firstName = student.fullName.isNotEmpty
         ? student.fullName.split(' ').first
@@ -174,21 +181,14 @@ class _DashboardTabState extends State<DashboardTab> {
         : DateFormat('dd MMM yyyy').format(DateTime.now());
 
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
           colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primary.withValues(alpha: 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,12 +323,9 @@ class _DashboardTabState extends State<DashboardTab> {
             : AppTheme.accent);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      width: double.infinity,
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           Container(
@@ -401,66 +398,78 @@ class _DashboardTabState extends State<DashboardTab> {
     );
   }
 
-  Widget _buildMetricsGrid(DashboardStats stats) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _metricCard(
-                label: 'PRESENSI',
-                value: '${stats.attendancePercentage.toStringAsFixed(1)}%',
-                subtitle:
-                    '${stats.presentDays}/${stats.effectiveDays} hari efektif',
-                color: AppTheme.accent,
-                icon: Icons.how_to_reg_rounded,
-                onTap: widget.onOpenAttendance,
-              ),
+  Widget _buildMetricsSection(DashboardStats stats) {
+    return Container(
+      width: double.infinity,
+      color: Colors.white,
+      child: Column(
+        children: [
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _metricCell(
+                    label: 'PRESENSI',
+                    value: '${stats.attendancePercentage.toStringAsFixed(1)}%',
+                    subtitle:
+                        '${stats.presentDays}/${stats.effectiveDays} hari efektif',
+                    color: AppTheme.accent,
+                    icon: Icons.how_to_reg_rounded,
+                    onTap: widget.onOpenAttendance,
+                  ),
+                ),
+                const VerticalDivider(
+                    width: 1, thickness: 1, color: AppTheme.cardBorder),
+                Expanded(
+                  child: _metricCell(
+                    label: 'RATA-RATA NILAI',
+                    value: stats.averageGrade.toStringAsFixed(1),
+                    subtitle: 'Semester aktif',
+                    color: AppTheme.primaryLight,
+                    icon: Icons.insights_rounded,
+                    onTap: () =>
+                        _showComingSoon('Rincian Nilai & Rapor', 'v1.3'),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _metricCard(
-                label: 'RATA-RATA NILAI',
-                value: stats.averageGrade.toStringAsFixed(1),
-                subtitle: 'Semester aktif',
-                color: AppTheme.primaryLight,
-                icon: Icons.insights_rounded,
-                onTap: () => _showComingSoon('Rincian Nilai & Rapor', 'v1.3'),
-              ),
+          ),
+          const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _metricCell(
+                    label: 'POIN REPUTASI',
+                    value: NumberFormat('#,###').format(stats.reputationPoints),
+                    subtitle: stats.reputationTier,
+                    color: AppTheme.warning,
+                    icon: Icons.workspace_premium_rounded,
+                  ),
+                ),
+                const VerticalDivider(
+                    width: 1, thickness: 1, color: AppTheme.cardBorder),
+                Expanded(
+                  child: _metricCell(
+                    label: 'BIAYA PENDIDIKAN',
+                    value: stats.billingStatusLabel,
+                    subtitle: stats.isPaidOff
+                        ? 'Tidak ada tunggakan'
+                        : 'Cek tagihan SPP',
+                    color: stats.isPaidOff ? AppTheme.accent : AppTheme.danger,
+                    icon: Icons.account_balance_wallet_rounded,
+                    onTap: () => _showComingSoon('Rincian Tagihan SPP', 'v1.3'),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _metricCard(
-                label: 'POIN REPUTASI',
-                value: NumberFormat('#,###').format(stats.reputationPoints),
-                subtitle: stats.reputationTier,
-                color: AppTheme.warning,
-                icon: Icons.workspace_premium_rounded,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _metricCard(
-                label: 'BIAYA PENDIDIKAN',
-                value: stats.billingStatusLabel,
-                subtitle:
-                    stats.isPaidOff ? 'Tidak ada tunggakan' : 'Cek tagihan SPP',
-                color: stats.isPaidOff ? AppTheme.accent : AppTheme.danger,
-                icon: Icons.account_balance_wallet_rounded,
-                onTap: () => _showComingSoon('Rincian Tagihan SPP', 'v1.3'),
-              ),
-            ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _metricCard({
+  Widget _metricCell({
     required String label,
     required String value,
     required String subtitle,
@@ -470,14 +479,8 @@ class _DashboardTabState extends State<DashboardTab> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.cardBorder),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
             Expanded(
@@ -532,50 +535,59 @@ class _DashboardTabState extends State<DashboardTab> {
   }
 
   Widget _buildQuickModules() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Menu Cepat',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.textPrimary,
+    return Container(
+      width: double.infinity,
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'Menu Cepat',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textPrimary,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _moduleShortcut(
-              icon: Icons.calendar_month_rounded,
-              label: 'Jadwal',
-              color: AppTheme.primaryLight,
-              onTap: widget.onOpenSchedule,
-            ),
-            _moduleShortcut(
-              icon: Icons.fact_check_rounded,
-              label: 'Absensi',
-              color: AppTheme.accent,
-              onTap: widget.onOpenAttendance,
-            ),
-            _moduleShortcut(
-              icon: Icons.menu_book_rounded,
-              label: 'LMS',
-              color: const Color(0xFF7C3AED),
-              badge: 'v1.1',
-              onTap: () => _showComingSoon('LMS Materi & Tugas', 'Fase 2 (v1.1)'),
-            ),
-            _moduleShortcut(
-              icon: Icons.quiz_rounded,
-              label: 'CBT / AI',
-              color: AppTheme.warning,
-              badge: 'v1.2',
-              onTap: () => _showComingSoon('Kuis CBT & AI Tutor', 'Fase 3 (v1.2)'),
-            ),
-          ],
-        ),
-      ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _moduleShortcut(
+                icon: Icons.calendar_month_rounded,
+                label: 'Jadwal',
+                color: AppTheme.primaryLight,
+                onTap: widget.onOpenSchedule,
+              ),
+              _moduleShortcut(
+                icon: Icons.fact_check_rounded,
+                label: 'Absensi',
+                color: AppTheme.accent,
+                onTap: widget.onOpenAttendance,
+              ),
+              _moduleShortcut(
+                icon: Icons.menu_book_rounded,
+                label: 'LMS',
+                color: const Color(0xFF7C3AED),
+                badge: 'v1.1',
+                onTap: () =>
+                    _showComingSoon('LMS Materi & Tugas', 'Fase 2 (v1.1)'),
+              ),
+              _moduleShortcut(
+                icon: Icons.quiz_rounded,
+                label: 'CBT / AI',
+                color: AppTheme.warning,
+                badge: 'v1.2',
+                onTap: () =>
+                    _showComingSoon('Kuis CBT & AI Tutor', 'Fase 3 (v1.2)'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -589,26 +601,19 @@ class _DashboardTabState extends State<DashboardTab> {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTheme.cardBorder),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
           child: Column(
             children: [
               Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(icon, color: color, size: 22),
                   ),
@@ -660,107 +665,101 @@ class _DashboardTabState extends State<DashboardTab> {
     required String actionLabel,
     required VoidCallback onTap,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.textPrimary,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+            ),
           ),
-        ),
-        TextButton(onPressed: onTap, child: Text(actionLabel)),
-      ],
+          TextButton(onPressed: onTap, child: Text(actionLabel)),
+        ],
+      ),
     );
   }
 
-  Widget _buildScheduleCard(ScheduleItem item) {
+  Widget _buildScheduleRow(ScheduleItem item) {
     final isOngoing = item.statusLabel == 'Berlangsung';
     final isDone = item.statusLabel == 'Selesai';
     final badgeColor = isOngoing
         ? AppTheme.accent
         : (isDone ? AppTheme.textSecondary : AppTheme.primaryLight);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppTheme.warning.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '${item.startTime} - ${item.endTime}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFB45309),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.warning.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${item.startTime} - ${item.endTime}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFB45309),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.subjectName,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.textPrimary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.subjectName,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${item.teacherName}'
-                    '${item.classroomName.isNotEmpty ? ' • ${item.classroomName}' : ''}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textSecondary,
+                    const SizedBox(height: 3),
+                    Text(
+                      '${item.teacherName}'
+                      '${item.classroomName.isNotEmpty ? ' • ${item.classroomName}' : ''}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: badgeColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                item.statusLabel,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: badgeColor,
+                  ],
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  item.statusLabel,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _emptyCard(String message) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-        ),
-      ),
+        const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
+      ],
     );
   }
 }
