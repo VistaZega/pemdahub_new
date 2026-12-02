@@ -242,51 +242,9 @@ class StudentMobileController extends Controller
 
     protected function queryAnnouncements(Student $student, int $limit)
     {
-        $courseIds = LmsEnrollment::query()
-            ->join('lms_classes', 'lms_classes.id', '=', 'lms_enrollments.lms_class_id')
-            ->where('lms_enrollments.student_id', $student->id)
-            ->where('lms_enrollments.status', '!=', 'dropped')
-            ->pluck('lms_classes.course_id')
-            ->unique()
-            ->values()
-            ->toArray();
-
-        if (empty($courseIds)) {
-            return collect();
-        }
-
-        return LmsAnnouncement::with(['course.subject', 'author'])
-            ->published()
-            ->whereIn('course_id', $courseIds)
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->get()
-            ->filter(function (LmsAnnouncement $item) use ($student) {
-                $keywords = VocationalMajorFilterService::getSubjectMajorKeywords(
-                    $item->course?->subject?->name ?? $item->course?->title,
-                    $item->course?->subject?->code ?? null,
-                    $item->course?->title
-                );
-
-                return VocationalMajorFilterService::isStudentMatchingVocationalSubject(
-                    $student,
-                    $keywords
-                );
-            })
-            ->map(function (LmsAnnouncement $item) {
-                return [
-                    'id' => (int) $item->id,
-                    'title' => (string) $item->title,
-                    'content' => trim(strip_tags((string) $item->content)),
-                    'course_name' => $item->course?->title ?? $item->course?->subject?->name ?? 'Informasi Sekolah',
-                    'author_name' => $item->author?->name ?? 'Guru / Admin',
-                    'is_pinned' => (bool) $item->is_pinned,
-                    'published_at' => optional($item->published_at ?? $item->created_at)->toIso8601String(),
-                ];
-            })
-            ->values();
+        // Dashboard Siswa di Web tidak menampilkan lms_announcements internal kursus.
+        // Pengumuman khusus LMS akan ditampilkan pada modul LMS di Fase 2.
+        return collect();
     }
 
     protected function buildAttendanceSummary(int $studentId, string $startDate, string $endDate): array
