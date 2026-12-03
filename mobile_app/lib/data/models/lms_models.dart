@@ -46,18 +46,22 @@ class LmsMaterialItem {
   final int id;
   final String title;
   final String materialType;
+  final String detectedType;
   final String content;
   final String rawHtml;
   final String? fileUrl;
+  final String? embedUrl;
   final bool isCompleted;
 
   const LmsMaterialItem({
     required this.id,
     required this.title,
     required this.materialType,
+    this.detectedType = '',
     required this.content,
     this.rawHtml = '',
     this.fileUrl,
+    this.embedUrl,
     required this.isCompleted,
   });
 
@@ -66,9 +70,11 @@ class LmsMaterialItem {
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: (json['title'] as String?) ?? '',
       materialType: (json['material_type'] as String?) ?? 'text',
+      detectedType: (json['detected_type'] as String?) ?? '',
       content: (json['content'] as String?) ?? '',
       rawHtml: (json['raw_html'] as String?) ?? '',
       fileUrl: json['file_url'] as String?,
+      embedUrl: json['embed_url'] as String?,
       isCompleted: (json['is_completed'] as bool?) ?? false,
     );
   }

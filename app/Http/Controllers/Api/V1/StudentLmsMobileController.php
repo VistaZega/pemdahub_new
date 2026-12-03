@@ -159,14 +159,21 @@ class StudentLmsMobileController extends Controller
                         : asset('storage/' . $m->file_path);
                 }
 
+                $detectedType = $this->detectMaterialType($m, $resolvedUrl);
+                $embedUrl = $detectedType === 'youtube' && method_exists($m, 'getVideoEmbedUrl')
+                    ? $m->getVideoEmbedUrl()
+                    : $resolvedUrl;
+
                 return [
                     'id' => (int) $m->id,
                     'module_id' => $m->module_id ? (int) $m->module_id : null,
                     'title' => (string) $m->title,
                     'material_type' => (string) $m->material_type,
+                    'detected_type' => $detectedType,
                     'content' => trim(strip_tags((string) ($m->content ?? ''))),
                     'raw_html' => (string) ($m->content ?? ''),
                     'file_url' => $resolvedUrl,
+                    'embed_url' => $embedUrl,
                     'is_completed' => in_array($m->id, $completedMaterialIds, true),
                 ];
             })
@@ -349,6 +356,54 @@ class StudentLmsMobileController extends Controller
                 'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : null,
             ],
         ]);
+    }
+
+    protected function detectMaterialType(LmsMaterial $m, ?string $url): string
+    {
+        $type = strtolower((string) $m->material_type);
+        $lowerUrl = strtolower((string) ($url ?? ''));
+
+        if ($lowerUrl === '') {
+            return 'text';
+        }
+
+        if ((method_exists($m, 'isYouTubeVideo') && $m->isYouTubeVideo())
+            || str_contains($lowerUrl, 'youtube.com')
+            || str_contains($lowerUrl, 'youtu.be')) {
+            return 'youtube';
+        }
+
+        if ($type === 'pdf' || str_ends_with($lowerUrl, '.pdf') || str_contains($lowerUrl, '.pdf?')) {
+            return 'pdf';
+        }
+
+        if ($type === 'image' || preg_match('/\.(jpg|jpeg|png|webp|gif)(\?|$)/i', $lowerUrl)) {
+            return 'image';
+        }
+
+        if ($type === 'video' || preg_match('/\.(mp4|webm|mov|m4v)(\?|$)/i', $lowerUrl)) {
+            return 'video';
+        }
+
+        if ($type === 'interactive'
+            || str_contains($lowerUrl, 'virtual-lab')
+            || str_contains($lowerUrl, 'virtuallab')
+            || str_contains($lowerUrl, '/lab')
+            || str_contains($lowerUrl, 'phet')
+            || str_contains($lowerUrl, 'wordwall')
+            || str_contains($lowerUrl, 'game')) {
+            return 'interactive';
+        }
+
+        if ($type === 'document' || preg_match('/\.(doc|docx|xls|xlsx|ppt|pptx|zip|rar)(\?|$)/i', $lowerUrl)) {
+            return 'document';
+        }
+
+        if ($type === 'link' || str_starts_with($lowerUrl, 'http://') || str_starts_with($lowerUrl, 'https://')) {
+            return 'link';
+        }
+
+        return 'document';
     }
 
     protected function resolveStudent(Request $request): ?Student

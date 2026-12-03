@@ -215,50 +215,58 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
   }
 
   Widget _buildMaterialTile(LmsMaterialItem m) {
-    final hasText = m.content.trim().isNotEmpty;
+    final hasText = m.content.trim().isNotEmpty || m.rawHtml.trim().isNotEmpty;
     final hasFile = m.fileUrl != null && m.fileUrl!.trim().isNotEmpty;
-    final type = m.materialType.toLowerCase();
+    final lowerUrl = (m.fileUrl ?? '').toLowerCase();
+    final effectiveType = m.detectedType.isNotEmpty
+        ? m.detectedType
+        : (lowerUrl.contains('youtube.com') || lowerUrl.contains('youtu.be')
+            ? 'youtube'
+            : m.materialType.toLowerCase());
 
     final IconData leadingIcon;
     final Color leadingColor;
     final String fileBadgeLabel;
 
-    if (type == 'pdf' || (hasFile && m.fileUrl!.toLowerCase().contains('.pdf'))) {
+    if (effectiveType == 'youtube') {
+      fileBadgeLabel = 'YOUTUBE';
+      leadingIcon = Icons.smart_display_rounded;
+      leadingColor = const Color(0xFFDC2626);
+    } else if (effectiveType == 'pdf' ||
+        (hasFile && lowerUrl.contains('.pdf'))) {
       fileBadgeLabel = 'PDF';
-    } else if (type == 'video') {
+      leadingIcon = Icons.picture_as_pdf_rounded;
+      leadingColor = AppTheme.danger;
+    } else if (effectiveType == 'video') {
       fileBadgeLabel = 'VIDEO';
-    } else if (type == 'image') {
+      leadingIcon = Icons.play_circle_fill_rounded;
+      leadingColor = const Color(0xFFE11D48);
+    } else if (effectiveType == 'image') {
       fileBadgeLabel = 'GAMBAR';
-    } else if (type == 'link') {
-      fileBadgeLabel = 'TAUTAN';
+      leadingIcon = Icons.image_rounded;
+      leadingColor = const Color(0xFF0D9488);
+    } else if (effectiveType == 'interactive') {
+      fileBadgeLabel = 'LAB / INTERAKTIF';
+      leadingIcon = Icons.science_rounded;
+      leadingColor = const Color(0xFF7C3AED);
+    } else if (effectiveType == 'link') {
+      fileBadgeLabel = 'TAUTAN WEB';
+      leadingIcon = Icons.language_rounded;
+      leadingColor = AppTheme.primaryLight;
+    } else if (effectiveType == 'document') {
+      fileBadgeLabel = 'DOKUMEN';
+      leadingIcon = Icons.description_rounded;
+      leadingColor = AppTheme.warning;
     } else {
       fileBadgeLabel = 'FILE';
-    }
-
-    if (hasText && hasFile) {
-      leadingIcon = Icons.library_books_rounded;
-      leadingColor = const Color(0xFF7C3AED);
-    } else if (hasFile) {
-      if (fileBadgeLabel == 'PDF') {
-        leadingIcon = Icons.picture_as_pdf_rounded;
-        leadingColor = AppTheme.danger;
-      } else if (fileBadgeLabel == 'VIDEO') {
-        leadingIcon = Icons.play_circle_fill_rounded;
-        leadingColor = const Color(0xFFE11D48);
-      } else if (fileBadgeLabel == 'GAMBAR') {
-        leadingIcon = Icons.image_rounded;
-        leadingColor = const Color(0xFF0D9488);
-      } else if (fileBadgeLabel == 'TAUTAN') {
-        leadingIcon = Icons.link_rounded;
-        leadingColor = AppTheme.primaryLight;
-      } else {
-        leadingIcon = Icons.attach_file_rounded;
-        leadingColor = AppTheme.warning;
-      }
-    } else {
       leadingIcon = Icons.article_rounded;
       leadingColor = AppTheme.primary;
     }
+
+    final finalIcon = (hasText && hasFile && effectiveType == 'document')
+        ? Icons.library_books_rounded
+        : (hasFile ? leadingIcon : Icons.article_rounded);
+    final finalColor = hasFile ? leadingColor : AppTheme.primary;
 
     return Column(
       children: [
@@ -266,8 +274,8 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           leading: CircleAvatar(
-            backgroundColor: leadingColor.withValues(alpha: 0.12),
-            child: Icon(leadingIcon, color: leadingColor, size: 22),
+            backgroundColor: finalColor.withValues(alpha: 0.12),
+            child: Icon(finalIcon, color: finalColor, size: 22),
           ),
           title: Text(
             m.title,
@@ -282,7 +290,8 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
                 if (hasText) _typeBadge('TEKS', AppTheme.primary),
                 if (hasFile) _typeBadge(fileBadgeLabel, leadingColor),
                 if (!hasText && !hasFile)
-                  _typeBadge(m.materialType.toUpperCase(), AppTheme.textSecondary),
+                  _typeBadge(
+                      m.materialType.toUpperCase(), AppTheme.textSecondary),
               ],
             ),
           ),

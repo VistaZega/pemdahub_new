@@ -24,44 +24,83 @@ class LmsMaterialReaderScreen extends StatefulWidget {
 class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
   bool _isMarking = false;
   late bool _isCompleted;
-  bool _pdfFullscreen = false;
-  WebViewController? _pdfWebController;
+  bool _embedFullscreen = false;
+  WebViewController? _webController;
 
   @override
   void initState() {
     super.initState();
     _isCompleted = widget.material.isCompleted;
-    if (_isPdf) {
-      final encodedUrl = Uri.encodeComponent(widget.material.fileUrl!);
-      final viewerUrl =
-          'https://docs.google.com/gview?embedded=true&url=$encodedUrl';
-      _pdfWebController = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..loadRequest(Uri.parse(viewerUrl));
-    }
+    _initEmbeddedViewer();
   }
 
   bool get _hasFile =>
       widget.material.fileUrl != null &&
       widget.material.fileUrl!.trim().isNotEmpty;
 
-  bool get _isPdf {
-    if (!_hasFile) return false;
-    final type = widget.material.materialType.toLowerCase();
+  String get _effectiveType {
+    if (!_hasFile) return 'text';
+    if (widget.material.detectedType.isNotEmpty) {
+      return widget.material.detectedType;
+    }
     final url = widget.material.fileUrl!.toLowerCase();
-    return type == 'pdf' || url.contains('.pdf');
-  }
-
-  bool get _isImage {
-    if (!_hasFile) return false;
     final type = widget.material.materialType.toLowerCase();
-    final url = widget.material.fileUrl!.toLowerCase();
-    return type == 'image' ||
+    if (url.contains('youtube.com') || url.contains('youtu.be')) {
+      return 'youtube';
+    }
+    if (type == 'pdf' || url.contains('.pdf')) return 'pdf';
+    if (type == 'image' ||
         url.endsWith('.jpg') ||
         url.endsWith('.jpeg') ||
         url.endsWith('.png') ||
-        url.endsWith('.webp') ||
-        url.endsWith('.gif');
+        url.endsWith('.webp')) {
+      return 'image';
+    }
+    if (type == 'video' || url.endsWith('.mp4') || url.endsWith('.webm')) {
+      return 'video';
+    }
+    if (type == 'interactive') return 'interactive';
+    if (type == 'link') return 'link';
+    return 'document';
+  }
+
+  bool get _usesWebView =>
+      _effectiveType == 'pdf' ||
+      _effectiveType == 'youtube' ||
+      _effectiveType == 'interactive' ||
+      _effectiveType == 'link' ||
+      _effectiveType == 'video';
+
+  void _initEmbeddedViewer() {
+    if (!_hasFile || !_usesWebView) return;
+
+    final rawUrl = widget.material.fileUrl!;
+    final controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted);
+
+    if (_effectiveType == 'pdf') {
+      final encoded = Uri.encodeComponent(rawUrl);
+      controller.loadRequest(
+        Uri.parse('https://docs.google.com/gview?embedded=true&url=$encoded'),
+      );
+    } else if (_effectiveType == 'youtube') {
+      final embed = (widget.material.embedUrl != null &&
+              widget.material.embedUrl!.isNotEmpty)
+          ? widget.material.embedUrl!
+          : rawUrl;
+      controller.loadRequest(Uri.parse(embed));
+    } else if (_effectiveType == 'video') {
+      final html = '''
+        <!DOCTYPE html><html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;">
+        <video controls playsinline style="width:100%;max-height:100vh;" src="$rawUrl"></video>
+        </body></html>
+      ''';
+      controller.loadHtmlString(html);
+    } else {
+      controller.loadRequest(Uri.parse(rawUrl));
+    }
+
+    _webController = controller;
   }
 
   Future<void> _openExternal() async {
@@ -103,24 +142,24 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
     final hasHtml = m.rawHtml.trim().isNotEmpty;
     final hasPlainText = m.content.trim().isNotEmpty;
 
-    if (_pdfFullscreen && _isPdf && _pdfWebController != null) {
+    if (_embedFullscreen && _webController != null) {
       return Scaffold(
         appBar: AppBar(
           title: Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
             IconButton(
               tooltip: 'Keluar Layar Penuh',
-              onPressed: () => setState(() => _pdfFullscreen = false),
+              onPressed: () => setState(() => _embedFullscreen = false),
               icon: const Icon(Icons.fullscreen_exit_rounded),
             ),
             IconButton(
-              tooltip: 'Unduh / Buka Eksternal',
+              tooltip: 'Buka di Aplikasi Luar',
               onPressed: _openExternal,
-              icon: const Icon(Icons.download_rounded),
+              icon: const Icon(Icons.open_in_new_rounded),
             ),
           ],
         ),
-        body: WebViewWidget(controller: _pdfWebController!),
+        body: WebViewWidget(controller: _webController!),
       );
     }
 
@@ -153,9 +192,15 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
         actions: [
           if (_hasFile)
             IconButton(
-              tooltip: 'Unduh / Buka Eksternal',
+              tooltip: _effectiveType == 'document'
+                  ? 'Unduh Dokumen'
+                  : 'Buka di Aplikasi Luar',
               onPressed: _openExternal,
-              icon: const Icon(Icons.download_rounded),
+              icon: Icon(
+                _effectiveType == 'document'
+                    ? Icons.download_rounded
+                    : Icons.open_in_new_rounded,
+              ),
             ),
         ],
       ),
@@ -214,7 +259,7 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
             ),
 
           // 2. Preview Gambar Langsung (Zoomable)
-          if (_isImage) ...[
+          if (_effectiveType == 'image') ...[
             if (hasHtml || hasPlainText) const SizedBox(height: 20),
             const Text(
               'Pratinjau Gambar',
@@ -249,7 +294,7 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
                     errorBuilder: (_, __, ___) => const Padding(
                       padding: EdgeInsets.all(24),
                       child: Text(
-                        'Gagal memuat pratinjau gambar. Gunakan tombol unduh di bawah.',
+                        'Gagal memuat pratinjau gambar. Gunakan tombol di bawah.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.textSecondary),
                       ),
@@ -258,52 +303,97 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _openExternal,
+              icon: const Icon(Icons.download_rounded),
+              label: const Text('Unduh Gambar'),
+            ),
           ],
 
-          // 3. Preview PDF Langsung di Halaman (WebView + Google Docs Viewer)
-          if (_isPdf && _pdfWebController != null) ...[
+          // 3. Preview Tersemat (YouTube, Video, PDF, Lab Virtual / Game, Tautan Web)
+          if (_usesWebView && _webController != null) ...[
             if (hasHtml || hasPlainText) const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Pratinjau Dokumen PDF',
-                  style: TextStyle(
+                Text(
+                  _sectionLabel(),
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.textSecondary,
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: () => setState(() => _pdfFullscreen = true),
+                  onPressed: () => setState(() => _embedFullscreen = true),
                   icon: const Icon(Icons.fullscreen_rounded, size: 18),
                   label: const Text('Layar Penuh'),
                 ),
               ],
             ),
             Container(
-              height: 480,
+              height: (_effectiveType == 'youtube' || _effectiveType == 'video')
+                  ? 230
+                  : 460,
               decoration: BoxDecoration(
                 border: Border.all(color: AppTheme.cardBorder),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: WebViewWidget(controller: _pdfWebController!),
+                child: WebViewWidget(controller: _webController!),
               ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _openExternal,
+              icon: Icon(
+                _effectiveType == 'pdf' || _effectiveType == 'video'
+                    ? Icons.download_rounded
+                    : Icons.open_in_new_rounded,
+              ),
+              label: Text(_externalActionLabel()),
             ),
           ],
 
-          // 4. Tombol Unduh / Buka Eksternal
-          if (_hasFile) ...[
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _openExternal,
-              icon: const Icon(Icons.download_rounded),
-              label: Text(
-                _isPdf || _isImage
-                    ? 'Unduh / Buka di Aplikasi Lain'
-                    : 'Buka / Unduh Berkas Materi',
+          // 4. Dokumen yang Memang Perlu Diunduh (DOCX, XLSX, PPTX, ZIP)
+          if (_effectiveType == 'document' && _hasFile) ...[
+            if (hasHtml || hasPlainText) const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.cardBorder),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.description_rounded,
+                    color: AppTheme.warning,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Berkas Dokumen Lampiran',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    onPressed: _openExternal,
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: const Text('Unduh'),
+                  ),
+                ],
               ),
             ),
           ],
@@ -340,5 +430,39 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
         ),
       ),
     );
+  }
+
+  String _sectionLabel() {
+    switch (_effectiveType) {
+      case 'youtube':
+        return 'Video Pembelajaran (YouTube)';
+      case 'video':
+        return 'Pemutar Video';
+      case 'pdf':
+        return 'Pratinjau Dokumen PDF';
+      case 'interactive':
+        return 'Lab Virtual / Aktivitas Interaktif';
+      case 'link':
+        return 'Pratinjau Tautan Materi';
+      default:
+        return 'Pratinjau Materi';
+    }
+  }
+
+  String _externalActionLabel() {
+    switch (_effectiveType) {
+      case 'youtube':
+        return 'Buka di Aplikasi YouTube';
+      case 'video':
+        return 'Unduh / Putar di Aplikasi Lain';
+      case 'pdf':
+        return 'Unduh Dokumen PDF';
+      case 'interactive':
+        return 'Buka Lab / Game di Browser';
+      case 'link':
+        return 'Buka Tautan di Browser';
+      default:
+        return 'Unduh / Buka Berkas';
+    }
   }
 }
