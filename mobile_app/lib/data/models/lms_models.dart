@@ -171,24 +171,56 @@ class LmsCoursesOverview {
   }
 }
 
+class LmsModuleItem {
+  final int id;
+  final String title;
+  final String description;
+  final List<LmsMaterialItem> materials;
+
+  const LmsModuleItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.materials,
+  });
+
+  factory LmsModuleItem.fromJson(Map<String, dynamic> json) {
+    final rawMaterials = (json['materials'] as List<dynamic>?) ?? [];
+    return LmsModuleItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      description: (json['description'] as String?) ?? '',
+      materials: rawMaterials
+          .map((e) => LmsMaterialItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
 class LmsCourseDetail {
   final LmsCourseItem course;
+  final List<LmsModuleItem> modules;
   final List<LmsMaterialItem> materials;
   final List<LmsAssignmentItem> assignments;
 
   const LmsCourseDetail({
     required this.course,
+    required this.modules,
     required this.materials,
     required this.assignments,
   });
 
   factory LmsCourseDetail.fromJson(Map<String, dynamic> json) {
+    final rawModules = (json['modules'] as List<dynamic>?) ?? [];
     final rawMaterials = (json['materials'] as List<dynamic>?) ?? [];
     final rawAssignments = (json['assignments'] as List<dynamic>?) ?? [];
     return LmsCourseDetail(
       course: LmsCourseItem.fromJson(
         (json['course'] as Map<String, dynamic>?) ?? {},
       ),
+      modules: rawModules
+          .map((e) => LmsModuleItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
       materials: rawMaterials
           .map((e) => LmsMaterialItem.fromJson(e as Map<String, dynamic>))
           .toList(),

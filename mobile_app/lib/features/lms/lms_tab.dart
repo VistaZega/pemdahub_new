@@ -319,6 +319,22 @@ class _LmsTabState extends State<LmsTab> {
                         ],
                       ),
                       const SizedBox(height: 4),
+                      if (course.subjectName.isNotEmpty &&
+                          course.subjectName.toLowerCase() !=
+                              courseTitle.toLowerCase())
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            'Mapel: ${course.subjectName}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.primary,
+                            ),
+                          ),
+                        ),
                       Text(
                         courseTitle,
                         style: const TextStyle(

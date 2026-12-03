@@ -8,6 +8,7 @@ use App\Models\LmsCourse;
 use App\Models\LmsEnrollment;
 use App\Models\LmsMaterial;
 use App\Models\LmsMaterialProgress;
+use App\Models\LmsModule;
 use App\Models\LmsSubmission;
 use App\Models\Student;
 use App\Services\LmsEnrollmentService;
@@ -145,7 +146,7 @@ class StudentLmsMobileController extends Controller
             ->pluck('material_id')
             ->toArray();
 
-        $materials = LmsMaterial::where('course_id', $course->id)
+        $materialsCollection = LmsMaterial::where('course_id', $course->id)
             ->where('is_published', true)
             ->orderBy('order_number')
             ->orderBy('id')
@@ -160,6 +161,7 @@ class StudentLmsMobileController extends Controller
 
                 return [
                     'id' => (int) $m->id,
+                    'module_id' => $m->module_id ? (int) $m->module_id : null,
                     'title' => (string) $m->title,
                     'material_type' => (string) $m->material_type,
                     'content' => trim(strip_tags((string) ($m->content ?? ''))),
@@ -169,6 +171,39 @@ class StudentLmsMobileController extends Controller
                 ];
             })
             ->values();
+
+        $modules = LmsModule::where('course_id', $course->id)
+            ->where('is_active', true)
+            ->orderBy('sequence')
+            ->orderBy('id')
+            ->get()
+            ->map(function (LmsModule $mod) use ($materialsCollection) {
+                $modMaterials = $materialsCollection
+                    ->where('module_id', $mod->id)
+                    ->values();
+
+                return [
+                    'id' => (int) $mod->id,
+                    'title' => (string) $mod->title,
+                    'description' => trim(strip_tags((string) ($mod->description ?? ''))),
+                    'materials' => $modMaterials,
+                ];
+            })
+            ->values();
+
+        $assignedModuleIds = $modules->pluck('id')->toArray();
+        $ungroupedMaterials = $materialsCollection
+            ->filter(fn ($m) => empty($m['module_id']) || !in_array($m['module_id'], $assignedModuleIds, true))
+            ->values();
+
+        if ($ungroupedMaterials->isNotEmpty()) {
+            $modules->push([
+                'id' => 0,
+                'title' => $modules->isEmpty() ? 'Daftar Materi' : 'Materi Lainnya',
+                'description' => '',
+                'materials' => $ungroupedMaterials,
+            ]);
+        }
 
         $assignments = LmsAssignment::where('course_id', $course->id)
             ->where('is_published', true)
@@ -186,11 +221,13 @@ class StudentLmsMobileController extends Controller
                 'course' => [
                     'id' => (int) $course->id,
                     'title' => $courseTitle,
+                    'subject_code' => method_exists($course, 'getShortCode') ? (string) $course->getShortCode() : '',
                     'subject_name' => (string) ($course->subject?->subject_name ?? $course->subject?->name ?? $courseTitle),
                     'teacher_name' => (string) ($course->teacher?->user?->name ?? $course->teacher?->full_name ?? $course->teacher?->name ?? '-'),
                     'description' => trim(strip_tags((string) ($course->description ?? ''))),
                 ],
-                'materials' => $materials,
+                'modules' => $modules,
+                'materials' => $materialsCollection,
                 'assignments' => $assignments,
             ],
         ]);

@@ -225,7 +225,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           return TabBarView(
             controller: _tabController,
             children: [
-              _buildMaterialsList(detail.materials),
+              _buildModulesAndMaterialsList(detail),
               _buildAssignmentsList(detail.assignments),
             ],
           );
@@ -234,51 +234,118 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
     );
   }
 
-  Widget _buildMaterialsList(List<LmsMaterialItem> materials) {
-    if (materials.isEmpty) {
+  Widget _buildModulesAndMaterialsList(LmsCourseDetail detail) {
+    if (detail.modules.isEmpty && detail.materials.isEmpty) {
       return const Center(
         child: Text(
-          'Belum ada materi pada kursus ini.',
+          'Belum ada modul atau materi pada kursus ini.',
           style: TextStyle(color: AppTheme.textSecondary),
         ),
       );
     }
 
+    if (detail.modules.isEmpty) {
+      return _buildFlatMaterialsList(detail.materials);
+    }
+
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView.separated(
-        itemCount: materials.length,
-        separatorBuilder: (_, __) =>
-            const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
-        itemBuilder: (context, index) {
-          final m = materials[index];
-          return ListTile(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            leading: CircleAvatar(
-              backgroundColor: (m.isCompleted ? AppTheme.accent : AppTheme.primary)
-                  .withValues(alpha: 0.12),
-              child: Icon(
-                m.isCompleted
-                    ? Icons.check_rounded
-                    : Icons.article_outlined,
-                color: m.isCompleted ? AppTheme.accent : AppTheme.primary,
-                size: 20,
+      child: ListView.builder(
+        padding: EdgeInsets.zero,
+        itemCount: detail.modules.length,
+        itemBuilder: (context, modIndex) {
+          final mod = detail.modules[modIndex];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                color: AppTheme.surface,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      mod.title,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                    if (mod.description.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        mod.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            title: Text(
-              m.title,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            ),
-            subtitle: Text(
-              m.materialType.toUpperCase(),
-              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _openMaterial(m),
+              if (mod.materials.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Text(
+                    'Belum ada materi pada modul ini.',
+                    style:
+                        TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                  ),
+                )
+              else
+                ...mod.materials.map(_buildMaterialTile),
+            ],
           );
         },
       ),
+    );
+  }
+
+  Widget _buildFlatMaterialsList(List<LmsMaterialItem> materials) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView.builder(
+        padding: EdgeInsets.zero,
+        itemCount: materials.length,
+        itemBuilder: (context, index) => _buildMaterialTile(materials[index]),
+      ),
+    );
+  }
+
+  Widget _buildMaterialTile(LmsMaterialItem m) {
+    return Column(
+      children: [
+        ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          leading: CircleAvatar(
+            backgroundColor: (m.isCompleted ? AppTheme.accent : AppTheme.primary)
+                .withValues(alpha: 0.12),
+            child: Icon(
+              m.isCompleted ? Icons.check_rounded : Icons.article_outlined,
+              color: m.isCompleted ? AppTheme.accent : AppTheme.primary,
+              size: 20,
+            ),
+          ),
+          title: Text(
+            m.title,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          ),
+          subtitle: Text(
+            m.materialType.toUpperCase(),
+            style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => _openMaterial(m),
+        ),
+        const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
+      ],
     );
   }
 
