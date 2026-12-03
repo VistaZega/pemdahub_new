@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/lms_models.dart';
@@ -70,7 +71,7 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Gagal memulai kuis. Coba lagi.';
+        _error = 'Gagal memulai quiz. Coba lagi.';
         _isLoading = false;
       });
     }
@@ -114,7 +115,7 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Kirim Jawaban Kuis?'),
+        title: const Text('Kirim Jawaban Quiz?'),
         content: Text(
           'Anda telah menjawab $answered dari $total soal. Pastikan jawaban sudah diperiksa sebelum dikirim.',
         ),
@@ -126,7 +127,7 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(minimumSize: const Size(110, 42)),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Kirim Kuis'),
+            child: const Text('Kirim Quiz'),
           ),
         ],
       ),
@@ -228,24 +229,31 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
       return Scaffold(
         appBar: AppBar(title: Text(session.quizTitle)),
         body: const Center(
-          child: Text('Kuis ini belum memiliki butir soal.'),
+          child: Text('Quiz ini belum memiliki butir soal.'),
         ),
       );
     }
 
     final question = session.questions[_currentIndex];
     final currentAnswer = _answers[question.id] ?? '';
+    final answeredCount =
+        _answers.values.where((v) => v.trim().isNotEmpty).length;
+    final progress = answeredCount / session.questions.length;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppTheme.primary,
+        foregroundColor: Colors.white,
         title: Text(
           session.quizTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
         ),
         actions: [
           if (_remainingSeconds != null)
@@ -253,30 +261,25 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
               margin: const EdgeInsets.only(right: 14),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: (_remainingSeconds! <= 60
-                        ? AppTheme.danger
-                        : AppTheme.primary)
-                    .withValues(alpha: 0.12),
+                color: _remainingSeconds! <= 60
+                    ? AppTheme.danger
+                    : Colors.white.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.timer_outlined,
                     size: 16,
-                    color: _remainingSeconds! <= 60
-                        ? AppTheme.danger
-                        : AppTheme.primary,
+                    color: Colors.white,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     _formatTime(_remainingSeconds!),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: _remainingSeconds! <= 60
-                          ? AppTheme.danger
-                          : AppTheme.primary,
+                      color: Colors.white,
                     ),
                   ),
                 ],
@@ -286,10 +289,16 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
       ),
       body: Column(
         children: [
-          // Navigasi Nomor Soal
+          // Progress bar + Navigasi Nomor Soal
+          LinearProgressIndicator(
+            value: progress,
+            minHeight: 4,
+            backgroundColor: AppTheme.primary.withValues(alpha: 0.15),
+            valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.accent),
+          ),
           Container(
             height: 54,
-            color: AppTheme.surface,
+            color: Colors.white,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               scrollDirection: Axis.horizontal,
@@ -298,8 +307,7 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
               itemBuilder: (context, index) {
                 final q = session.questions[index];
                 final isCurrent = index == _currentIndex;
-                final isAnswered =
-                    (_answers[q.id] ?? '').trim().isNotEmpty;
+                final isAnswered = (_answers[q.id] ?? '').trim().isNotEmpty;
                 return InkWell(
                   onTap: () => _goToQuestion(index),
                   borderRadius: BorderRadius.circular(10),
@@ -309,7 +317,7 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                     decoration: BoxDecoration(
                       color: isCurrent
                           ? AppTheme.primary
-                          : (isAnswered ? AppTheme.accent : Colors.white),
+                          : (isAnswered ? AppTheme.accent : AppTheme.surface),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: isCurrent
@@ -336,38 +344,86 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               children: [
-                Text(
-                  'Soal ${_currentIndex + 1} dari ${session.questions.length}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
+                // Kartu Pertanyaan Berdimensi
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Soal ${_currentIndex + 1} dari ${session.questions.length}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '$answeredCount/${session.questions.length} terjawab',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      HtmlWidget(
+                        question.question,
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          height: 1.55,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      if (question.imageUrl != null &&
+                          question.imageUrl!.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            question.imageUrl!,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ],
+                      if (question.videoUrl != null &&
+                          question.videoUrl!.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _QuestionVideoBox(url: question.videoUrl!),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                HtmlWidget(
-                  question.question,
-                  textStyle: const TextStyle(
-                    fontSize: 15,
-                    height: 1.55,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                if (question.imageUrl != null &&
-                    question.imageUrl!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      question.imageUrl!,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
                 if (question.questionType == 'multiple_choice' &&
                     question.options.isNotEmpty)
                   ...question.options.map((opt) {
@@ -379,34 +435,43 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                           _answers[question.id] = opt.key;
                         });
                       },
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppTheme.primary.withValues(alpha: 0.08)
+                              ? const Color(0xFFEFF6FF)
                               : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected
-                                ? AppTheme.primary
+                                ? AppTheme.primaryLight
                                 : AppTheme.cardBorder,
-                            width: isSelected ? 1.6 : 1,
+                            width: isSelected ? 1.8 : 1,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: isSelected
+                                  ? AppTheme.primaryLight.withValues(alpha: 0.14)
+                                  : Colors.black.withValues(alpha: 0.03),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              width: 28,
-                              height: 28,
+                              width: 30,
+                              height: 30,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? AppTheme.primary
                                     : AppTheme.surface,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(9),
                               ),
                               child: Text(
                                 prefixText,
@@ -422,11 +487,14 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Padding(
-                                padding: const EdgeInsets.only(top: 4),
+                                padding: const EdgeInsets.only(top: 5),
                                 child: Text(
                                   opt.label,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                     color: AppTheme.textPrimary,
                                   ),
                                 ),
@@ -447,20 +515,20 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                           _answers[question.id] = val;
                         });
                       },
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppTheme.primary.withValues(alpha: 0.08)
+                              ? const Color(0xFFEFF6FF)
                               : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected
-                                ? AppTheme.primary
+                                ? AppTheme.primaryLight
                                 : AppTheme.cardBorder,
-                            width: isSelected ? 1.6 : 1,
+                            width: isSelected ? 1.8 : 1,
                           ),
                         ),
                         child: Row(
@@ -487,16 +555,23 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                     );
                   })
                 else
-                  TextField(
-                    controller: _textController,
-                    maxLines: 4,
-                    onChanged: (val) {
-                      setState(() {
-                        _answers[question.id] = val;
-                      });
-                    },
-                    decoration: const InputDecoration(
-                      hintText: 'Ketik jawaban Anda di sini...',
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: TextField(
+                      controller: _textController,
+                      maxLines: 4,
+                      onChanged: (val) {
+                        setState(() {
+                          _answers[question.id] = val;
+                        });
+                      },
+                      decoration: const InputDecoration(
+                        hintText: 'Ketik jawaban Anda di sini...',
+                      ),
                     ),
                   ),
               ],
@@ -513,23 +588,42 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
           ),
           child: Row(
             children: [
-              if (_currentIndex > 0)
+              if (_currentIndex > 0) ...[
                 Expanded(
+                  flex: 2,
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
                     onPressed: () => _goToQuestion(_currentIndex - 1),
-                    child: const Text('Sebelumnya'),
+                    child: const Text(
+                      'Sebelumnya',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
-              if (_currentIndex > 0) const SizedBox(width: 10),
+                const SizedBox(width: 10),
+              ],
               Expanded(
-                flex: 2,
+                flex: 3,
                 child: _currentIndex < session.questions.length - 1
                     ? ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
                         onPressed: () => _goToQuestion(_currentIndex + 1),
-                        child: const Text('Soal Berikutnya'),
+                        child: const Text(
+                          'Soal Berikutnya',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       )
                     : ElevatedButton(
                         style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
                           backgroundColor: AppTheme.accent,
                         ),
                         onPressed: _isSubmitting ? null : _confirmSubmit,
@@ -544,7 +638,11 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                                   ),
                                 ),
                               )
-                            : const Text('Selesai & Kirim Kuis'),
+                            : const Text(
+                                'Selesai & Kirim Quiz',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
                       ),
               ),
             ],
@@ -558,7 +656,7 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
     final passedColor = res.isPassed ? AppTheme.accent : AppTheme.warning;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('Hasil Kuis')),
+      appBar: AppBar(title: const Text('Hasil Quiz')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Center(
@@ -624,7 +722,7 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
               Text(
                 res.remainingAttempts > 0
                     ? 'Sisa percobaan: ${res.remainingAttempts}x'
-                    : 'Percobaan kuis telah selesai.',
+                    : 'Percobaan quiz telah selesai.',
                 style: const TextStyle(
                   fontSize: 12,
                   color: AppTheme.textSecondary,
@@ -638,6 +736,51 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _QuestionVideoBox extends StatefulWidget {
+  final String url;
+
+  const _QuestionVideoBox({required this.url});
+
+  @override
+  State<_QuestionVideoBox> createState() => _QuestionVideoBoxState();
+}
+
+class _QuestionVideoBoxState extends State<_QuestionVideoBox> {
+  late final WebViewController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final html = '''
+      <!DOCTYPE html>
+      <html>
+      <head><meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <style>body,html{margin:0;padding:0;width:100%;height:100%;background:#000;} iframe{width:100%;height:100%;border:0;}</style>
+      </head>
+      <body><iframe src="${widget.url}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></body>
+      </html>
+    ''';
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..loadHtmlString(html, baseUrl: 'https://perguruanpembda.com');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 200,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: WebViewWidget(controller: _controller),
       ),
     );
   }

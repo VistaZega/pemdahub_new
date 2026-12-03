@@ -98,7 +98,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           tabs: const [
             Tab(text: 'Materi'),
             Tab(text: 'Tugas'),
-            Tab(text: 'Kuis'),
+            Tab(text: 'Quiz'),
           ],
         ),
       ),
@@ -488,7 +488,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
     if (quizzes.isEmpty) {
       return const Center(
         child: Text(
-          'Belum ada kuis pada kursus ini.',
+          'Belum ada quiz pada kursus ini.',
           style: TextStyle(color: AppTheme.textSecondary),
         ),
       );
@@ -550,7 +550,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
               if (!q.isAvailable) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Kuis ini belum tersedia atau sudah ditutup.'),
+                    content: Text('Quiz ini belum tersedia atau sudah ditutup.'),
                     backgroundColor: AppTheme.warning,
                   ),
                 );
@@ -560,7 +560,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
-                      'Anda sudah mencapai batas percobaan untuk kuis ini.',
+                      'Anda sudah mencapai batas percobaan untuk quiz ini.',
                     ),
                     backgroundColor: AppTheme.warning,
                   ),

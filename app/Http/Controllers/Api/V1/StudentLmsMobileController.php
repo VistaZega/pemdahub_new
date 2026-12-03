@@ -456,14 +456,14 @@ class StudentLmsMobileController extends Controller
         if (method_exists($quiz, 'isAvailable') && !$quiz->isAvailable()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kuis ini belum tersedia atau sudah ditutup.',
+                'message' => 'Quiz ini belum tersedia atau sudah ditutup.',
             ], 422);
         }
 
         if (method_exists($quiz, 'canAttempt') && !$quiz->canAttempt($student->id)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda sudah mencapai batas percobaan untuk kuis ini.',
+                'message' => 'Anda sudah mencapai batas percobaan untuk quiz ini.',
             ], 422);
         }
 
@@ -531,11 +531,24 @@ class StudentLmsMobileController extends Controller
                 }
             }
 
+            $videoUrl = null;
+            if (!empty($q->video_url)) {
+                $rawVideo = trim((string) $q->video_url);
+                if (preg_match('/youtu\.be\/([a-zA-Z0-9_-]+)/i', $rawVideo, $m)) {
+                    $videoUrl = 'https://www.youtube.com/embed/' . $m[1];
+                } elseif (preg_match('/(?:v=|\/embed\/|&v=)([a-zA-Z0-9_-]+)/i', $rawVideo, $m)) {
+                    $videoUrl = 'https://www.youtube.com/embed/' . $m[1];
+                } else {
+                    $videoUrl = $rawVideo;
+                }
+            }
+
             return [
                 'id' => (int) $q->id,
                 'question' => (string) $q->question,
                 'question_type' => (string) $q->question_type,
                 'image_url' => !empty($q->image_path) ? asset('storage/' . $q->image_path) : null,
+                'video_url' => $videoUrl,
                 'options' => $optionsList,
                 'saved_answer' => $answerMap->has($q->id) ? (string) ($answerMap->get($q->id)->answer ?? '') : null,
             ];
@@ -701,7 +714,7 @@ class StudentLmsMobileController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Kuis selesai! Skor: ' . number_format($scorePercentage, 1) . '%',
+                'message' => 'Quiz selesai! Skor: ' . number_format($scorePercentage, 1) . '%',
                 'data' => [
                     'score' => (float) $scorePercentage,
                     'passing_score' => (int) ($quiz->passing_score ?? 70),

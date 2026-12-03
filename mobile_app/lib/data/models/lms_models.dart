@@ -362,6 +362,7 @@ class LmsQuizQuestionItem {
   final String question;
   final String questionType;
   final String? imageUrl;
+  final String? videoUrl;
   final List<LmsQuizOption> options;
   final String? savedAnswer;
 
@@ -370,6 +371,7 @@ class LmsQuizQuestionItem {
     required this.question,
     required this.questionType,
     this.imageUrl,
+    this.videoUrl,
     required this.options,
     this.savedAnswer,
   });
@@ -381,6 +383,7 @@ class LmsQuizQuestionItem {
       question: (json['question'] as String?) ?? '',
       questionType: (json['question_type'] as String?) ?? 'multiple_choice',
       imageUrl: json['image_url'] as String?,
+      videoUrl: json['video_url'] as String?,
       options: rawOpts
           .map((e) => LmsQuizOption.fromJson(e as Map<String, dynamic>))
           .toList(),
