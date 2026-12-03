@@ -9,6 +9,8 @@ use App\Models\LmsEnrollment;
 use App\Models\LmsMaterial;
 use App\Models\LmsMaterialProgress;
 use App\Models\LmsModule;
+use App\Models\LmsQuiz;
+use App\Models\LmsQuizAttempt;
 use App\Models\LmsSubmission;
 use App\Models\Student;
 use App\Services\LmsEnrollmentService;
@@ -233,6 +235,37 @@ class StudentLmsMobileController extends Controller
             ->map(fn (LmsAssignment $a) => $this->formatAssignment($a, $student->id))
             ->values();
 
+        $quizzes = LmsQuiz::where('course_id', $course->id)
+            ->where('is_published', true)
+            ->withCount('questions')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (LmsQuiz $q) use ($student, $course) {
+                $attempts = LmsQuizAttempt::where('quiz_id', $q->id)
+                    ->where('student_id', $student->id)
+                    ->get();
+                $finished = $attempts->whereNotNull('finished_at');
+                $bestScore = $finished->max('score');
+                $isPassed = $finished->contains(fn ($a) => (bool) $a->is_passed);
+
+                return [
+                    'id' => (int) $q->id,
+                    'title' => (string) $q->title,
+                    'description' => trim(strip_tags((string) ($q->description ?? ''))),
+                    'time_limit' => (int) ($q->time_limit ?? 0),
+                    'passing_score' => (int) ($q->passing_score ?? 70),
+                    'max_attempts' => (int) ($q->max_attempts ?? 1),
+                    'questions_count' => (int) ($q->questions_count ?? 0),
+                    'attempts_used' => $finished->count(),
+                    'best_score' => $bestScore !== null ? (float) $bestScore : null,
+                    'is_passed' => $isPassed,
+                    'start_time' => optional($q->start_time)->format('d M Y, H:i'),
+                    'end_time' => optional($q->end_time)->format('d M Y, H:i'),
+                    'web_url' => url("/siswa/lms/{$course->id}"),
+                ];
+            })
+            ->values();
+
         $courseTitle = (string) ($course->course_name ?: $course->name ?: $course->title ?: $course->subject?->subject_name ?: $course->subject?->name ?: 'Kursus LMS');
 
         return response()->json([
@@ -249,6 +282,7 @@ class StudentLmsMobileController extends Controller
                 'modules' => $modules,
                 'materials' => $materialsCollection,
                 'assignments' => $assignments,
+                'quizzes' => $quizzes,
             ],
         ]);
     }

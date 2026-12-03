@@ -20,6 +20,7 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
   String? _selectedFilePath;
   String? _selectedFileName;
   bool _isSubmitting = false;
+  bool _showResubmitForm = false;
 
   @override
   void initState() {
@@ -45,6 +46,13 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
         _selectedFilePath = result.files.single.path;
         _selectedFileName = result.files.single.name;
       });
+    }
+  }
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -78,7 +86,9 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
     final a = widget.assignment;
     final sub = a.submission;
     final alreadySubmitted = sub != null && sub.status != 'draft';
-    final canSubmit = !alreadySubmitted || a.allowResubmit;
+    final isGraded = alreadySubmitted && sub.score != null;
+    final canResubmit = alreadySubmitted && a.allowResubmit && !isGraded;
+    final showForm = !alreadySubmitted || (canResubmit && _showResubmitForm);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -111,7 +121,9 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                 : 'Maks. Skor ${a.maxScore}',
             style: TextStyle(
               fontSize: 12,
-              color: a.isOverdue ? AppTheme.danger : AppTheme.textSecondary,
+              color: (!alreadySubmitted && a.isOverdue)
+                  ? AppTheme.danger
+                  : AppTheme.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -131,62 +143,150 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
           if (a.attachmentUrl != null && a.attachmentUrl!.isNotEmpty) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: () async {
-                final uri = Uri.tryParse(a.attachmentUrl!);
-                if (uri != null) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
+              onPressed: () => _openUrl(a.attachmentUrl!),
               icon: const Icon(Icons.download_rounded),
               label: const Text('Unduh Lampiran Soal'),
             ),
           ],
+
+          // Tampilan Jawaban yang Sudah Pernah Dikumpulkan
           if (alreadySubmitted) ...[
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.accent.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
+                color: (isGraded ? AppTheme.primary : AppTheme.accent)
+                    .withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppTheme.accent.withValues(alpha: 0.35),
+                  color: (isGraded ? AppTheme.primary : AppTheme.accent)
+                      .withValues(alpha: 0.35),
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Status: ${sub.status.toUpperCase()}'
-                    '${sub.score != null ? ' • Nilai: ${sub.score}' : ''}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.accent,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        isGraded
+                            ? Icons.verified_rounded
+                            : Icons.assignment_turned_in_rounded,
+                        color: isGraded ? AppTheme.primary : AppTheme.accent,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isGraded
+                              ? 'Sudah Dinilai • Nilai: ${sub.score!.toStringAsFixed(0)} / ${a.maxScore}'
+                              : 'Status: ${sub.status == 'late' ? 'TERLAMBAT DIKUMPULKAN' : 'SUDAH DIKERJAKAN'}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            color: isGraded ? AppTheme.primary : AppTheme.accent,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  if (sub.submittedAt != null)
+                  if (sub.submittedAt != null) ...[
+                    const SizedBox(height: 6),
                     Text(
-                      'Dikumpulkan: ${sub.submittedAt}',
+                      'Dikumpulkan pada: ${sub.submittedAt}',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                  ],
                   if (sub.feedback != null && sub.feedback!.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Catatan Guru: ${sub.feedback}',
-                      style: const TextStyle(fontSize: 12),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppTheme.cardBorder),
+                      ),
+                      child: Text(
+                        'Catatan Guru: ${sub.feedback}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                  if (sub.submissionText != null &&
+                      sub.submissionText!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Jawaban Teks Anda:',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.cardBorder),
+                      ),
+                      child: Text(
+                        sub.submissionText!,
+                        style: const TextStyle(fontSize: 13, height: 1.45),
+                      ),
+                    ),
+                  ],
+                  if (sub.fileUrl != null && sub.fileUrl!.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => _openUrl(sub.fileUrl!),
+                      icon: const Icon(Icons.visibility_rounded),
+                      label: const Text('Lihat / Unduh Berkas Terkirim'),
+                    ),
+                  ],
+                  if (canResubmit && !_showResubmitForm) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            setState(() => _showResubmitForm = true),
+                        icon: const Icon(Icons.edit_rounded),
+                        label: const Text('Ubah / Upload Ulang Jawaban'),
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 20),
-          if (canSubmit) ...[
-            const Text(
-              'Jawaban Anda',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+
+          if (alreadySubmitted && !canResubmit) ...[
+            const SizedBox(height: 14),
+            Text(
+              isGraded
+                  ? 'Tugas ini sudah dinilai oleh guru dan tidak dapat diubah lagi.'
+                  : 'Pengumpulan tugas sudah dikirim (pengumpulan ulang tidak diaktifkan).',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+          ],
+
+          if (showForm) ...[
+            const SizedBox(height: 20),
+            Text(
+              alreadySubmitted ? 'Perbarui Jawaban Anda' : 'Jawaban Anda',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -201,7 +301,8 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
               onPressed: _pickFile,
               icon: const Icon(Icons.attach_file_rounded),
               label: Text(
-                _selectedFileName ?? 'Pilih Berkas / Foto (PDF, DOCX, JPG, PNG)',
+                _selectedFileName ??
+                    'Pilih Berkas / Foto (PDF, DOCX, JPG, PNG)',
                 overflow: TextOverflow.ellipsis,
               ),
             ),

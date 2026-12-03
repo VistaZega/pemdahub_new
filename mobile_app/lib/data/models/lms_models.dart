@@ -212,23 +212,76 @@ class LmsModuleItem {
   }
 }
 
+class LmsQuizItem {
+  final int id;
+  final String title;
+  final String description;
+  final int timeLimit;
+  final int passingScore;
+  final int maxAttempts;
+  final int questionsCount;
+  final int attemptsUsed;
+  final double? bestScore;
+  final bool isPassed;
+  final String? startTime;
+  final String? endTime;
+  final String? webUrl;
+
+  const LmsQuizItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.timeLimit,
+    required this.passingScore,
+    required this.maxAttempts,
+    required this.questionsCount,
+    required this.attemptsUsed,
+    this.bestScore,
+    required this.isPassed,
+    this.startTime,
+    this.endTime,
+    this.webUrl,
+  });
+
+  factory LmsQuizItem.fromJson(Map<String, dynamic> json) {
+    return LmsQuizItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      description: (json['description'] as String?) ?? '',
+      timeLimit: (json['time_limit'] as num?)?.toInt() ?? 0,
+      passingScore: (json['passing_score'] as num?)?.toInt() ?? 70,
+      maxAttempts: (json['max_attempts'] as num?)?.toInt() ?? 1,
+      questionsCount: (json['questions_count'] as num?)?.toInt() ?? 0,
+      attemptsUsed: (json['attempts_used'] as num?)?.toInt() ?? 0,
+      bestScore: (json['best_score'] as num?)?.toDouble(),
+      isPassed: (json['is_passed'] as bool?) ?? false,
+      startTime: json['start_time'] as String?,
+      endTime: json['end_time'] as String?,
+      webUrl: json['web_url'] as String?,
+    );
+  }
+}
+
 class LmsCourseDetail {
   final LmsCourseItem course;
   final List<LmsModuleItem> modules;
   final List<LmsMaterialItem> materials;
   final List<LmsAssignmentItem> assignments;
+  final List<LmsQuizItem> quizzes;
 
   const LmsCourseDetail({
     required this.course,
     required this.modules,
     required this.materials,
     required this.assignments,
+    this.quizzes = const [],
   });
 
   factory LmsCourseDetail.fromJson(Map<String, dynamic> json) {
     final rawModules = (json['modules'] as List<dynamic>?) ?? [];
     final rawMaterials = (json['materials'] as List<dynamic>?) ?? [];
     final rawAssignments = (json['assignments'] as List<dynamic>?) ?? [];
+    final rawQuizzes = (json['quizzes'] as List<dynamic>?) ?? [];
     return LmsCourseDetail(
       course: LmsCourseItem.fromJson(
         (json['course'] as Map<String, dynamic>?) ?? {},
@@ -241,6 +294,9 @@ class LmsCourseDetail {
           .toList(),
       assignments: rawAssignments
           .map((e) => LmsAssignmentItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      quizzes: rawQuizzes
+          .map((e) => LmsQuizItem.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }

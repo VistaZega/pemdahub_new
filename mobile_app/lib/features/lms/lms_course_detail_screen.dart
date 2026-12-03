@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
@@ -22,7 +23,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _future = LmsService.getCourseDetail(widget.course.id);
   }
 
@@ -97,6 +98,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           tabs: const [
             Tab(text: 'Materi'),
             Tab(text: 'Tugas'),
+            Tab(text: 'Kuis'),
           ],
         ),
       ),
@@ -135,6 +137,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
             children: [
               _buildModulesAndMaterialsList(detail),
               _buildAssignmentsList(detail.assignments),
+              _buildQuizzesList(detail.quizzes),
             ],
           );
         },
@@ -377,29 +380,75 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           final a = assignments[index];
           final sub = a.submission;
           final hasSubmitted = sub != null && sub.status != 'draft';
-          final statusColor = hasSubmitted
-              ? (sub.score != null ? AppTheme.primary : AppTheme.accent)
-              : (a.isOverdue ? AppTheme.danger : AppTheme.warning);
-          final statusText = hasSubmitted
-              ? (sub.score != null
-                  ? 'Nilai: ${sub.score!.toStringAsFixed(0)}'
-                  : 'Terkumpul')
-              : (a.isOverdue ? 'Terlambat' : 'Belum Kumpul');
+          final isLateSubmission = hasSubmitted && sub.status == 'late';
+          final hasScore = hasSubmitted && sub.score != null;
+
+          final Color statusColor;
+          final String statusText;
+          final IconData leadingIcon;
+
+          if (hasScore) {
+            statusColor = AppTheme.primary;
+            statusText = 'Nilai: ${sub.score!.toStringAsFixed(0)}';
+            leadingIcon = Icons.verified_rounded;
+          } else if (isLateSubmission) {
+            statusColor = AppTheme.warning;
+            statusText = 'Terlambat Dikumpulkan';
+            leadingIcon = Icons.assignment_turned_in_rounded;
+          } else if (hasSubmitted) {
+            statusColor = AppTheme.accent;
+            statusText = 'Sudah Dikerjakan';
+            leadingIcon = Icons.assignment_turned_in_rounded;
+          } else if (a.isOverdue) {
+            statusColor = AppTheme.danger;
+            statusText = 'Terlambat';
+            leadingIcon = Icons.assignment_late_rounded;
+          } else {
+            statusColor = AppTheme.warning;
+            statusText = 'Belum Dikerjakan';
+            leadingIcon = Icons.assignment_outlined;
+          }
 
           return ListTile(
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             leading: CircleAvatar(
               backgroundColor: statusColor.withValues(alpha: 0.12),
-              child: Icon(Icons.assignment_rounded, color: statusColor, size: 20),
+              child: Icon(leadingIcon, color: statusColor, size: 22),
             ),
             title: Text(
               a.title,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
             ),
-            subtitle: Text(
-              a.deadline != null ? 'Tenggat: ${a.deadline}' : 'Tanpa tenggat',
-              style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    a.deadline != null
+                        ? 'Tenggat: ${a.deadline}'
+                        : 'Tanpa tenggat',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: (!hasSubmitted && a.isOverdue)
+                          ? AppTheme.danger
+                          : AppTheme.textSecondary,
+                    ),
+                  ),
+                  if (hasSubmitted && sub.submittedAt != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Dikumpulkan: ${sub.submittedAt}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.accent,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -423,6 +472,89 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
                 ),
               );
               if (updated == true) _refresh();
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildQuizzesList(List<LmsQuizItem> quizzes) {
+    if (quizzes.isEmpty) {
+      return const Center(
+        child: Text(
+          'Belum ada kuis pada kursus ini.',
+          style: TextStyle(color: AppTheme.textSecondary),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView.separated(
+        itemCount: quizzes.length,
+        separatorBuilder: (_, __) =>
+            const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
+        itemBuilder: (context, index) {
+          final q = quizzes[index];
+          final hasAttempt = q.attemptsUsed > 0;
+          final badgeColor = hasAttempt
+              ? (q.isPassed ? AppTheme.accent : AppTheme.warning)
+              : AppTheme.primaryLight;
+          final badgeText = hasAttempt && q.bestScore != null
+              ? 'Skor: ${q.bestScore!.toStringAsFixed(0)}'
+              : 'Belum Dikerjakan';
+
+          return ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            leading: CircleAvatar(
+              backgroundColor: badgeColor.withValues(alpha: 0.12),
+              child: Icon(Icons.quiz_rounded, color: badgeColor, size: 22),
+            ),
+            title: Text(
+              q.title,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${q.questionsCount} Soal • ${q.timeLimit > 0 ? '${q.timeLimit} Menit' : 'Tanpa Batas'} • KKM ${q.passingScore}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ),
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                badgeText,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: badgeColor,
+                ),
+              ),
+            ),
+            onTap: () async {
+              if (q.webUrl != null && q.webUrl!.isNotEmpty) {
+                final uri = Uri.tryParse(q.webUrl!);
+                if (uri != null) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  return;
+                }
+              }
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Kuis interaktif penuh akan hadir di Fase 3.'),
+                ),
+              );
             },
           );
         },
