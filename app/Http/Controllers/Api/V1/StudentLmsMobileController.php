@@ -73,20 +73,21 @@ class StudentLmsMobileController extends Controller
 
         $formattedCourses = $courses->map(function (LmsCourse $course) use ($progressDetails) {
             $progress = (int) round($progressDetails[$course->id]['overall'] ?? 0);
-            $teacherPhoto = $course->teacher?->photo ?: $course->teacher?->user?->photo;
-            $teacherAvatarUrl = null;
-            if (!empty($teacherPhoto)) {
-                $teacherAvatarUrl = str_starts_with($teacherPhoto, 'http')
-                    ? $teacherPhoto
-                    : asset('storage/' . $teacherPhoto);
-            }
+            $courseTitle = (string) ($course->course_name ?: $course->name ?: $course->title ?: $course->subject?->subject_name ?: $course->subject?->name ?: 'Kursus LMS');
+            $subjectCode = method_exists($course, 'getShortCode')
+                ? (string) $course->getShortCode()
+                : (string) ($course->subject?->code ?: $course->subject?->subject_code ?: '');
+            $teacherName = (string) ($course->teacher?->user?->name ?? $course->teacher?->full_name ?? $course->teacher?->name ?? '-');
+            $teacherAvatarUrl = method_exists($course, 'getTeacherPhotoUrl')
+                ? $course->getTeacherPhotoUrl()
+                : null;
 
             return [
                 'id' => (int) $course->id,
-                'title' => (string) $course->title,
-                'subject_code' => (string) ($course->subject?->code ?: $course->subject?->subject_code ?: ''),
-                'subject_name' => (string) ($course->subject?->name ?? $course->title),
-                'teacher_name' => (string) ($course->teacher?->full_name ?? $course->teacher?->name ?? $course->teacher?->user?->name ?? '-'),
+                'title' => $courseTitle,
+                'subject_code' => $subjectCode,
+                'subject_name' => (string) ($course->subject?->subject_name ?? $course->subject?->name ?? $courseTitle),
+                'teacher_name' => $teacherName,
                 'teacher_avatar_url' => $teacherAvatarUrl,
                 'progress_percent' => $progress,
                 'modules_count' => (int) ($course->modules_count ?? 0),
@@ -177,14 +178,16 @@ class StudentLmsMobileController extends Controller
             ->map(fn (LmsAssignment $a) => $this->formatAssignment($a, $student->id))
             ->values();
 
+        $courseTitle = (string) ($course->course_name ?: $course->name ?: $course->title ?: $course->subject?->subject_name ?: $course->subject?->name ?: 'Kursus LMS');
+
         return response()->json([
             'success' => true,
             'data' => [
                 'course' => [
                     'id' => (int) $course->id,
-                    'title' => (string) $course->title,
-                    'subject_name' => (string) ($course->subject?->name ?? $course->title),
-                    'teacher_name' => (string) ($course->teacher?->full_name ?? $course->teacher?->name ?? $course->teacher?->user?->name ?? '-'),
+                    'title' => $courseTitle,
+                    'subject_name' => (string) ($course->subject?->subject_name ?? $course->subject?->name ?? $courseTitle),
+                    'teacher_name' => (string) ($course->teacher?->user?->name ?? $course->teacher?->full_name ?? $course->teacher?->name ?? '-'),
                     'description' => trim(strip_tags((string) ($course->description ?? ''))),
                 ],
                 'materials' => $materials,
@@ -335,10 +338,12 @@ class StudentLmsMobileController extends Controller
             ->where('student_id', $studentId)
             ->first();
 
+        $courseTitle = (string) ($assignment->course?->course_name ?: $assignment->course?->name ?: $assignment->course?->title ?: $assignment->course?->subject?->subject_name ?: $assignment->course?->subject?->name ?: '');
+
         return [
             'id' => (int) $assignment->id,
             'course_id' => (int) $assignment->course_id,
-            'course_name' => (string) ($assignment->course?->subject?->name ?? $assignment->course?->title ?? ''),
+            'course_name' => $courseTitle,
             'title' => (string) $assignment->title,
             'description' => trim(strip_tags((string) ($assignment->description ?? ''))),
             'deadline' => optional($assignment->deadline)->format('d M Y, H:i'),
