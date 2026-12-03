@@ -4,6 +4,7 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pdf_preview_box.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 
@@ -89,7 +90,6 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
   }
 
   bool get _usesWebView =>
-      _effectiveType == 'pdf' ||
       _effectiveType == 'youtube' ||
       _effectiveType == 'interactive' ||
       _effectiveType == 'link' ||
@@ -102,12 +102,7 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted);
 
-    if (_effectiveType == 'pdf') {
-      final encoded = Uri.encodeComponent(rawUrl);
-      controller.loadRequest(
-        Uri.parse('https://docs.google.com/gview?embedded=true&url=$encoded'),
-      );
-    } else if (_effectiveType == 'youtube') {
+    if (_effectiveType == 'youtube') {
       final embed = (widget.material.embedUrl != null &&
               widget.material.embedUrl!.isNotEmpty)
           ? widget.material.embedUrl!
@@ -186,7 +181,7 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
     final hasHtml = m.rawHtml.trim().isNotEmpty;
     final hasPlainText = m.content.trim().isNotEmpty;
 
-    if (_embedFullscreen && _webController != null) {
+    if (_embedFullscreen && (_webController != null || _effectiveType == 'pdf')) {
       return Scaffold(
         appBar: AppBar(
           title: Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -203,7 +198,12 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
             ),
           ],
         ),
-        body: WebViewWidget(controller: _webController!),
+        body: _effectiveType == 'pdf'
+            ? PdfPreviewBox(
+                url: m.fileUrl!,
+                height: MediaQuery.of(context).size.height,
+              )
+            : WebViewWidget(controller: _webController!),
       );
     }
 
@@ -355,7 +355,37 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
             ),
           ],
 
-          // 3. Preview Tersemat (YouTube, Video, PDF, Lab Virtual / Game, Tautan Web)
+          // 3. Preview PDF Langsung di Halaman (Mozilla PDF.js)
+          if (_effectiveType == 'pdf' && _hasFile) ...[
+            if (hasHtml || hasPlainText) const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Pratinjau Dokumen PDF',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => setState(() => _embedFullscreen = true),
+                  icon: const Icon(Icons.fullscreen_rounded, size: 18),
+                  label: const Text('Layar Penuh'),
+                ),
+              ],
+            ),
+            PdfPreviewBox(url: m.fileUrl!, height: 460),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _openExternal,
+              icon: const Icon(Icons.download_rounded),
+              label: const Text('Unduh Dokumen PDF'),
+            ),
+          ],
+
+          // 4. Preview Tersemat (YouTube, Video, Lab Virtual / Game, Tautan Web)
           if (_usesWebView && _webController != null) ...[
             if (hasHtml || hasPlainText) const SizedBox(height: 20),
             Row(

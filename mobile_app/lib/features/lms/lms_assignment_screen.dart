@@ -1,9 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pdf_preview_box.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 
@@ -476,48 +476,9 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
             ),
           ] else if (isPdf) ...[
             const SizedBox(height: 8),
-            _InlinePdfBox(url: f.url),
+            PdfPreviewBox(url: f.url, height: 380),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _InlinePdfBox extends StatefulWidget {
-  final String url;
-
-  const _InlinePdfBox({required this.url});
-
-  @override
-  State<_InlinePdfBox> createState() => _InlinePdfBoxState();
-}
-
-class _InlinePdfBoxState extends State<_InlinePdfBox> {
-  late final WebViewController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final encoded = Uri.encodeComponent(widget.url);
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadRequest(
-        Uri.parse('https://docs.google.com/gview?embedded=true&url=$encoded'),
-      );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 360,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: WebViewWidget(controller: _controller),
       ),
     );
   }
