@@ -235,6 +235,11 @@ class _LmsTabState extends State<LmsTab> {
 
   Widget _buildCourseRow(LmsCourseItem course) {
     final progress = course.progressPercent.clamp(0, 100);
+    final courseTitle =
+        course.title.isNotEmpty ? course.title : course.subjectName;
+    final teacherInitial = course.teacherName.isNotEmpty
+        ? course.teacherName.trim()[0].toUpperCase()
+        : 'G';
 
     return Column(
       children: [
@@ -250,42 +255,98 @@ class _LmsTabState extends State<LmsTab> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF7C3AED).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.menu_book_rounded,
-                    color: Color(0xFF7C3AED),
-                    size: 22,
-                  ),
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
+                  backgroundImage: course.teacherAvatarUrl != null &&
+                          course.teacherAvatarUrl!.isNotEmpty
+                      ? NetworkImage(course.teacherAvatarUrl!)
+                      : null,
+                  child: (course.teacherAvatarUrl == null ||
+                          course.teacherAvatarUrl!.isEmpty)
+                      ? Text(
+                          teacherInitial,
+                          style: const TextStyle(
+                            color: AppTheme.primary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      : null,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          if (course.subjectCode.isNotEmpty) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                course.subjectCode,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              course.teacherName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
                       Text(
-                        course.subjectName,
+                        courseTitle,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${course.teacherName} • ${course.materialsCount} Materi • ${course.assignmentsCount} Tugas',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textSecondary,
-                        ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _countChip(
+                            '${course.modulesCount} Modul',
+                            AppTheme.primaryLight,
+                          ),
+                          _countChip(
+                            '${course.materialsCount} Materi',
+                            const Color(0xFF7C3AED),
+                          ),
+                          _countChip(
+                            '${course.assignmentsCount} Tugas',
+                            AppTheme.warning,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
@@ -305,8 +366,8 @@ class _LmsTabState extends State<LmsTab> {
                           Text(
                             '$progress%',
                             style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
                               color: AppTheme.accent,
                             ),
                           ),
@@ -315,10 +376,13 @@ class _LmsTabState extends State<LmsTab> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppTheme.textSecondary,
+                const SizedBox(width: 6),
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -326,6 +390,24 @@ class _LmsTabState extends State<LmsTab> {
         ),
         const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
       ],
+    );
+  }
+
+  Widget _countChip(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
     );
   }
 }

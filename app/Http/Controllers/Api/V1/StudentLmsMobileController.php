@@ -73,13 +73,23 @@ class StudentLmsMobileController extends Controller
 
         $formattedCourses = $courses->map(function (LmsCourse $course) use ($progressDetails) {
             $progress = (int) round($progressDetails[$course->id]['overall'] ?? 0);
+            $teacherPhoto = $course->teacher?->photo ?: $course->teacher?->user?->photo;
+            $teacherAvatarUrl = null;
+            if (!empty($teacherPhoto)) {
+                $teacherAvatarUrl = str_starts_with($teacherPhoto, 'http')
+                    ? $teacherPhoto
+                    : asset('storage/' . $teacherPhoto);
+            }
 
             return [
                 'id' => (int) $course->id,
                 'title' => (string) $course->title,
+                'subject_code' => (string) ($course->subject?->code ?: $course->subject?->subject_code ?: ''),
                 'subject_name' => (string) ($course->subject?->name ?? $course->title),
                 'teacher_name' => (string) ($course->teacher?->full_name ?? $course->teacher?->name ?? $course->teacher?->user?->name ?? '-'),
+                'teacher_avatar_url' => $teacherAvatarUrl,
                 'progress_percent' => $progress,
+                'modules_count' => (int) ($course->modules_count ?? 0),
                 'materials_count' => (int) ($course->materials_count ?? 0),
                 'assignments_count' => (int) ($course->assignments_count ?? 0),
             ];

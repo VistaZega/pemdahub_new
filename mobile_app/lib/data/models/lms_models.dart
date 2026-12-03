@@ -1,9 +1,12 @@
 class LmsCourseItem {
   final int id;
   final String title;
+  final String subjectCode;
   final String subjectName;
   final String teacherName;
+  final String? teacherAvatarUrl;
   final int progressPercent;
+  final int modulesCount;
   final int materialsCount;
   final int assignmentsCount;
   final String? description;
@@ -11,9 +14,12 @@ class LmsCourseItem {
   const LmsCourseItem({
     required this.id,
     required this.title,
+    this.subjectCode = '',
     required this.subjectName,
     required this.teacherName,
+    this.teacherAvatarUrl,
     this.progressPercent = 0,
+    this.modulesCount = 0,
     this.materialsCount = 0,
     this.assignmentsCount = 0,
     this.description,
@@ -23,9 +29,12 @@ class LmsCourseItem {
     return LmsCourseItem(
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: (json['title'] as String?) ?? '',
+      subjectCode: (json['subject_code'] as String?) ?? '',
       subjectName: (json['subject_name'] as String?) ?? '',
       teacherName: (json['teacher_name'] as String?) ?? '-',
+      teacherAvatarUrl: json['teacher_avatar_url'] as String?,
       progressPercent: (json['progress_percent'] as num?)?.toInt() ?? 0,
+      modulesCount: (json['modules_count'] as num?)?.toInt() ?? 0,
       materialsCount: (json['materials_count'] as num?)?.toInt() ?? 0,
       assignmentsCount: (json['assignments_count'] as num?)?.toInt() ?? 0,
       description: json['description'] as String?,
