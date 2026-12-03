@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
@@ -25,11 +25,20 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
   bool _isMarking = false;
   late bool _isCompleted;
   bool _pdfFullscreen = false;
+  WebViewController? _pdfWebController;
 
   @override
   void initState() {
     super.initState();
     _isCompleted = widget.material.isCompleted;
+    if (_isPdf) {
+      final encodedUrl = Uri.encodeComponent(widget.material.fileUrl!);
+      final viewerUrl =
+          'https://docs.google.com/gview?embedded=true&url=$encodedUrl';
+      _pdfWebController = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..loadRequest(Uri.parse(viewerUrl));
+    }
   }
 
   bool get _hasFile =>
@@ -94,7 +103,7 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
     final hasHtml = m.rawHtml.trim().isNotEmpty;
     final hasPlainText = m.content.trim().isNotEmpty;
 
-    if (_pdfFullscreen && _isPdf) {
+    if (_pdfFullscreen && _isPdf && _pdfWebController != null) {
       return Scaffold(
         appBar: AppBar(
           title: Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -111,7 +120,7 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
             ),
           ],
         ),
-        body: SfPdfViewer.network(m.fileUrl!),
+        body: WebViewWidget(controller: _pdfWebController!),
       );
     }
 
@@ -166,7 +175,7 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
           const Divider(height: 1, color: AppTheme.cardBorder),
           const SizedBox(height: 16),
 
-          // 1. Teks Materi (HTML terformat rapi dengan margin, alinea, dan spasi baris)
+          // 1. Teks Materi (HTML terformat rapi)
           if (hasHtml)
             HtmlWidget(
               m.rawHtml,
@@ -251,8 +260,8 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
             ),
           ],
 
-          // 3. Preview PDF Langsung di Halaman
-          if (_isPdf) ...[
+          // 3. Preview PDF Langsung di Halaman (WebView + Google Docs Viewer)
+          if (_isPdf && _pdfWebController != null) ...[
             if (hasHtml || hasPlainText) const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -280,12 +289,12 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: SfPdfViewer.network(m.fileUrl!),
+                child: WebViewWidget(controller: _pdfWebController!),
               ),
             ),
           ],
 
-          // 4. Tombol Unduh / Buka Eksternal (selalu tersedia jika ada berkas/tautan)
+          // 4. Tombol Unduh / Buka Eksternal
           if (_hasFile) ...[
             const SizedBox(height: 16),
             OutlinedButton.icon(
