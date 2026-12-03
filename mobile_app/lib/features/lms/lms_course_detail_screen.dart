@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 import 'lms_assignment_screen.dart';
+import 'lms_material_reader_screen.dart';
 
 class LmsCourseDetailScreen extends StatefulWidget {
   final LmsCourseItem course;
@@ -40,123 +40,19 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
   }
 
   Future<void> _openMaterial(LmsMaterialItem material) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => LmsMaterialReaderScreen(
+          material: material,
+          courseTitle: widget.course.title.isNotEmpty
+              ? widget.course.title
+              : widget.course.subjectName,
+        ),
       ),
-      builder: (ctx) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.72,
-          minChildSize: 0.45,
-          maxChildSize: 0.94,
-          expand: false,
-          builder: (_, controller) {
-            return Padding(
-              padding: const EdgeInsets.all(20),
-              child: ListView(
-                controller: controller,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          material.materialType.toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.primary,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    material.title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (material.content.isNotEmpty)
-                    Text(
-                      material.content,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.55,
-                        color: AppTheme.textPrimary,
-                      ),
-                    )
-                  else
-                    const Text(
-                      'Materi ini berupa berkas atau tautan eksternal. Klik tombol di bawah untuk membukanya.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  const SizedBox(height: 20),
-                  if (material.fileUrl != null && material.fileUrl!.isNotEmpty)
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final uri = Uri.tryParse(material.fileUrl!);
-                        if (uri != null) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.open_in_new_rounded),
-                      label: const Text('Buka Berkas / Video / Tautan'),
-                    ),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: () async {
-                      try {
-                        await LmsService.completeMaterial(material.id);
-                        if (!ctx.mounted) return;
-                        Navigator.of(ctx).pop();
-                        _refresh();
-                      } catch (e) {
-                        if (!ctx.mounted) return;
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(content: Text(e.toString())),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.check_circle_outline_rounded),
-                    label: Text(
-                      material.isCompleted
-                          ? 'Sudah Selesai Dibaca'
-                          : 'Tandai Selesai Dipelajari',
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
     );
+    if (updated == true) {
+      _refresh();
+    }
   }
 
   @override

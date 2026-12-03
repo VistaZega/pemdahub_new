@@ -47,6 +47,7 @@ class LmsMaterialItem {
   final String title;
   final String materialType;
   final String content;
+  final String rawHtml;
   final String? fileUrl;
   final bool isCompleted;
 
@@ -55,6 +56,7 @@ class LmsMaterialItem {
     required this.title,
     required this.materialType,
     required this.content,
+    this.rawHtml = '',
     this.fileUrl,
     required this.isCompleted,
   });
@@ -65,6 +67,7 @@ class LmsMaterialItem {
       title: (json['title'] as String?) ?? '',
       materialType: (json['material_type'] as String?) ?? 'text',
       content: (json['content'] as String?) ?? '',
+      rawHtml: (json['raw_html'] as String?) ?? '',
       fileUrl: json['file_url'] as String?,
       isCompleted: (json['is_completed'] as bool?) ?? false,
     );
