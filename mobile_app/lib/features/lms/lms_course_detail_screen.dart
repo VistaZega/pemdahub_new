@@ -40,6 +40,18 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
   }
 
   Future<void> _openMaterial(LmsMaterialItem material) async {
+    if (material.isLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Materi ini masih terkunci. Selesaikan materi sebelumnya terlebih dahulu.',
+          ),
+          backgroundColor: AppTheme.warning,
+        ),
+      );
+      return;
+    }
+
     final updated = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => LmsMaterialReaderScreen(
@@ -287,6 +299,7 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
               spacing: 6,
               runSpacing: 4,
               children: [
+                if (m.isLocked) _typeBadge('TERKUNCI', AppTheme.warning),
                 if (hasText) _typeBadge('TEKS', AppTheme.primary),
                 if (hasFile) _typeBadge(fileBadgeLabel, leadingColor),
                 if (!hasText && !hasFile)
@@ -298,7 +311,16 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (m.isCompleted)
+              if (m.isLocked)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(
+                    Icons.lock_rounded,
+                    color: AppTheme.warning,
+                    size: 20,
+                  ),
+                )
+              else if (m.isCompleted)
                 const Padding(
                   padding: EdgeInsets.only(right: 4),
                   child: Icon(

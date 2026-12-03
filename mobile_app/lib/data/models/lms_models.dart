@@ -52,6 +52,8 @@ class LmsMaterialItem {
   final String? fileUrl;
   final String? embedUrl;
   final bool isCompleted;
+  final bool isLocked;
+  final int minReadSeconds;
 
   const LmsMaterialItem({
     required this.id,
@@ -63,6 +65,8 @@ class LmsMaterialItem {
     this.fileUrl,
     this.embedUrl,
     required this.isCompleted,
+    this.isLocked = false,
+    this.minReadSeconds = 15,
   });
 
   factory LmsMaterialItem.fromJson(Map<String, dynamic> json) {
@@ -76,6 +80,8 @@ class LmsMaterialItem {
       fileUrl: json['file_url'] as String?,
       embedUrl: json['embed_url'] as String?,
       isCompleted: (json['is_completed'] as bool?) ?? false,
+      isLocked: (json['is_locked'] as bool?) ?? false,
+      minReadSeconds: (json['min_read_seconds'] as num?)?.toInt() ?? 15,
     );
   }
 }

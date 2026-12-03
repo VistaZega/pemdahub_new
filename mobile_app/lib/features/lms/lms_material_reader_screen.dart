@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -26,12 +27,35 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
   late bool _isCompleted;
   bool _embedFullscreen = false;
   WebViewController? _webController;
+  Timer? _readTimer;
+  int _remainingSeconds = 0;
 
   @override
   void initState() {
     super.initState();
     _isCompleted = widget.material.isCompleted;
     _initEmbeddedViewer();
+    if (!_isCompleted && widget.material.minReadSeconds > 0) {
+      _remainingSeconds = widget.material.minReadSeconds;
+      _readTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
+        if (_remainingSeconds <= 1) {
+          timer.cancel();
+          setState(() => _remainingSeconds = 0);
+        } else {
+          setState(() => _remainingSeconds--);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _readTimer?.cancel();
+    super.dispose();
   }
 
   bool get _hasFile =>
@@ -423,7 +447,9 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: ElevatedButton.icon(
-            onPressed: _isMarking ? null : _markCompleted,
+            onPressed: (_isMarking || (!_isCompleted && _remainingSeconds > 0))
+                ? null
+                : _markCompleted,
             style: ElevatedButton.styleFrom(
               backgroundColor: _isCompleted ? AppTheme.accent : AppTheme.primary,
             ),
@@ -437,14 +463,18 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
                     ),
                   )
                 : Icon(
-                    _isCompleted
-                        ? Icons.check_circle_rounded
-                        : Icons.check_circle_outline_rounded,
+                    _remainingSeconds > 0 && !_isCompleted
+                        ? Icons.hourglass_top_rounded
+                        : (_isCompleted
+                            ? Icons.check_circle_rounded
+                            : Icons.check_circle_outline_rounded),
                   ),
             label: Text(
-              _isCompleted
-                  ? 'Sudah Selesai Dipelajari'
-                  : 'Tandai Selesai Dipelajari',
+              _remainingSeconds > 0 && !_isCompleted
+                  ? 'Baca Materi Terlebih Dahulu (${_remainingSeconds}d)'
+                  : (_isCompleted
+                      ? 'Sudah Selesai Dipelajari'
+                      : 'Tandai Selesai Dipelajari'),
             ),
           ),
         ),

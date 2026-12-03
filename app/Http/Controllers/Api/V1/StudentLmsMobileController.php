@@ -146,12 +146,13 @@ class StudentLmsMobileController extends Controller
             ->pluck('material_id')
             ->toArray();
 
-        $materialsCollection = LmsMaterial::where('course_id', $course->id)
+        $materialsCollection = LmsMaterial::with('module')
+            ->where('course_id', $course->id)
             ->where('is_published', true)
             ->orderBy('order_number')
             ->orderBy('id')
             ->get()
-            ->map(function (LmsMaterial $m) use ($completedMaterialIds) {
+            ->map(function (LmsMaterial $m) use ($completedMaterialIds, $course) {
                 $resolvedUrl = $m->file_url;
                 if (empty($resolvedUrl) && !empty($m->file_path)) {
                     $resolvedUrl = str_starts_with($m->file_path, 'http')
@@ -163,6 +164,11 @@ class StudentLmsMobileController extends Controller
                 $embedUrl = $detectedType === 'youtube' && method_exists($m, 'getVideoEmbedUrl')
                     ? $m->getVideoEmbedUrl()
                     : $resolvedUrl;
+                $isCompleted = in_array($m->id, $completedMaterialIds, true);
+                $isLocked = $this->isMaterialLocked($m, $course, $completedMaterialIds);
+                $minReadSeconds = $isCompleted
+                    ? 0
+                    : (in_array($detectedType, ['pdf', 'youtube', 'video', 'interactive'], true) ? 20 : 15);
 
                 return [
                     'id' => (int) $m->id,
@@ -174,7 +180,9 @@ class StudentLmsMobileController extends Controller
                     'raw_html' => (string) ($m->content ?? ''),
                     'file_url' => $resolvedUrl,
                     'embed_url' => $embedUrl,
-                    'is_completed' => in_array($m->id, $completedMaterialIds, true),
+                    'is_completed' => $isCompleted,
+                    'is_locked' => $isLocked,
+                    'min_read_seconds' => $minReadSeconds,
                 ];
             })
             ->values();
@@ -258,18 +266,39 @@ class StudentLmsMobileController extends Controller
             ], 403);
         }
 
-        LmsMaterialProgress::updateOrCreate(
+        $completedIds = LmsMaterialProgress::where('student_id', $student->id)
+            ->where('status', 'completed')
+            ->pluck('material_id')
+            ->toArray();
+
+        if ($this->isMaterialLocked($material, $course, $completedIds)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Materi ini masih terkunci. Selesaikan materi sebelumnya terlebih dahulu.',
+            ], 422);
+        }
+
+        $progress = LmsMaterialProgress::firstOrCreate(
             [
                 'material_id' => $material->id,
                 'student_id' => $student->id,
             ],
             [
-                'status' => 'completed',
-                'progress_percent' => 100,
+                'status' => 'in_progress',
                 'first_viewed_at' => now(),
-                'completed_at' => now(),
+                'progress_percent' => 50,
             ]
         );
+
+        if (method_exists($progress, 'markCompleted')) {
+            $progress->markCompleted();
+        } else {
+            $progress->update([
+                'status' => 'completed',
+                'progress_percent' => 100,
+                'completed_at' => now(),
+            ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -356,6 +385,36 @@ class StudentLmsMobileController extends Controller
                 'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : null,
             ],
         ]);
+    }
+
+    protected function isMaterialLocked(LmsMaterial $material, LmsCourse $course, array $completedMaterialIds): bool
+    {
+        $module = $material->module;
+        $isSequential = ($course->is_sequential ?? false)
+            || ($module && ($module->is_sequential ?? false))
+            || !empty($material->prerequisite_material_id);
+
+        if (!$isSequential) {
+            return false;
+        }
+
+        if (!empty($material->prerequisite_material_id)
+            && !in_array((int) $material->prerequisite_material_id, $completedMaterialIds, true)) {
+            return true;
+        }
+
+        $previousMaterial = LmsMaterial::where('course_id', $material->course_id)
+            ->where('is_published', true)
+            ->where('id', '!=', $material->id)
+            ->where('order_number', '<', $material->order_number)
+            ->orderByDesc('order_number')
+            ->first();
+
+        if ($previousMaterial && !in_array((int) $previousMaterial->id, $completedMaterialIds, true)) {
+            return true;
+        }
+
+        return false;
     }
 
     protected function detectMaterialType(LmsMaterial $m, ?string $url): string
