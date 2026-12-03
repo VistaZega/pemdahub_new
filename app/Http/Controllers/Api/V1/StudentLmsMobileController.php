@@ -166,6 +166,14 @@ class StudentLmsMobileController extends Controller
                     : $resolvedUrl;
                 $isCompleted = in_array($m->id, $completedMaterialIds, true);
                 $isLocked = $this->isMaterialLocked($m, $course, $completedMaterialIds);
+                $rawType = strtolower((string) $m->material_type);
+                $minReadSeconds = $isCompleted
+                    ? 0
+                    : ($rawType === 'video' || $detectedType === 'youtube'
+                        ? 30
+                        : (in_array($rawType, ['pdf', 'document'], true) || $detectedType === 'pdf'
+                            ? 20
+                            : (in_array($rawType, ['link', 'interactive'], true) ? 15 : 10)));
 
                 return [
                     'id' => (int) $m->id,
@@ -179,7 +187,7 @@ class StudentLmsMobileController extends Controller
                     'embed_url' => $embedUrl,
                     'is_completed' => $isCompleted,
                     'is_locked' => $isLocked,
-                    'min_read_seconds' => 0,
+                    'min_read_seconds' => $minReadSeconds,
                 ];
             })
             ->values();
