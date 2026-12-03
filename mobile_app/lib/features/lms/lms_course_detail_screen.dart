@@ -319,33 +319,114 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
   }
 
   Widget _buildMaterialTile(LmsMaterialItem m) {
+    final hasText = m.content.trim().isNotEmpty;
+    final hasFile = m.fileUrl != null && m.fileUrl!.trim().isNotEmpty;
+    final type = m.materialType.toLowerCase();
+
+    final IconData leadingIcon;
+    final Color leadingColor;
+    final String fileBadgeLabel;
+
+    if (type == 'pdf' || (hasFile && m.fileUrl!.toLowerCase().contains('.pdf'))) {
+      fileBadgeLabel = 'PDF';
+    } else if (type == 'video') {
+      fileBadgeLabel = 'VIDEO';
+    } else if (type == 'image') {
+      fileBadgeLabel = 'GAMBAR';
+    } else if (type == 'link') {
+      fileBadgeLabel = 'TAUTAN';
+    } else {
+      fileBadgeLabel = 'FILE';
+    }
+
+    if (hasText && hasFile) {
+      leadingIcon = Icons.library_books_rounded;
+      leadingColor = const Color(0xFF7C3AED);
+    } else if (hasFile) {
+      if (fileBadgeLabel == 'PDF') {
+        leadingIcon = Icons.picture_as_pdf_rounded;
+        leadingColor = AppTheme.danger;
+      } else if (fileBadgeLabel == 'VIDEO') {
+        leadingIcon = Icons.play_circle_fill_rounded;
+        leadingColor = const Color(0xFFE11D48);
+      } else if (fileBadgeLabel == 'GAMBAR') {
+        leadingIcon = Icons.image_rounded;
+        leadingColor = const Color(0xFF0D9488);
+      } else if (fileBadgeLabel == 'TAUTAN') {
+        leadingIcon = Icons.link_rounded;
+        leadingColor = AppTheme.primaryLight;
+      } else {
+        leadingIcon = Icons.attach_file_rounded;
+        leadingColor = AppTheme.warning;
+      }
+    } else {
+      leadingIcon = Icons.article_rounded;
+      leadingColor = AppTheme.primary;
+    }
+
     return Column(
       children: [
         ListTile(
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           leading: CircleAvatar(
-            backgroundColor: (m.isCompleted ? AppTheme.accent : AppTheme.primary)
-                .withValues(alpha: 0.12),
-            child: Icon(
-              m.isCompleted ? Icons.check_rounded : Icons.article_outlined,
-              color: m.isCompleted ? AppTheme.accent : AppTheme.primary,
-              size: 20,
-            ),
+            backgroundColor: leadingColor.withValues(alpha: 0.12),
+            child: Icon(leadingIcon, color: leadingColor, size: 22),
           ),
           title: Text(
             m.title,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           ),
-          subtitle: Text(
-            m.materialType.toUpperCase(),
-            style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (hasText) _typeBadge('TEKS', AppTheme.primary),
+                if (hasFile) _typeBadge(fileBadgeLabel, leadingColor),
+                if (!hasText && !hasFile)
+                  _typeBadge(m.materialType.toUpperCase(), AppTheme.textSecondary),
+              ],
+            ),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (m.isCompleted)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: AppTheme.accent,
+                    size: 20,
+                  ),
+                ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
           onTap: () => _openMaterial(m),
         ),
         const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
       ],
+    );
+  }
+
+  Widget _typeBadge(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
     );
   }
 
