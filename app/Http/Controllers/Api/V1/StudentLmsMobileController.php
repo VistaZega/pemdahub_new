@@ -1,0 +1,357 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\LmsAssignment;
+use App\Models\LmsCourse;
+use App\Models\LmsEnrollment;
+use App\Models\LmsMaterial;
+use App\Models\LmsMaterialProgress;
+use App\Models\LmsSubmission;
+use App\Models\Student;
+use App\Services\LmsEnrollmentService;
+use App\Services\LmsProgressService;
+use App\Services\PjjEmergencyService;
+use App\Services\VocationalMajorFilterService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class StudentLmsMobileController extends Controller
+{
+    /**
+     * Daftar kursus/mapel LMS aktif milik siswa beserta progres & tugas terdekat.
+     */
+    public function courses(Request $request): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+
+        app(LmsEnrollmentService::class)->syncStudentEnrollments($student);
+        PjjEmergencyService::autoRecordLmsAttendance($student, 'mobile_lms');
+
+        $enrollments = LmsEnrollment::where('student_id', $student->id)
+            ->whereIn('status', ['enrolled', 'in_progress'])
+            ->whereHas('lmsClass.course', function ($q) use ($student) {
+                if ($student->school_id) {
+                    $q->where(function ($sq) use ($student) {
+                        $sq->where('school_id', $student->school_id)
+                            ->orWhereNull('school_id');
+                    });
+                }
+            })
+            ->with([
+                'lmsClass.course' => fn ($q) => $q
+                    ->with(['subject', 'teacher.user'])
+                    ->withCount(['modules', 'materials', 'assignments']),
+                'lmsClass.classroom',
+            ])
+            ->get();
+
+        $courses = $enrollments
+            ->map(fn ($e) => $e->lmsClass?->course)
+            ->filter()
+            ->unique('id')
+            ->filter(function (LmsCourse $course) use ($student) {
+                $keywords = VocationalMajorFilterService::getSubjectMajorKeywords(
+                    $course->subject?->name ?? $course->title,
+                    $course->subject?->code ?? null,
+                    $course->title
+                );
+
+                return VocationalMajorFilterService::isStudentMatchingVocationalSubject(
+                    $student,
+                    $keywords
+                );
+            })
+            ->values();
+
+        $progressDetails = app(LmsProgressService::class)
+            ->getMultipleCoursesProgressDetailsForStudent($courses, $student->id);
+
+        $formattedCourses = $courses->map(function (LmsCourse $course) use ($progressDetails) {
+            $progress = (int) round($progressDetails[$course->id]['overall'] ?? 0);
+
+            return [
+                'id' => (int) $course->id,
+                'title' => (string) $course->title,
+                'subject_name' => (string) ($course->subject?->name ?? $course->title),
+                'teacher_name' => (string) ($course->teacher?->full_name ?? $course->teacher?->name ?? $course->teacher?->user?->name ?? '-'),
+                'progress_percent' => $progress,
+                'materials_count' => (int) ($course->materials_count ?? 0),
+                'assignments_count' => (int) ($course->assignments_count ?? 0),
+            ];
+        })->values();
+
+        $courseIds = $courses->pluck('id')->toArray();
+        $upcomingAssignments = [];
+        if (!empty($courseIds)) {
+            $upcomingAssignments = LmsAssignment::whereIn('course_id', $courseIds)
+                ->where('is_published', true)
+                ->where(function ($q) {
+                    $q->whereNull('deadline')->orWhere('deadline', '>=', now()->subDays(1));
+                })
+                ->with(['course.subject'])
+                ->orderBy('deadline')
+                ->limit(8)
+                ->get()
+                ->map(fn (LmsAssignment $a) => $this->formatAssignment($a, $student->id))
+                ->values();
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'courses' => $formattedCourses,
+                'upcoming_assignments' => $upcomingAssignments,
+            ],
+        ]);
+    }
+
+    /**
+     * Detail kursus LMS: daftar materi dan daftar tugas.
+     */
+    public function showCourse(Request $request, LmsCourse $course): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+
+        if (!$this->isEnrolled($student, $course)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak terdaftar pada kursus LMS ini.',
+            ], 403);
+        }
+
+        $course->load(['subject', 'teacher.user']);
+
+        $completedMaterialIds = LmsMaterialProgress::where('student_id', $student->id)
+            ->where('status', 'completed')
+            ->pluck('material_id')
+            ->toArray();
+
+        $materials = LmsMaterial::where('course_id', $course->id)
+            ->where('is_published', true)
+            ->orderBy('order_number')
+            ->orderBy('id')
+            ->get()
+            ->map(function (LmsMaterial $m) use ($completedMaterialIds) {
+                $resolvedUrl = $m->file_url;
+                if (empty($resolvedUrl) && !empty($m->file_path)) {
+                    $resolvedUrl = str_starts_with($m->file_path, 'http')
+                        ? $m->file_path
+                        : asset('storage/' . $m->file_path);
+                }
+
+                return [
+                    'id' => (int) $m->id,
+                    'title' => (string) $m->title,
+                    'material_type' => (string) $m->material_type,
+                    'content' => trim(strip_tags((string) ($m->content ?? ''))),
+                    'raw_html' => (string) ($m->content ?? ''),
+                    'file_url' => $resolvedUrl,
+                    'is_completed' => in_array($m->id, $completedMaterialIds, true),
+                ];
+            })
+            ->values();
+
+        $assignments = LmsAssignment::where('course_id', $course->id)
+            ->where('is_published', true)
+            ->orderBy('deadline')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (LmsAssignment $a) => $this->formatAssignment($a, $student->id))
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'course' => [
+                    'id' => (int) $course->id,
+                    'title' => (string) $course->title,
+                    'subject_name' => (string) ($course->subject?->name ?? $course->title),
+                    'teacher_name' => (string) ($course->teacher?->full_name ?? $course->teacher?->name ?? $course->teacher?->user?->name ?? '-'),
+                    'description' => trim(strip_tags((string) ($course->description ?? ''))),
+                ],
+                'materials' => $materials,
+                'assignments' => $assignments,
+            ],
+        ]);
+    }
+
+    /**
+     * Tandai materi LMS telah selesai dibaca/dipelajari oleh siswa.
+     */
+    public function completeMaterial(Request $request, LmsMaterial $material): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+
+        $course = $material->course;
+        if (!$course || !$this->isEnrolled($student, $course)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses materi tidak diizinkan.',
+            ], 403);
+        }
+
+        LmsMaterialProgress::updateOrCreate(
+            [
+                'material_id' => $material->id,
+                'student_id' => $student->id,
+            ],
+            [
+                'status' => 'completed',
+                'progress_percent' => 100,
+                'first_viewed_at' => now(),
+                'completed_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Materi ditandai selesai.',
+        ]);
+    }
+
+    /**
+     * Kumpulkan jawaban tugas siswa (teks dan/atau berkas).
+     */
+    public function submitAssignment(Request $request, LmsAssignment $assignment): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+
+        $course = $assignment->course;
+        if (!$course || !$this->isEnrolled($student, $course)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak terdaftar pada kursus tugas ini.',
+            ], 403);
+        }
+
+        $request->validate([
+            'submission_text' => 'nullable|string|max:10000',
+            'file' => 'nullable|file|max:15360',
+        ]);
+
+        if (!$request->filled('submission_text') && !$request->hasFile('file')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Isi jawaban teks atau lampirkan file tugas terlebih dahulu.',
+            ], 422);
+        }
+
+        $existing = LmsSubmission::where('assignment_id', $assignment->id)
+            ->where('student_id', $student->id)
+            ->first();
+
+        if ($existing && $existing->status !== 'draft' && !$assignment->allow_resubmit) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tugas ini tidak mengizinkan pengumpulan ulang.',
+            ], 422);
+        }
+
+        $filePath = $existing?->file_path;
+        $fileSize = $existing?->file_size;
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $filePath = $file->store('lms/submissions', 'public');
+            $fileSize = $file->getSize();
+        }
+
+        $isLate = $assignment->deadline && now()->isAfter($assignment->deadline);
+        $status = $isLate ? 'late' : 'submitted';
+
+        $submission = LmsSubmission::updateOrCreate(
+            [
+                'assignment_id' => $assignment->id,
+                'student_id' => $student->id,
+            ],
+            [
+                'submission_text' => $request->input('submission_text', $existing?->submission_text),
+                'file_path' => $filePath,
+                'file_size' => $fileSize,
+                'status' => $status,
+                'submitted_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $isLate
+                ? 'Tugas berhasil dikumpulkan (terlambat dari tenggat).'
+                : 'Tugas berhasil dikumpulkan.',
+            'data' => [
+                'status' => (string) $submission->status,
+                'submitted_at' => optional($submission->submitted_at)->toIso8601String(),
+                'submission_text' => $submission->submission_text,
+                'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : null,
+            ],
+        ]);
+    }
+
+    protected function resolveStudent(Request $request): ?Student
+    {
+        $user = $request->user();
+        if (!$user) {
+            return null;
+        }
+
+        return Student::with(['school', 'major'])->where('user_id', $user->id)->first();
+    }
+
+    protected function isEnrolled(Student $student, LmsCourse $course): bool
+    {
+        return LmsEnrollment::where('student_id', $student->id)
+            ->whereIn('status', ['enrolled', 'in_progress', 'completed'])
+            ->whereHas('lmsClass', fn ($q) => $q->where('course_id', $course->id))
+            ->exists();
+    }
+
+    protected function formatAssignment(LmsAssignment $assignment, int $studentId): array
+    {
+        $submission = LmsSubmission::where('assignment_id', $assignment->id)
+            ->where('student_id', $studentId)
+            ->first();
+
+        return [
+            'id' => (int) $assignment->id,
+            'course_id' => (int) $assignment->course_id,
+            'course_name' => (string) ($assignment->course?->subject?->name ?? $assignment->course?->title ?? ''),
+            'title' => (string) $assignment->title,
+            'description' => trim(strip_tags((string) ($assignment->description ?? ''))),
+            'deadline' => optional($assignment->deadline)->format('d M Y, H:i'),
+            'is_overdue' => $assignment->deadline ? now()->isAfter($assignment->deadline) : false,
+            'max_score' => (int) ($assignment->max_score ?? 100),
+            'allow_resubmit' => (bool) ($assignment->allow_resubmit ?? false),
+            'attachment_url' => $assignment->file_path ? asset('storage/' . $assignment->file_path) : null,
+            'submission' => $submission ? [
+                'status' => (string) $submission->status,
+                'submission_text' => $submission->submission_text,
+                'score' => $submission->score !== null ? (float) $submission->score : null,
+                'feedback' => $submission->feedback,
+                'submitted_at' => optional($submission->submitted_at)->format('d M Y, H:i'),
+                'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : null,
+            ] : null,
+        ];
+    }
+
+    protected function studentNotFoundResponse(): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'Data profil siswa tidak ditemukan untuk akun ini.',
+        ], 404);
+    }
+}

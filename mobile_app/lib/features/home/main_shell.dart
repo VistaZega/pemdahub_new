@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/models/student_models.dart';
 import '../attendance/attendance_tab.dart';
+import '../lms/lms_tab.dart';
 import '../profile/profile_tab.dart';
 import '../schedule/schedule_tab.dart';
 import 'dashboard_tab.dart';
@@ -23,9 +24,11 @@ class _MainShellState extends State<MainShell> {
       DashboardTab(
         user: widget.user,
         onOpenSchedule: () => setState(() => _currentIndex = 1),
-        onOpenAttendance: () => setState(() => _currentIndex = 2),
+        onOpenLms: () => setState(() => _currentIndex = 2),
+        onOpenAttendance: () => setState(() => _currentIndex = 3),
       ),
       const ScheduleTab(),
+      const LmsTab(),
       const AttendanceTab(),
       ProfileTab(user: widget.user),
     ];
@@ -48,6 +51,11 @@ class _MainShellState extends State<MainShell> {
             icon: Icon(Icons.calendar_today_outlined),
             selectedIcon: Icon(Icons.calendar_today_rounded),
             label: 'Jadwal',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book_rounded),
+            label: 'LMS',
           ),
           NavigationDestination(
             icon: Icon(Icons.fact_check_outlined),

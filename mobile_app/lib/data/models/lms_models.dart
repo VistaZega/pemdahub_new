@@ -1,0 +1,191 @@
+class LmsCourseItem {
+  final int id;
+  final String title;
+  final String subjectName;
+  final String teacherName;
+  final int progressPercent;
+  final int materialsCount;
+  final int assignmentsCount;
+  final String? description;
+
+  const LmsCourseItem({
+    required this.id,
+    required this.title,
+    required this.subjectName,
+    required this.teacherName,
+    this.progressPercent = 0,
+    this.materialsCount = 0,
+    this.assignmentsCount = 0,
+    this.description,
+  });
+
+  factory LmsCourseItem.fromJson(Map<String, dynamic> json) {
+    return LmsCourseItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      subjectName: (json['subject_name'] as String?) ?? '',
+      teacherName: (json['teacher_name'] as String?) ?? '-',
+      progressPercent: (json['progress_percent'] as num?)?.toInt() ?? 0,
+      materialsCount: (json['materials_count'] as num?)?.toInt() ?? 0,
+      assignmentsCount: (json['assignments_count'] as num?)?.toInt() ?? 0,
+      description: json['description'] as String?,
+    );
+  }
+}
+
+class LmsMaterialItem {
+  final int id;
+  final String title;
+  final String materialType;
+  final String content;
+  final String? fileUrl;
+  final bool isCompleted;
+
+  const LmsMaterialItem({
+    required this.id,
+    required this.title,
+    required this.materialType,
+    required this.content,
+    this.fileUrl,
+    required this.isCompleted,
+  });
+
+  factory LmsMaterialItem.fromJson(Map<String, dynamic> json) {
+    return LmsMaterialItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      materialType: (json['material_type'] as String?) ?? 'text',
+      content: (json['content'] as String?) ?? '',
+      fileUrl: json['file_url'] as String?,
+      isCompleted: (json['is_completed'] as bool?) ?? false,
+    );
+  }
+}
+
+class LmsSubmissionItem {
+  final String status;
+  final String? submissionText;
+  final double? score;
+  final String? feedback;
+  final String? submittedAt;
+  final String? fileUrl;
+
+  const LmsSubmissionItem({
+    required this.status,
+    this.submissionText,
+    this.score,
+    this.feedback,
+    this.submittedAt,
+    this.fileUrl,
+  });
+
+  factory LmsSubmissionItem.fromJson(Map<String, dynamic> json) {
+    return LmsSubmissionItem(
+      status: (json['status'] as String?) ?? 'submitted',
+      submissionText: json['submission_text'] as String?,
+      score: (json['score'] as num?)?.toDouble(),
+      feedback: json['feedback'] as String?,
+      submittedAt: json['submitted_at'] as String?,
+      fileUrl: json['file_url'] as String?,
+    );
+  }
+}
+
+class LmsAssignmentItem {
+  final int id;
+  final int courseId;
+  final String courseName;
+  final String title;
+  final String description;
+  final String? deadline;
+  final bool isOverdue;
+  final int maxScore;
+  final bool allowResubmit;
+  final String? attachmentUrl;
+  final LmsSubmissionItem? submission;
+
+  const LmsAssignmentItem({
+    required this.id,
+    required this.courseId,
+    required this.courseName,
+    required this.title,
+    required this.description,
+    this.deadline,
+    required this.isOverdue,
+    required this.maxScore,
+    required this.allowResubmit,
+    this.attachmentUrl,
+    this.submission,
+  });
+
+  factory LmsAssignmentItem.fromJson(Map<String, dynamic> json) {
+    return LmsAssignmentItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      courseId: (json['course_id'] as num?)?.toInt() ?? 0,
+      courseName: (json['course_name'] as String?) ?? '',
+      title: (json['title'] as String?) ?? '',
+      description: (json['description'] as String?) ?? '',
+      deadline: json['deadline'] as String?,
+      isOverdue: (json['is_overdue'] as bool?) ?? false,
+      maxScore: (json['max_score'] as num?)?.toInt() ?? 100,
+      allowResubmit: (json['allow_resubmit'] as bool?) ?? false,
+      attachmentUrl: json['attachment_url'] as String?,
+      submission: json['submission'] != null
+          ? LmsSubmissionItem.fromJson(
+              json['submission'] as Map<String, dynamic>,
+            )
+          : null,
+    );
+  }
+}
+
+class LmsCoursesOverview {
+  final List<LmsCourseItem> courses;
+  final List<LmsAssignmentItem> upcomingAssignments;
+
+  const LmsCoursesOverview({
+    required this.courses,
+    required this.upcomingAssignments,
+  });
+
+  factory LmsCoursesOverview.fromJson(Map<String, dynamic> json) {
+    final rawCourses = (json['courses'] as List<dynamic>?) ?? [];
+    final rawAssignments = (json['upcoming_assignments'] as List<dynamic>?) ?? [];
+    return LmsCoursesOverview(
+      courses: rawCourses
+          .map((e) => LmsCourseItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      upcomingAssignments: rawAssignments
+          .map((e) => LmsAssignmentItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class LmsCourseDetail {
+  final LmsCourseItem course;
+  final List<LmsMaterialItem> materials;
+  final List<LmsAssignmentItem> assignments;
+
+  const LmsCourseDetail({
+    required this.course,
+    required this.materials,
+    required this.assignments,
+  });
+
+  factory LmsCourseDetail.fromJson(Map<String, dynamic> json) {
+    final rawMaterials = (json['materials'] as List<dynamic>?) ?? [];
+    final rawAssignments = (json['assignments'] as List<dynamic>?) ?? [];
+    return LmsCourseDetail(
+      course: LmsCourseItem.fromJson(
+        (json['course'] as Map<String, dynamic>?) ?? {},
+      ),
+      materials: rawMaterials
+          .map((e) => LmsMaterialItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      assignments: rawAssignments
+          .map((e) => LmsAssignmentItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

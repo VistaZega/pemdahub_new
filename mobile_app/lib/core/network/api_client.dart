@@ -27,6 +27,50 @@ class ApiClient {
     return _send('POST', path, body: body);
   }
 
+  static Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    Map<String, String>? fields,
+    String? filePath,
+    String fileField = 'file',
+  }) async {
+    final token = await AuthStorage.getToken();
+    final uri = Uri.parse('${AppConfig.baseUrl}$path');
+
+    try {
+      final request = http.MultipartRequest('POST', uri);
+      request.headers['Accept'] = 'application/json';
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+      if (filePath != null && filePath.isNotEmpty) {
+        request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
+      }
+
+      final streamed = await request.send().timeout(const Duration(seconds: 45));
+      final response = await http.Response.fromStream(streamed);
+      final decoded = _decodeBody(response.body);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return decoded;
+      }
+
+      final message = (decoded['message'] as String?) ??
+          'Gagal mengunggah data (${response.statusCode}).';
+      throw ApiException(message, statusCode: response.statusCode);
+    } on SocketException {
+      throw ApiException('Tidak dapat terhubung ke internet. Periksa koneksi Anda.');
+    } on TimeoutException {
+      throw ApiException('Pengunggahan melebihi batas waktu. Coba lagi.');
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw ApiException('Terjadi gangguan saat mengunggah berkas.');
+    }
+  }
+
   static Future<Map<String, dynamic>> _send(
     String method,
     String path, {

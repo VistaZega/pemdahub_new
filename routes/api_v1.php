@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\SpaceController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\StudentMobileController;
+use App\Http\Controllers\Api\V1\StudentLmsMobileController;
 
 // Public routes
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -42,11 +43,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
 
-    // Student Mobile App (Fase 1)
+    // Student Mobile App (Fase 1 & Fase 2 LMS)
     Route::prefix('student')->group(function () {
         Route::get('/dashboard', [StudentMobileController::class, 'dashboard']);
         Route::get('/schedule', [StudentMobileController::class, 'schedule']);
         Route::get('/attendance', [StudentMobileController::class, 'attendance']);
         Route::get('/announcements', [StudentMobileController::class, 'announcements']);
+
+        // LMS Materi & Tugas (Fase 2)
+        Route::get('/lms/courses', [StudentLmsMobileController::class, 'courses']);
+        Route::get('/lms/courses/{course}', [StudentLmsMobileController::class, 'showCourse']);
+        Route::post('/lms/materials/{material}/complete', [StudentLmsMobileController::class, 'completeMaterial']);
+        Route::post('/lms/assignments/{assignment}/submit', [StudentLmsMobileController::class, 'submitAssignment']);
     });
 });

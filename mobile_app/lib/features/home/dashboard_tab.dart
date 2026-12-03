@@ -8,12 +8,14 @@ import '../../data/services/student_service.dart';
 class DashboardTab extends StatefulWidget {
   final UserProfile user;
   final VoidCallback onOpenSchedule;
+  final VoidCallback onOpenLms;
   final VoidCallback onOpenAttendance;
 
   const DashboardTab({
     super.key,
     required this.user,
     required this.onOpenSchedule,
+    required this.onOpenLms,
     required this.onOpenAttendance,
   });
 
@@ -572,9 +574,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 icon: Icons.menu_book_rounded,
                 label: 'LMS',
                 color: const Color(0xFF7C3AED),
-                badge: 'v1.1',
-                onTap: () =>
-                    _showComingSoon('LMS Materi & Tugas', 'Fase 2 (v1.1)'),
+                onTap: widget.onOpenLms,
               ),
               _moduleShortcut(
                 icon: Icons.quiz_rounded,
