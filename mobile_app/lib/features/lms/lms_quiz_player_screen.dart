@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/rich_math_text.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 
@@ -395,14 +395,13 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      HtmlWidget(
-                        question.question,
-                        textStyle: const TextStyle(
-                          fontSize: 15,
-                          height: 1.55,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary,
-                        ),
+                      RichMathText(
+                        key: ValueKey('q_${question.id}'),
+                        content: question.question,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        textColor: AppTheme.textPrimary,
+                        backgroundColor: Colors.white,
                       ),
                       if (question.imageUrl != null &&
                           question.imageUrl!.isNotEmpty) ...[
@@ -488,15 +487,17 @@ class _LmsQuizPlayerScreenState extends State<LmsQuizPlayerScreen> {
                             Expanded(
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 5),
-                                child: Text(
-                                  opt.label,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: AppTheme.textPrimary,
-                                  ),
+                                child: RichMathText(
+                                  key: ValueKey('opt_${question.id}_${opt.key}'),
+                                  content: opt.label,
+                                  fontSize: 14,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  textColor: AppTheme.textPrimary,
+                                  backgroundColor: isSelected
+                                      ? const Color(0xFFEFF6FF)
+                                      : Colors.white,
                                 ),
                               ),
                             ),

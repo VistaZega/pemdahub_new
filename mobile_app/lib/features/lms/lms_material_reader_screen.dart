@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pdf_preview_box.dart';
+import '../../core/widgets/rich_math_text.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 
@@ -264,42 +264,20 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
           const Divider(height: 1, color: AppTheme.cardBorder),
           const SizedBox(height: 16),
 
-          // 1. Teks Materi (HTML terformat rapi)
+          // 1. Teks Materi (HTML + dukungan rumus KaTeX)
           if (hasHtml)
-            HtmlWidget(
-              m.rawHtml,
-              textStyle: const TextStyle(
-                fontSize: 15,
-                height: 1.65,
-                color: AppTheme.textPrimary,
-              ),
-              customStylesBuilder: (element) {
-                if (element.localName == 'p') {
-                  return {'margin-bottom': '12px', 'text-align': 'left'};
-                }
-                if (element.localName == 'li') {
-                  return {'margin-bottom': '6px'};
-                }
-                if (element.localName == 'h1' ||
-                    element.localName == 'h2' ||
-                    element.localName == 'h3') {
-                  return {
-                    'margin-top': '14px',
-                    'margin-bottom': '8px',
-                    'font-weight': 'bold',
-                  };
-                }
-                return null;
-              },
+            RichMathText(
+              content: m.rawHtml,
+              fontSize: 15,
+              textColor: AppTheme.textPrimary,
+              backgroundColor: Colors.white,
             )
           else if (hasPlainText)
-            Text(
-              m.content,
-              style: const TextStyle(
-                fontSize: 15,
-                height: 1.65,
-                color: AppTheme.textPrimary,
-              ),
+            RichMathText(
+              content: m.content,
+              fontSize: 15,
+              textColor: AppTheme.textPrimary,
+              backgroundColor: Colors.white,
             ),
 
           // 2. Preview Gambar Langsung (Zoomable)
