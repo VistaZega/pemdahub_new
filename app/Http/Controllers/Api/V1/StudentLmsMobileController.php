@@ -535,6 +535,29 @@ class StudentLmsMobileController extends Controller
 
         $courseTitle = (string) ($assignment->course?->course_name ?: $assignment->course?->name ?: $assignment->course?->title ?: $assignment->course?->subject?->subject_name ?: $assignment->course?->subject?->name ?: '');
 
+        $submittedFiles = [];
+        if ($submission) {
+            $paths = [];
+            if (!empty($submission->file_path)) {
+                $paths[] = $submission->file_path;
+            }
+            if (is_array($submission->file_paths)) {
+                foreach ($submission->file_paths as $fp) {
+                    if (!empty($fp) && !in_array($fp, $paths, true)) {
+                        $paths[] = $fp;
+                    }
+                }
+            }
+            foreach ($paths as $p) {
+                $submittedFiles[] = [
+                    'name' => basename((string) $p),
+                    'url' => str_starts_with((string) $p, 'http')
+                        ? (string) $p
+                        : asset('storage/' . $p),
+                ];
+            }
+        }
+
         return [
             'id' => (int) $assignment->id,
             'course_id' => (int) $assignment->course_id,
@@ -551,10 +574,12 @@ class StudentLmsMobileController extends Controller
                 'needs_revision' => $submission->status === 'revision_requested',
                 'submission_text' => $submission->submission_text,
                 'score' => $submission->score !== null ? (float) $submission->score : null,
-                'feedback' => $submission->feedback,
-                'revision_notes' => $submission->revision_notes,
+                'feedback' => $submission->feedback ?: $submission->teacher_notes,
+                'revision_notes' => $submission->status === 'revision_requested' ? $submission->revision_notes : null,
                 'submitted_at' => optional($submission->submitted_at)->format('d M Y, H:i'),
-                'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : null,
+                'file_name' => $submission->file_path ? basename((string) $submission->file_path) : null,
+                'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : ($submittedFiles[0]['url'] ?? null),
+                'files' => $submittedFiles,
             ] : null,
         ];
     }

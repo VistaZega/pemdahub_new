@@ -230,7 +230,8 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                       ),
                     ),
                   ],
-                  if (sub.revisionNotes != null &&
+                  if (needsRevision &&
+                      sub.revisionNotes != null &&
                       sub.revisionNotes!.trim().isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Container(
@@ -252,7 +253,9 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                       ),
                     ),
                   ],
-                  if (sub.feedback != null && sub.feedback!.isNotEmpty) ...[
+                  if (!needsRevision &&
+                      sub.feedback != null &&
+                      sub.feedback!.trim().isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Container(
                       width: double.infinity,
@@ -268,40 +271,91 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                       ),
                     ),
                   ],
-                  if (sub.submissionText != null &&
-                      sub.submissionText!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Catatan / Jawaban Teks Anda:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.cardBorder),
+                    ),
+                    child: Text(
+                      (sub.submissionText != null &&
+                              sub.submissionText!.trim().isNotEmpty)
+                          ? sub.submissionText!
+                          : 'Tidak ada catatan teks (hanya lampiran berkas).',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: (sub.submissionText != null &&
+                                sub.submissionText!.trim().isNotEmpty)
+                            ? AppTheme.textPrimary
+                            : AppTheme.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Berkas Terkirim:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (sub.files.isEmpty)
                     const Text(
-                      'Jawaban Teks Terkirim:',
+                      'Tidak ada berkas yang dilampirkan.',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
+                        color: AppTheme.textSecondary,
+                      ),
+                    )
+                  else
+                    ...sub.files.map(
+                      (f) => Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.cardBorder),
+                        ),
+                        child: ListTile(
+                          dense: true,
+                          leading: const Icon(
+                            Icons.insert_drive_file_rounded,
+                            color: AppTheme.primary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            f.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.open_in_new_rounded,
+                            size: 18,
+                            color: AppTheme.primary,
+                          ),
+                          onTap: () => _openUrl(f.url),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppTheme.cardBorder),
-                      ),
-                      child: Text(
-                        sub.submissionText!,
-                        style: const TextStyle(fontSize: 13, height: 1.45),
-                      ),
-                    ),
-                  ],
-                  if (sub.fileUrl != null && sub.fileUrl!.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () => _openUrl(sub.fileUrl!),
-                      icon: const Icon(Icons.visibility_rounded),
-                      label: const Text('Lihat / Unduh Berkas Terkirim'),
-                    ),
-                  ],
                 ],
               ),
             ),

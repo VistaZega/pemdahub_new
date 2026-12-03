@@ -86,6 +86,20 @@ class LmsMaterialItem {
   }
 }
 
+class LmsSubmittedFile {
+  final String name;
+  final String url;
+
+  const LmsSubmittedFile({required this.name, required this.url});
+
+  factory LmsSubmittedFile.fromJson(Map<String, dynamic> json) {
+    return LmsSubmittedFile(
+      name: (json['name'] as String?) ?? 'Berkas Terkirim',
+      url: (json['url'] as String?) ?? '',
+    );
+  }
+}
+
 class LmsSubmissionItem {
   final String status;
   final bool needsRevision;
@@ -94,7 +108,9 @@ class LmsSubmissionItem {
   final String? feedback;
   final String? revisionNotes;
   final String? submittedAt;
+  final String? fileName;
   final String? fileUrl;
+  final List<LmsSubmittedFile> files;
 
   const LmsSubmissionItem({
     required this.status,
@@ -104,10 +120,30 @@ class LmsSubmissionItem {
     this.feedback,
     this.revisionNotes,
     this.submittedAt,
+    this.fileName,
     this.fileUrl,
+    this.files = const [],
   });
 
   factory LmsSubmissionItem.fromJson(Map<String, dynamic> json) {
+    final rawFiles = (json['files'] as List<dynamic>?) ?? [];
+    final parsedFiles = rawFiles
+        .map((e) => LmsSubmittedFile.fromJson(e as Map<String, dynamic>))
+        .where((f) => f.url.isNotEmpty)
+        .toList();
+    final fallbackUrl = json['file_url'] as String?;
+    final fallbackName = json['file_name'] as String?;
+    if (parsedFiles.isEmpty && fallbackUrl != null && fallbackUrl.isNotEmpty) {
+      parsedFiles.add(
+        LmsSubmittedFile(
+          name: (fallbackName != null && fallbackName.isNotEmpty)
+              ? fallbackName
+              : 'Berkas Terkirim',
+          url: fallbackUrl,
+        ),
+      );
+    }
+
     return LmsSubmissionItem(
       status: (json['status'] as String?) ?? 'submitted',
       needsRevision: (json['needs_revision'] as bool?) ??
@@ -117,7 +153,9 @@ class LmsSubmissionItem {
       feedback: json['feedback'] as String?,
       revisionNotes: json['revision_notes'] as String?,
       submittedAt: json['submitted_at'] as String?,
-      fileUrl: json['file_url'] as String?,
+      fileName: fallbackName,
+      fileUrl: fallbackUrl,
+      files: parsedFiles,
     );
   }
 }
