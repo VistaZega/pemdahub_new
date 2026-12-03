@@ -88,14 +88,35 @@ class LmsMaterialItem {
 
 class LmsSubmittedFile {
   final String name;
+  final String type;
   final String url;
 
-  const LmsSubmittedFile({required this.name, required this.url});
+  const LmsSubmittedFile({
+    required this.name,
+    this.type = 'file',
+    required this.url,
+  });
 
   factory LmsSubmittedFile.fromJson(Map<String, dynamic> json) {
+    final url = (json['url'] as String?) ?? '';
+    final lower = url.toLowerCase();
+    final rawType = (json['type'] as String?) ?? '';
+    final resolvedType = rawType.isNotEmpty
+        ? rawType
+        : (lower.contains('.pdf')
+            ? 'pdf'
+            : (lower.endsWith('.jpg') ||
+                    lower.endsWith('.jpeg') ||
+                    lower.endsWith('.png') ||
+                    lower.endsWith('.webp') ||
+                    lower.endsWith('.gif')
+                ? 'image'
+                : 'file'));
+
     return LmsSubmittedFile(
       name: (json['name'] as String?) ?? 'Berkas Terkirim',
-      url: (json['url'] as String?) ?? '',
+      type: resolvedType,
+      url: url,
     );
   }
 }

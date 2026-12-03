@@ -537,23 +537,23 @@ class StudentLmsMobileController extends Controller
 
         $submittedFiles = [];
         if ($submission) {
-            $paths = [];
-            if (!empty($submission->file_path)) {
+            $paths = !empty($submission->file_list) ? $submission->file_list : [];
+            if (empty($paths) && !empty($submission->file_path)) {
                 $paths[] = $submission->file_path;
             }
-            if (is_array($submission->file_paths)) {
-                foreach ($submission->file_paths as $fp) {
-                    if (!empty($fp) && !in_array($fp, $paths, true)) {
-                        $paths[] = $fp;
-                    }
-                }
+            if (empty($paths) && is_array($submission->file_paths)) {
+                $paths = $submission->file_paths;
             }
-            foreach ($paths as $p) {
+            foreach (array_unique(array_filter($paths)) as $p) {
+                $pStr = (string) $p;
+                $isPdf = LmsSubmission::isPdfPath($pStr);
+                $isImg = LmsSubmission::isImagePath($pStr);
                 $submittedFiles[] = [
-                    'name' => basename((string) $p),
-                    'url' => str_starts_with((string) $p, 'http')
-                        ? (string) $p
-                        : asset('storage/' . $p),
+                    'name' => basename($pStr),
+                    'type' => $isPdf ? 'pdf' : ($isImg ? 'image' : 'file'),
+                    'url' => str_starts_with($pStr, 'http')
+                        ? $pStr
+                        : asset('storage/' . $pStr),
                 ];
             }
         }

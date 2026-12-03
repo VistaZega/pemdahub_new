@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/lms_models.dart';
@@ -323,39 +324,7 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                       ),
                     )
                   else
-                    ...sub.files.map(
-                      (f) => Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppTheme.cardBorder),
-                        ),
-                        child: ListTile(
-                          dense: true,
-                          leading: const Icon(
-                            Icons.insert_drive_file_rounded,
-                            color: AppTheme.primary,
-                            size: 20,
-                          ),
-                          title: Text(
-                            f.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          trailing: const Icon(
-                            Icons.open_in_new_rounded,
-                            size: 18,
-                            color: AppTheme.primary,
-                          ),
-                          onTap: () => _openUrl(f.url),
-                        ),
-                      ),
-                    ),
+                    ...sub.files.map(_buildSubmittedFilePreview),
                 ],
               ),
             ),
@@ -409,6 +378,146 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                 : Text(actionLabel),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSubmittedFilePreview(LmsSubmittedFile f) {
+    final lower = f.url.toLowerCase();
+    final isImage = f.type == 'image' ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.webp');
+    final isPdf = f.type == 'pdf' || lower.contains('.pdf');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isPdf
+                    ? Icons.picture_as_pdf_rounded
+                    : (isImage
+                        ? Icons.image_rounded
+                        : Icons.insert_drive_file_rounded),
+                color: isPdf
+                    ? AppTheme.danger
+                    : (isImage ? AppTheme.accent : AppTheme.primary),
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  f.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => _openUrl(f.url),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: const Text('Buka', style: TextStyle(fontSize: 11)),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 30),
+                ),
+              ),
+            ],
+          ),
+          if (isImage) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                constraints: const BoxConstraints(maxHeight: 280),
+                width: double.infinity,
+                color: AppTheme.surface,
+                child: InteractiveViewer(
+                  minScale: 1.0,
+                  maxScale: 4.0,
+                  child: Image.network(
+                    f.url,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return const SizedBox(
+                        height: 160,
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    },
+                    errorBuilder: (_, __, ___) => const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Gagal memuat pratinjau gambar. Tekan "Buka" di kanan atas.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ] else if (isPdf) ...[
+            const SizedBox(height: 8),
+            _InlinePdfBox(url: f.url),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InlinePdfBox extends StatefulWidget {
+  final String url;
+
+  const _InlinePdfBox({required this.url});
+
+  @override
+  State<_InlinePdfBox> createState() => _InlinePdfBoxState();
+}
+
+class _InlinePdfBoxState extends State<_InlinePdfBox> {
+  late final WebViewController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final encoded = Uri.encodeComponent(widget.url);
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..loadRequest(
+        Uri.parse('https://docs.google.com/gview?embedded=true&url=$encoded'),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 360,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: WebViewWidget(controller: _controller),
       ),
     );
   }
