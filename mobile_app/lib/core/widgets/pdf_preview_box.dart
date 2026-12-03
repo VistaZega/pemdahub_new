@@ -25,7 +25,10 @@ class _PdfPreviewBoxState extends State<PdfPreviewBox> {
   @override
   void initState() {
     super.initState();
-    final safeUrlJson = jsonEncode(widget.url);
+    final normalizedUrl = widget.url.startsWith('http://perguruanpembda.com')
+        ? widget.url.replaceFirst('http://', 'https://')
+        : widget.url;
+    final safeUrlJson = jsonEncode(normalizedUrl);
     final html = '''
 <!DOCTYPE html>
 <html>
@@ -69,8 +72,11 @@ class _PdfPreviewBoxState extends State<PdfPreviewBox> {
         if (!window.pdfjsLib) {
           throw new Error('PDF.js gagal dimuat');
         }
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        const pdf = await pdfjsLib.getDocument({ url: pdfUrl }).promise;
+        const pdf = await pdfjsLib.getDocument({
+          url: pdfUrl,
+          disableWorker: true,
+          withCredentials: false
+        }).promise;
         statusEl.textContent = pdf.numPages + ' halaman';
         statusEl.style.padding = '4px 0 8px 0';
         statusEl.style.fontSize = '11px';
@@ -91,7 +97,10 @@ class _PdfPreviewBoxState extends State<PdfPreviewBox> {
           await page.render({ canvasContext: ctx, viewport: viewport }).promise;
         }
       } catch (err) {
-        statusEl.innerHTML = 'Pratinjau PDF tidak dapat dimuat langsung.<br>Gunakan tombol <b>Buka</b> di kanan atas.';
+        const msg = (err && (err.status === 404 || String(err).includes('404')))
+          ? 'Berkas PDF tidak ditemukan di server (404).'
+          : 'Pratinjau PDF tidak dapat dimuat langsung.<br>Gunakan tombol <b>Buka</b> di kanan atas.';
+        statusEl.innerHTML = msg;
         statusEl.style.color = '#dc2626';
       }
     })();
