@@ -88,7 +88,27 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
               widget.material.embedUrl!.isNotEmpty)
           ? widget.material.embedUrl!
           : rawUrl;
-      controller.loadRequest(Uri.parse(embed));
+      final html = '''
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+            iframe { width: 100%; height: 100%; border: 0; }
+          </style>
+        </head>
+        <body>
+          <iframe
+            src="$embed"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+          </iframe>
+        </body>
+        </html>
+      ''';
+      controller.loadHtmlString(html, baseUrl: 'https://perguruanpembda.com');
     } else if (_effectiveType == 'video') {
       final html = '''
         <!DOCTYPE html><html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;">
