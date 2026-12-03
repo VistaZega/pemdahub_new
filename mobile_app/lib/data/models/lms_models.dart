@@ -66,7 +66,7 @@ class LmsMaterialItem {
     this.embedUrl,
     required this.isCompleted,
     this.isLocked = false,
-    this.minReadSeconds = 15,
+    this.minReadSeconds = 0,
   });
 
   factory LmsMaterialItem.fromJson(Map<String, dynamic> json) {
@@ -81,7 +81,7 @@ class LmsMaterialItem {
       embedUrl: json['embed_url'] as String?,
       isCompleted: (json['is_completed'] as bool?) ?? false,
       isLocked: (json['is_locked'] as bool?) ?? false,
-      minReadSeconds: (json['min_read_seconds'] as num?)?.toInt() ?? 15,
+      minReadSeconds: (json['min_read_seconds'] as num?)?.toInt() ?? 0,
     );
   }
 }
