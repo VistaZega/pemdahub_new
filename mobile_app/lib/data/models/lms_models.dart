@@ -287,6 +287,9 @@ class LmsQuizItem {
   final int maxAttempts;
   final int questionsCount;
   final int attemptsUsed;
+  final int remainingAttempts;
+  final bool canAttempt;
+  final bool isAvailable;
   final double? bestScore;
   final bool isPassed;
   final String? startTime;
@@ -302,6 +305,9 @@ class LmsQuizItem {
     required this.maxAttempts,
     required this.questionsCount,
     required this.attemptsUsed,
+    this.remainingAttempts = 0,
+    this.canAttempt = true,
+    this.isAvailable = true,
     this.bestScore,
     required this.isPassed,
     this.startTime,
@@ -319,11 +325,127 @@ class LmsQuizItem {
       maxAttempts: (json['max_attempts'] as num?)?.toInt() ?? 1,
       questionsCount: (json['questions_count'] as num?)?.toInt() ?? 0,
       attemptsUsed: (json['attempts_used'] as num?)?.toInt() ?? 0,
+      remainingAttempts: (json['remaining_attempts'] as num?)?.toInt() ?? 0,
+      canAttempt: (json['can_attempt'] as bool?) ?? true,
+      isAvailable: (json['is_available'] as bool?) ?? true,
       bestScore: (json['best_score'] as num?)?.toDouble(),
       isPassed: (json['is_passed'] as bool?) ?? false,
       startTime: json['start_time'] as String?,
       endTime: json['end_time'] as String?,
       webUrl: json['web_url'] as String?,
+    );
+  }
+}
+
+class LmsQuizOption {
+  final String key;
+  final String? prefix;
+  final String label;
+
+  const LmsQuizOption({
+    required this.key,
+    this.prefix,
+    required this.label,
+  });
+
+  factory LmsQuizOption.fromJson(Map<String, dynamic> json) {
+    return LmsQuizOption(
+      key: (json['key'] as String?) ?? '',
+      prefix: json['prefix'] as String?,
+      label: (json['label'] as String?) ?? '',
+    );
+  }
+}
+
+class LmsQuizQuestionItem {
+  final int id;
+  final String question;
+  final String questionType;
+  final String? imageUrl;
+  final List<LmsQuizOption> options;
+  final String? savedAnswer;
+
+  const LmsQuizQuestionItem({
+    required this.id,
+    required this.question,
+    required this.questionType,
+    this.imageUrl,
+    required this.options,
+    this.savedAnswer,
+  });
+
+  factory LmsQuizQuestionItem.fromJson(Map<String, dynamic> json) {
+    final rawOpts = (json['options'] as List<dynamic>?) ?? [];
+    return LmsQuizQuestionItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      question: (json['question'] as String?) ?? '',
+      questionType: (json['question_type'] as String?) ?? 'multiple_choice',
+      imageUrl: json['image_url'] as String?,
+      options: rawOpts
+          .map((e) => LmsQuizOption.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      savedAnswer: json['saved_answer'] as String?,
+    );
+  }
+}
+
+class LmsQuizSession {
+  final int attemptId;
+  final String quizTitle;
+  final int timeLimit;
+  final int? remainingSeconds;
+  final int passingScore;
+  final List<LmsQuizQuestionItem> questions;
+
+  const LmsQuizSession({
+    required this.attemptId,
+    required this.quizTitle,
+    required this.timeLimit,
+    this.remainingSeconds,
+    required this.passingScore,
+    required this.questions,
+  });
+
+  factory LmsQuizSession.fromJson(Map<String, dynamic> json) {
+    final rawQs = (json['questions'] as List<dynamic>?) ?? [];
+    return LmsQuizSession(
+      attemptId: (json['attempt_id'] as num?)?.toInt() ?? 0,
+      quizTitle: (json['quiz_title'] as String?) ?? '',
+      timeLimit: (json['time_limit'] as num?)?.toInt() ?? 0,
+      remainingSeconds: (json['remaining_seconds'] as num?)?.toInt(),
+      passingScore: (json['passing_score'] as num?)?.toInt() ?? 70,
+      questions: rawQs
+          .map((e) => LmsQuizQuestionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class LmsQuizResult {
+  final double score;
+  final int passingScore;
+  final bool isPassed;
+  final bool showResult;
+  final int remainingAttempts;
+  final String message;
+
+  const LmsQuizResult({
+    required this.score,
+    required this.passingScore,
+    required this.isPassed,
+    required this.showResult,
+    required this.remainingAttempts,
+    required this.message,
+  });
+
+  factory LmsQuizResult.fromJson(Map<String, dynamic> json, String message) {
+    return LmsQuizResult(
+      score: (json['score'] as num?)?.toDouble() ?? 0.0,
+      passingScore: (json['passing_score'] as num?)?.toInt() ?? 70,
+      isPassed: (json['is_passed'] as bool?) ?? false,
+      showResult: (json['show_result'] as bool?) ?? true,
+      remainingAttempts: (json['remaining_attempts'] as num?)?.toInt() ?? 0,
+      message: message,
     );
   }
 }

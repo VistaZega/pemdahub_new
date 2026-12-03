@@ -50,10 +50,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/attendance', [StudentMobileController::class, 'attendance']);
         Route::get('/announcements', [StudentMobileController::class, 'announcements']);
 
-        // LMS Materi & Tugas (Fase 2)
+        // LMS Materi, Tugas & Kuis
         Route::get('/lms/courses', [StudentLmsMobileController::class, 'courses']);
         Route::get('/lms/courses/{course}', [StudentLmsMobileController::class, 'showCourse']);
         Route::post('/lms/materials/{material}/complete', [StudentLmsMobileController::class, 'completeMaterial']);
         Route::post('/lms/assignments/{assignment}/submit', [StudentLmsMobileController::class, 'submitAssignment']);
+        Route::post('/lms/quizzes/{quiz}/start', [StudentLmsMobileController::class, 'startQuiz']);
+        Route::post('/lms/quizzes/attempts/{attempt}/submit', [StudentLmsMobileController::class, 'submitQuiz']);
     });
 });

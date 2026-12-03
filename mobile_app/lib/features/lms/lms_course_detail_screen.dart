@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 import 'lms_assignment_screen.dart';
 import 'lms_material_reader_screen.dart';
+import 'lms_quiz_player_screen.dart';
 
 class LmsCourseDetailScreen extends StatefulWidget {
   final LmsCourseItem course;
@@ -547,19 +547,33 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
               ),
             ),
             onTap: () async {
-              if (q.webUrl != null && q.webUrl!.isNotEmpty) {
-                final uri = Uri.tryParse(q.webUrl!);
-                if (uri != null) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  return;
-                }
+              if (!q.isAvailable) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Kuis ini belum tersedia atau sudah ditutup.'),
+                    backgroundColor: AppTheme.warning,
+                  ),
+                );
+                return;
               }
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Kuis interaktif penuh akan hadir di Fase 3.'),
+              if (!q.canAttempt) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Anda sudah mencapai batas percobaan untuk kuis ini.',
+                    ),
+                    backgroundColor: AppTheme.warning,
+                  ),
+                );
+                return;
+              }
+
+              final updated = await Navigator.of(context).push<bool>(
+                MaterialPageRoute<bool>(
+                  builder: (_) => LmsQuizPlayerScreen(quiz: q),
                 ),
               );
+              if (updated == true) _refresh();
             },
           );
         },

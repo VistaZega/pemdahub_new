@@ -10,6 +10,7 @@ use App\Models\LmsMaterial;
 use App\Models\LmsMaterialProgress;
 use App\Models\LmsModule;
 use App\Models\LmsQuiz;
+use App\Models\LmsQuizAnswer;
 use App\Models\LmsQuizAttempt;
 use App\Models\LmsSubmission;
 use App\Models\Student;
@@ -257,6 +258,9 @@ class StudentLmsMobileController extends Controller
                     'max_attempts' => (int) ($q->max_attempts ?? 1),
                     'questions_count' => (int) ($q->questions_count ?? 0),
                     'attempts_used' => $finished->count(),
+                    'remaining_attempts' => method_exists($q, 'getRemainingAttempts') ? (int) $q->getRemainingAttempts($student->id) : max(0, (int) ($q->max_attempts ?? 1) - $finished->count()),
+                    'can_attempt' => method_exists($q, 'canAttempt') ? (bool) $q->canAttempt($student->id) : ($finished->count() < (int) ($q->max_attempts ?? 1)),
+                    'is_available' => method_exists($q, 'isAvailable') ? (bool) $q->isAvailable() : true,
                     'best_score' => $bestScore !== null ? (float) $bestScore : null,
                     'is_passed' => $isPassed,
                     'start_time' => optional($q->start_time)->format('d M Y, H:i'),
@@ -429,6 +433,287 @@ class StudentLmsMobileController extends Controller
                 'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : null,
             ],
         ]);
+    }
+
+    /**
+     * Mulai atau lanjutkan pengerjaan kuis (mengikuti aturan main LmsController::startQuiz di Web).
+     */
+    public function startQuiz(Request $request, LmsQuiz $quiz): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+
+        $course = $quiz->course;
+        if (!$course || !$this->isEnrolled($student, $course)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak terdaftar pada kursus kuis ini.',
+            ], 403);
+        }
+
+        if (method_exists($quiz, 'isAvailable') && !$quiz->isAvailable()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kuis ini belum tersedia atau sudah ditutup.',
+            ], 422);
+        }
+
+        if (method_exists($quiz, 'canAttempt') && !$quiz->canAttempt($student->id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah mencapai batas percobaan untuk kuis ini.',
+            ], 422);
+        }
+
+        $attempt = LmsQuizAttempt::where('quiz_id', $quiz->id)
+            ->where('student_id', $student->id)
+            ->whereNull('finished_at')
+            ->first();
+
+        if (!$attempt || empty($attempt->question_ids)) {
+            $allQuestionIds = $quiz->questions()->reorder()->pluck('id')->toArray();
+            $selectedIds = $allQuestionIds;
+
+            if ($quiz->question_sample_count && $quiz->question_sample_count > 0 && $quiz->question_sample_count < count($allQuestionIds)) {
+                shuffle($allQuestionIds);
+                $selectedIds = array_slice($allQuestionIds, 0, $quiz->question_sample_count);
+            } elseif ($quiz->shuffle_questions) {
+                shuffle($allQuestionIds);
+                $selectedIds = $allQuestionIds;
+            }
+
+            if (!$attempt) {
+                $attempt = LmsQuizAttempt::create([
+                    'quiz_id' => $quiz->id,
+                    'student_id' => $student->id,
+                    'question_ids' => $selectedIds,
+                    'started_at' => now(),
+                ]);
+            } else {
+                $attempt->update(['question_ids' => $selectedIds]);
+            }
+        }
+
+        $questions = $attempt->getQuestions();
+        $elapsedSeconds = $attempt->started_at ? abs((int) now()->diffInSeconds($attempt->started_at)) : 0;
+        $totalSeconds = $quiz->time_limit ? ($quiz->time_limit * 60) : null;
+        $remainingSeconds = $totalSeconds !== null ? max(0, $totalSeconds - $elapsedSeconds) : null;
+
+        $answerMap = $attempt->answers()->get()->keyBy('question_id');
+
+        $formattedQuestions = $questions->map(function ($q) use ($quiz, $attempt, $answerMap) {
+            $optionsList = [];
+            if ($q->question_type === 'multiple_choice' && is_array($q->options)) {
+                $rawOpts = $quiz->shuffle_questions && method_exists($q, 'getShuffledOptions')
+                    ? $q->getShuffledOptions($attempt->id)
+                    : $q->options;
+
+                $firstOpt = $rawOpts[0] ?? null;
+                $isAssoc = is_array($firstOpt) && isset($firstOpt['key']);
+                if ($isAssoc) {
+                    foreach ($rawOpts as $opt) {
+                        $optionsList[] = [
+                            'key' => (string) ($opt['key'] ?? ''),
+                            'label' => trim(strip_tags((string) ($opt['text'] ?? $opt['label'] ?? $opt['value'] ?? ''))),
+                        ];
+                    }
+                } else {
+                    $alphabets = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+                    foreach (array_values($rawOpts) as $idx => $optText) {
+                        $optionsList[] = [
+                            'key' => (string) $idx,
+                            'prefix' => $alphabets[$idx] ?? (string) ($idx + 1),
+                            'label' => trim(strip_tags((string) $optText)),
+                        ];
+                    }
+                }
+            }
+
+            return [
+                'id' => (int) $q->id,
+                'question' => (string) $q->question,
+                'question_type' => (string) $q->question_type,
+                'image_url' => !empty($q->image_path) ? asset('storage/' . $q->image_path) : null,
+                'options' => $optionsList,
+                'saved_answer' => $answerMap->has($q->id) ? (string) ($answerMap->get($q->id)->answer ?? '') : null,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'attempt_id' => (int) $attempt->id,
+                'quiz_title' => (string) $quiz->title,
+                'time_limit' => (int) ($quiz->time_limit ?? 0),
+                'remaining_seconds' => $remainingSeconds,
+                'passing_score' => (int) ($quiz->passing_score ?? 70),
+                'questions' => $formattedQuestions,
+            ],
+        ]);
+    }
+
+    /**
+     * Kumpulkan jawaban kuis & hitung skor (mengikuti aturan main LmsController::submitQuiz di Web).
+     */
+    public function submitQuiz(Request $request, LmsQuizAttempt $attempt): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student || $attempt->student_id !== $student->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses percobaan kuis tidak diizinkan.',
+            ], 403);
+        }
+
+        $claimed = LmsQuizAttempt::where('id', $attempt->id)
+            ->whereNull('finished_at')
+            ->update(['finished_at' => now()]);
+
+        if ($claimed === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kuis sudah selesai dikerjakan sebelumnya.',
+            ], 422);
+        }
+
+        try {
+            $quiz = $attempt->quiz;
+            $questions = $attempt->getQuestions();
+            $submittedAnswers = $request->input('answers', []);
+
+            $effectivePointsPerQuestion = $quiz->getEffectivePointsPerQuestion($questions->count());
+            $isQuizLevelScoring = ($quiz->points_per_question !== null || $quiz->question_sample_count !== null);
+
+            $totalScore = 0;
+            $maxScore = $isQuizLevelScoring
+                ? ($questions->count() * $effectivePointsPerQuestion)
+                : $questions->sum('score');
+
+            foreach ($questions as $question) {
+                $answer = $submittedAnswers[(string) $question->id] ?? $submittedAnswers[$question->id] ?? null;
+                $finalAnswer = $answer;
+                $isCorrect = null;
+                $questionScore = null;
+
+                if ($question->isAutoGradable() && $question->correct_answer !== null && $question->correct_answer !== '') {
+                    $studentAnswer = trim((string) ($answer ?? ''));
+                    $correctAnswer = trim((string) $question->correct_answer);
+
+                    if ($studentAnswer === '') {
+                        $isCorrect = false;
+                    } elseif ($question->question_type === 'multiple_choice' && $question->options) {
+                        $options = $question->options;
+                        $firstOpt = $options[0] ?? null;
+                        $isAssoc = is_array($firstOpt) && isset($firstOpt['key']);
+
+                        if ($isAssoc) {
+                            $alphabets = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+                            if (preg_match('/^\d+$/', $correctAnswer)) {
+                                $correctAnswer = $alphabets[(int) $correctAnswer] ?? $correctAnswer;
+                            }
+                            if (preg_match('/^\d+$/', $studentAnswer)) {
+                                $studentAnswer = $alphabets[(int) $studentAnswer] ?? $studentAnswer;
+                            }
+                            $isCorrect = strtolower($studentAnswer) === strtolower($correctAnswer);
+                        } else {
+                            $alphabetMap = ['a' => 0, 'b' => 1, 'c' => 2, 'd' => 3, 'e' => 4, 'f' => 5, 'g' => 6];
+                            if (!preg_match('/^\d+$/', $correctAnswer) && isset($alphabetMap[strtolower($correctAnswer)])) {
+                                $correctAnswer = (string) $alphabetMap[strtolower($correctAnswer)];
+                            }
+                            if (!preg_match('/^\d+$/', $studentAnswer) && isset($alphabetMap[strtolower($studentAnswer)])) {
+                                $studentAnswer = (string) $alphabetMap[strtolower($studentAnswer)];
+                            }
+
+                            $shuffledOptions = $quiz->shuffle_questions ? $question->getShuffledOptions($attempt->id) : $options;
+                            $studentText = $shuffledOptions[(int) $studentAnswer] ?? null;
+                            $correctText = $options[(int) $correctAnswer] ?? null;
+                            $isCorrect = $studentText !== null && $correctText !== null
+                                && strtolower(trim((string) $studentText)) === strtolower(trim((string) $correctText));
+
+                            if ($studentText !== null && $quiz->shuffle_questions) {
+                                foreach ($options as $k => $val) {
+                                    if (strtolower(trim((string) $val)) === strtolower(trim((string) $studentText))) {
+                                        $finalAnswer = (string) $k;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    } elseif ($question->question_type === 'true_false') {
+                        $studentVal = strtolower(trim($studentAnswer));
+                        $studentNormalized = in_array($studentVal, ['true', '1', 't', 'b', 'benar', 'yes', 'y'], true) ? 'true' : 'false';
+                        $correctNormalized = method_exists($question, 'isTrueFalseBenar')
+                            ? ($question->isTrueFalseBenar() ? 'true' : 'false')
+                            : (in_array(strtolower(trim($correctAnswer)), ['true', '1', 't', 'b', 'benar', 'yes', 'y', 'a'], true) ? 'true' : 'false');
+                        $isCorrect = $studentNormalized === $correctNormalized;
+                    } else {
+                        $isCorrect = strtolower(trim($studentAnswer)) === strtolower(trim($correctAnswer));
+                    }
+
+                    $pointVal = $isQuizLevelScoring ? $effectivePointsPerQuestion : $question->score;
+                    $questionScore = $isCorrect ? $pointVal : 0;
+                    $totalScore += $questionScore;
+                }
+
+                LmsQuizAnswer::updateOrCreate(
+                    ['attempt_id' => $attempt->id, 'question_id' => $question->id],
+                    [
+                        'answer' => $finalAnswer,
+                        'is_correct' => $isCorrect,
+                        'score' => $questionScore,
+                    ]
+                );
+            }
+
+            $scorePercentage = $maxScore > 0 ? round(($totalScore / $maxScore) * 100, 1) : 0.0;
+            $isPassed = $scorePercentage >= $quiz->passing_score;
+
+            $attempt->update([
+                'finished_at' => now(),
+                'score' => $scorePercentage,
+                'is_passed' => $isPassed,
+            ]);
+
+            try {
+                app(\App\Services\GradeService::class)->syncQuizAttemptToGrade($attempt);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('LMS mobile quiz sync failed: ' . $e->getMessage());
+            }
+
+            if ($student->user_id) {
+                try {
+                    $expEarned = 10 + (int) (($scorePercentage / 100) * 40);
+                    \App\Models\ReputationLog::log(
+                        $student->user_id,
+                        $expEarned,
+                        'lms_quiz',
+                        'Menyelesaikan kuis: ' . $quiz->title . ' (' . number_format($scorePercentage, 1) . '%)',
+                        $quiz
+                    );
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Gagal memberikan EXP Quiz Mobile: ' . $e->getMessage());
+                }
+            }
+
+            $remaining = method_exists($quiz, 'getRemainingAttempts') ? (int) $quiz->getRemainingAttempts($student->id) : 0;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Kuis selesai! Skor: ' . number_format($scorePercentage, 1) . '%',
+                'data' => [
+                    'score' => (float) $scorePercentage,
+                    'passing_score' => (int) ($quiz->passing_score ?? 70),
+                    'is_passed' => (bool) $isPassed,
+                    'show_result' => (bool) ($quiz->show_result ?? true),
+                    'remaining_attempts' => $remaining,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            LmsQuizAttempt::where('id', $attempt->id)->update(['finished_at' => null]);
+            throw $e;
+        }
     }
 
     protected function isMaterialLocked(LmsMaterial $material, LmsCourse $course, array $completedMaterialIds): bool

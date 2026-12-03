@@ -34,4 +34,26 @@ class LmsService {
 
     return (response['message'] as String?) ?? 'Tugas berhasil dikumpulkan.';
   }
+
+  static Future<LmsQuizSession> startQuiz(int quizId) async {
+    final response = await ApiClient.post('/student/lms/quizzes/$quizId/start');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return LmsQuizSession.fromJson(data);
+  }
+
+  static Future<LmsQuizResult> submitQuiz({
+    required int attemptId,
+    required Map<int, String> answers,
+  }) async {
+    final stringAnswers = <String, String>{};
+    answers.forEach((k, v) => stringAnswers[k.toString()] = v);
+
+    final response = await ApiClient.post(
+      '/student/lms/quizzes/attempts/$attemptId/submit',
+      body: {'answers': stringAnswers},
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    final message = (response['message'] as String?) ?? 'Kuis selesai.';
+    return LmsQuizResult.fromJson(data, message);
+  }
 }
