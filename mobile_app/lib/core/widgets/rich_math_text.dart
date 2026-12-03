@@ -41,6 +41,16 @@ class _RichMathTextState extends State<RichMathText> {
 
   bool get _hasMath => RichMathText.containsMath(widget.content);
 
+  String get _normalizedContent {
+    final raw = widget.content;
+    final hasHtmlTags = RegExp(r'<(p|br|div|ul|ol|li|h[1-6])\b', caseSensitive: false)
+        .hasMatch(raw);
+    if (!hasHtmlTags && raw.contains('\n')) {
+      return raw.replaceAll('\r\n', '\n').replaceAll('\n', '<br>');
+    }
+    return raw;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -75,7 +85,7 @@ class _RichMathTextState extends State<RichMathText> {
         ? 'transparent'
         : _colorHex(widget.backgroundColor);
     final weightCss = widget.fontWeight.value;
-    final contentJson = jsonEncode(widget.content);
+    final contentJson = jsonEncode(_normalizedContent);
 
     final html = '''
 <!DOCTYPE html>
@@ -167,7 +177,7 @@ class _RichMathTextState extends State<RichMathText> {
   Widget build(BuildContext context) {
     if (!_hasMath || _controller == null) {
       return HtmlWidget(
-        widget.content,
+        _normalizedContent,
         textStyle: TextStyle(
           fontSize: widget.fontSize,
           height: 1.6,

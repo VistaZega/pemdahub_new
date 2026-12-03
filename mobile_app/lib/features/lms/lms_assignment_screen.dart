@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pdf_preview_box.dart';
+import '../../core/widgets/rich_math_text.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 
@@ -144,16 +145,20 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          if (a.description.isNotEmpty)
+          if (a.rawDescription.isNotEmpty || a.description.isNotEmpty)
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: AppTheme.surface,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
-                a.description,
-                style: const TextStyle(fontSize: 13, height: 1.5),
+              child: RichMathText(
+                content: a.rawDescription.isNotEmpty
+                    ? a.rawDescription
+                    : a.description,
+                fontSize: 13.5,
+                textColor: AppTheme.textPrimary,
+                backgroundColor: AppTheme.surface,
               ),
             ),
           if (a.attachmentUrl != null && a.attachmentUrl!.isNotEmpty) ...[

@@ -862,6 +862,7 @@ class StudentLmsMobileController extends Controller
             'course_name' => $courseTitle,
             'title' => (string) $assignment->title,
             'description' => trim(strip_tags((string) ($assignment->description ?? ''))),
+            'raw_description' => (string) ($assignment->description ?? ''),
             'deadline' => optional($assignment->deadline)->format('d M Y, H:i'),
             'is_overdue' => $assignment->deadline ? now()->isAfter($assignment->deadline) : false,
             'max_score' => (int) ($assignment->max_score ?? 100),

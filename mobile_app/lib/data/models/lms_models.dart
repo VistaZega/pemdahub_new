@@ -187,6 +187,7 @@ class LmsAssignmentItem {
   final String courseName;
   final String title;
   final String description;
+  final String rawDescription;
   final String? deadline;
   final bool isOverdue;
   final int maxScore;
@@ -200,6 +201,7 @@ class LmsAssignmentItem {
     required this.courseName,
     required this.title,
     required this.description,
+    this.rawDescription = '',
     this.deadline,
     required this.isOverdue,
     required this.maxScore,
@@ -215,6 +217,7 @@ class LmsAssignmentItem {
       courseName: (json['course_name'] as String?) ?? '',
       title: (json['title'] as String?) ?? '',
       description: (json['description'] as String?) ?? '',
+      rawDescription: (json['raw_description'] as String?) ?? '',
       deadline: json['deadline'] as String?,
       isOverdue: (json['is_overdue'] as bool?) ?? false,
       maxScore: (json['max_score'] as num?)?.toInt() ?? 100,
