@@ -380,14 +380,19 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           final a = assignments[index];
           final sub = a.submission;
           final hasSubmitted = sub != null && sub.status != 'draft';
+          final needsRevision = hasSubmitted && sub.needsRevision;
           final isLateSubmission = hasSubmitted && sub.status == 'late';
-          final hasScore = hasSubmitted && sub.score != null;
+          final hasScore = hasSubmitted && sub.score != null && !needsRevision;
 
           final Color statusColor;
           final String statusText;
           final IconData leadingIcon;
 
-          if (hasScore) {
+          if (needsRevision) {
+            statusColor = AppTheme.warning;
+            statusText = 'Minta Revisi';
+            leadingIcon = Icons.edit_note_rounded;
+          } else if (hasScore) {
             statusColor = AppTheme.primary;
             statusText = 'Nilai: ${sub.score!.toStringAsFixed(0)}';
             leadingIcon = Icons.verified_rounded;

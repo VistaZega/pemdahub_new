@@ -20,7 +20,6 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
   String? _selectedFilePath;
   String? _selectedFileName;
   bool _isSubmitting = false;
-  bool _showResubmitForm = false;
 
   @override
   void initState() {
@@ -86,9 +85,25 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
     final a = widget.assignment;
     final sub = a.submission;
     final alreadySubmitted = sub != null && sub.status != 'draft';
-    final isGraded = alreadySubmitted && sub.score != null;
-    final canResubmit = alreadySubmitted && a.allowResubmit && !isGraded;
-    final showForm = !alreadySubmitted || (canResubmit && _showResubmitForm);
+    final needsRevision = alreadySubmitted && sub.needsRevision;
+    final isGraded = alreadySubmitted && sub.score != null && !needsRevision;
+    // Kondisi 1: Belum kirim -> bisa kirim ("Kirim Berkas")
+    // Kondisi 2: Sudah kirim & diminta revisi (atau allowResubmit sebelum dinilai) -> "Kirim Ulang Revisi"
+    // Kondisi 3: Sudah kirim & tidak boleh revisi -> tombol terkunci / disabled
+    final canResubmit =
+        alreadySubmitted && (needsRevision || (a.allowResubmit && !isGraded));
+    final canSubmit = !alreadySubmitted || canResubmit;
+
+    final String actionLabel;
+    if (!alreadySubmitted) {
+      actionLabel = 'Kirim Berkas';
+    } else if (canResubmit) {
+      actionLabel = 'Kirim Ulang Revisi';
+    } else {
+      actionLabel = isGraded
+          ? 'Sudah Dinilai (Tidak Dapat Direvisi)'
+          : 'Tugas Sudah Dikirim (Tidak Dapat Direvisi)';
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -149,17 +164,21 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
             ),
           ],
 
-          // Tampilan Jawaban yang Sudah Pernah Dikumpulkan
+          // Tampilan Jawaban & Berkas yang Sudah Pernah Dikirim
           if (alreadySubmitted) ...[
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: (isGraded ? AppTheme.primary : AppTheme.accent)
+                color: (needsRevision
+                        ? AppTheme.warning
+                        : (isGraded ? AppTheme.primary : AppTheme.accent))
                     .withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: (isGraded ? AppTheme.primary : AppTheme.accent)
+                  color: (needsRevision
+                          ? AppTheme.warning
+                          : (isGraded ? AppTheme.primary : AppTheme.accent))
                       .withValues(alpha: 0.35),
                 ),
               ),
@@ -169,22 +188,32 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                   Row(
                     children: [
                       Icon(
-                        isGraded
-                            ? Icons.verified_rounded
-                            : Icons.assignment_turned_in_rounded,
-                        color: isGraded ? AppTheme.primary : AppTheme.accent,
+                        needsRevision
+                            ? Icons.edit_note_rounded
+                            : (isGraded
+                                ? Icons.verified_rounded
+                                : Icons.assignment_turned_in_rounded),
+                        color: needsRevision
+                            ? AppTheme.warning
+                            : (isGraded ? AppTheme.primary : AppTheme.accent),
                         size: 20,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          isGraded
-                              ? 'Sudah Dinilai • Nilai: ${sub.score!.toStringAsFixed(0)} / ${a.maxScore}'
-                              : 'Status: ${sub.status == 'late' ? 'TERLAMBAT DIKUMPULKAN' : 'SUDAH DIKERJAKAN'}',
+                          needsRevision
+                              ? 'Guru Meminta Revisi Tugas'
+                              : (isGraded
+                                  ? 'Sudah Dinilai • Nilai: ${sub.score!.toStringAsFixed(0)} / ${a.maxScore}'
+                                  : 'Status: ${sub.status == 'late' ? 'TERLAMBAT DIKUMPULKAN' : 'SUDAH DIKERJAKAN'}'),
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
-                            color: isGraded ? AppTheme.primary : AppTheme.accent,
+                            color: needsRevision
+                                ? AppTheme.warning
+                                : (isGraded
+                                    ? AppTheme.primary
+                                    : AppTheme.accent),
                           ),
                         ),
                       ),
@@ -198,6 +227,28 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                         fontSize: 12,
                         color: AppTheme.textSecondary,
                         fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  if (sub.revisionNotes != null &&
+                      sub.revisionNotes!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppTheme.warning.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Text(
+                        'Catatan Revisi Guru: ${sub.revisionNotes}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -221,7 +272,7 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                       sub.submissionText!.trim().isNotEmpty) ...[
                     const SizedBox(height: 12),
                     const Text(
-                      'Jawaban Teks Anda:',
+                      'Jawaban Teks Terkirim:',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -251,41 +302,16 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
                       label: const Text('Lihat / Unduh Berkas Terkirim'),
                     ),
                   ],
-                  if (canResubmit && !_showResubmitForm) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () =>
-                            setState(() => _showResubmitForm = true),
-                        icon: const Icon(Icons.edit_rounded),
-                        label: const Text('Ubah / Upload Ulang Jawaban'),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
           ],
 
-          if (alreadySubmitted && !canResubmit) ...[
-            const SizedBox(height: 14),
-            Text(
-              isGraded
-                  ? 'Tugas ini sudah dinilai oleh guru dan tidak dapat diubah lagi.'
-                  : 'Pengumpulan tugas sudah dikirim (pengumpulan ulang tidak diaktifkan).',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppTheme.textSecondary,
-              ),
-            ),
-          ],
-
-          if (showForm) ...[
+          // Form Edit/Upload (hanya tampil jika belum kirim atau boleh revisi)
+          if (canSubmit) ...[
             const SizedBox(height: 20),
             Text(
-              alreadySubmitted ? 'Perbarui Jawaban Anda' : 'Jawaban Anda',
+              alreadySubmitted ? 'Perbarui Jawaban Revisi' : 'Jawaban Anda',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -302,25 +328,32 @@ class _LmsAssignmentScreenState extends State<LmsAssignmentScreen> {
               icon: const Icon(Icons.attach_file_rounded),
               label: Text(
                 _selectedFileName ??
-                    'Pilih Berkas / Foto (PDF, DOCX, JPG, PNG)',
+                    (alreadySubmitted
+                        ? 'Pilih Berkas Revisi Baru (Opsional)'
+                        : 'Pilih Berkas / Foto (PDF, DOCX, JPG, PNG)'),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _isSubmitting ? null : _submit,
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : Text(alreadySubmitted ? 'Kirim Ulang Tugas' : 'Kirim Tugas'),
-            ),
           ],
+
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: (!canSubmit || _isSubmitting) ? null : _submit,
+            style: ElevatedButton.styleFrom(
+              backgroundColor:
+                  canResubmit ? AppTheme.warning : AppTheme.primary,
+            ),
+            child: _isSubmitting
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Text(actionLabel),
+          ),
         ],
       ),
     );

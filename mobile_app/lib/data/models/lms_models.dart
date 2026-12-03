@@ -88,17 +88,21 @@ class LmsMaterialItem {
 
 class LmsSubmissionItem {
   final String status;
+  final bool needsRevision;
   final String? submissionText;
   final double? score;
   final String? feedback;
+  final String? revisionNotes;
   final String? submittedAt;
   final String? fileUrl;
 
   const LmsSubmissionItem({
     required this.status,
+    this.needsRevision = false,
     this.submissionText,
     this.score,
     this.feedback,
+    this.revisionNotes,
     this.submittedAt,
     this.fileUrl,
   });
@@ -106,9 +110,12 @@ class LmsSubmissionItem {
   factory LmsSubmissionItem.fromJson(Map<String, dynamic> json) {
     return LmsSubmissionItem(
       status: (json['status'] as String?) ?? 'submitted',
+      needsRevision: (json['needs_revision'] as bool?) ??
+          ((json['status'] as String?) == 'revision_requested'),
       submissionText: json['submission_text'] as String?,
       score: (json['score'] as num?)?.toDouble(),
       feedback: json['feedback'] as String?,
+      revisionNotes: json['revision_notes'] as String?,
       submittedAt: json['submitted_at'] as String?,
       fileUrl: json['file_url'] as String?,
     );

@@ -379,7 +379,12 @@ class StudentLmsMobileController extends Controller
             ->where('student_id', $student->id)
             ->first();
 
-        if ($existing && $existing->status !== 'draft' && !$assignment->allow_resubmit) {
+        $canResubmit = $existing
+            && ($existing->status === 'draft'
+                || $existing->status === 'revision_requested'
+                || (bool) $assignment->allow_resubmit);
+
+        if ($existing && !$canResubmit) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tugas ini tidak mengizinkan pengumpulan ulang.',
@@ -543,9 +548,11 @@ class StudentLmsMobileController extends Controller
             'attachment_url' => $assignment->file_path ? asset('storage/' . $assignment->file_path) : null,
             'submission' => $submission ? [
                 'status' => (string) $submission->status,
+                'needs_revision' => $submission->status === 'revision_requested',
                 'submission_text' => $submission->submission_text,
                 'score' => $submission->score !== null ? (float) $submission->score : null,
                 'feedback' => $submission->feedback,
+                'revision_notes' => $submission->revision_notes,
                 'submitted_at' => optional($submission->submitted_at)->format('d M Y, H:i'),
                 'file_url' => $submission->file_path ? asset('storage/' . $submission->file_path) : null,
             ] : null,
