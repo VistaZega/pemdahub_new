@@ -407,7 +407,7 @@
                 </div>
             </div>
 
-            <div class="text-base text-gray-800 mb-4 prose prose-sm max-w-none">{!! $item['question_text'] ?? '' !!}</div>
+            <div class="text-base text-gray-800 mb-4 prose prose-sm max-w-none">{!! nl2br(e($item['question_text'] ?? '')) !!}</div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-3 rounded-xl border border-gray-200 text-center">
                 <div><span class="text-base text-gray-700 block">Total Menjawab</span><span class="font-bold text-gray-900 text-base">{{ $item['total_answers'] ?? 0 }}</span></div>

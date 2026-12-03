@@ -189,7 +189,7 @@
                             <span class="text-xs font-bold text-violet-700 uppercase tracking-wider">Pertanyaan Soal (Maks: {{ $maxScore }} Poin)</span>
                         </div>
                     </div>
-                    <div class="text-base text-gray-900 prose prose-sm max-w-none">{!! $answer->question->question_text ?? '-' !!}</div>
+                    <div class="text-base text-gray-900 prose prose-sm max-w-none">{!! nl2br(e($answer->question->question_text ?? '-')) !!}</div>
                 </div>
 
                 {{-- Student Answer Card --}}

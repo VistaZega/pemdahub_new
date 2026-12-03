@@ -179,7 +179,7 @@
                         <i class="fas fa-question-circle text-indigo-500"></i>
                         <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">Pertanyaan (Maks: {{ $maxScore }} Poin)</span>
                     </div>
-                    <div class="text-base text-gray-800 prose prose-sm max-w-none">{!! $answer->question->question_text ?? '-' !!}</div>
+                    <div class="text-base text-gray-800 prose prose-sm max-w-none">{!! nl2br(e($answer->question->question_text ?? '-')) !!}</div>
                 </div>
 
                 {{-- Student Answer --}}

@@ -93,7 +93,7 @@
             </div>
         </div>
 
-        <div class="text-base text-gray-800 mb-4 whitespace-pre-line leading-relaxed">{!! strip_tags($question->question_text) !== $question->question_text ? $question->question_text : nl2br(e($question->question_text)) !!}</div>
+        <div class="text-base text-gray-800 mb-4 leading-relaxed">{!! nl2br(e($question->question_text ?? '')) !!}</div>
 
         {{-- Media --}}
         @if($question->question_image || $question->question_audio || $question->question_video)

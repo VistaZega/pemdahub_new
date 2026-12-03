@@ -87,7 +87,7 @@
 
         {{-- Question Body --}}
         <div class="px-5 pb-5 space-y-4">
-            <div class="prose prose-sm max-w-none text-gray-800">{!! $question->question_text !!}</div>
+            <div class="prose prose-sm max-w-none text-gray-800">{!! nl2br(e($question->question_text ?? '')) !!}</div>
 
             {{-- MC/TF Options --}}
             @if(in_array($question->question_type, ['multiple_choice', 'true_false']))

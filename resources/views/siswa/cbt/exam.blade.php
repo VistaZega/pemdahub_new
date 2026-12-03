@@ -154,7 +154,7 @@
 
                 {{-- Question Body --}}
                 <div class="bg-white border border-slate-200 px-6 py-5">
-                    <div class="prose prose-slate max-w-none text-[15px] leading-relaxed">{!! $question->question_text !!}</div>
+                    <div class="prose prose-slate max-w-none text-[15px] leading-relaxed">{!! nl2br(e($question->question_text ?? '')) !!}</div>
 
                     {{-- Question Media --}}
                     @if($question->question_image)

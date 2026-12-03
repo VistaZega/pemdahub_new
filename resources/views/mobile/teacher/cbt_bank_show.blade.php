@@ -68,7 +68,7 @@
 
                 <!-- Question Text -->
                 <div class="text-xs font-bold text-slate-900 leading-relaxed whitespace-pre-line bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
-                    {!! strip_tags($question->question_text) !== $question->question_text ? $question->question_text : nl2br(e($question->question_text)) !!}
+                    {!! nl2br(e($question->question_text ?? '')) !!}
                 </div>
 
                 <!-- Options List -->
