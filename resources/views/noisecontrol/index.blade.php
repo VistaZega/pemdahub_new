@@ -825,9 +825,9 @@
                         <i class="fa-solid fa-traffic-light"></i> 3. INDIKATOR 3 LED
                     </div>
                     <ul class="text-xs space-y-1 font-mono-code text-slate-300">
-                        <li><span class="text-emerald-400">LED Hijau (Aman) :</span> <span class="font-bold">GPIO 18</span></li>
-                        <li><span class="text-amber-400">LED Kuning (Sedang):</span> <span class="font-bold">GPIO 19</span></li>
-                        <li><span class="text-rose-400">LED Merah (Ribut) :</span> <span class="font-bold">GPIO 23</span></li>
+                        <li><span class="text-emerald-400">LED Hijau (Tenang):</span> <span class="font-bold">GPIO 26</span></li>
+                        <li><span class="text-amber-400">LED Kuning (Ramai):</span> <span class="font-bold">GPIO 27</span></li>
+                        <li><span class="text-rose-400">LED Merah (Ribut) :</span> <span class="font-bold">GPIO 33</span></li>
                         <li class="text-[10px] text-slate-400 pt-1">Resistor 220&Omega; - 330&Omega; ke GND.</li>
                     </ul>
                 </div>
@@ -838,11 +838,11 @@
                         <i class="fa-solid fa-bell"></i> 4. BUZZER ALARM
                     </div>
                     <ul class="text-xs space-y-1 font-mono-code text-slate-300">
-                        <li><span class="text-slate-400">Positif (+) :</span> <span class="text-rose-400 font-bold">GPIO 4</span></li>
+                        <li><span class="text-slate-400">Positif (+) :</span> <span class="text-rose-400 font-bold">GPIO 25</span></li>
                         <li><span class="text-slate-400">Negatif (-) :</span> GND ESP32</li>
-                        <li><span class="text-slate-400">Pola Suara  :</span> Bip-bip Intermiten</li>
-                        <li><span class="text-slate-400">Pemicu      :</span> Suara &ge; 80 dB (Merah)</li>
-                        <li class="text-[10px] text-slate-400 pt-1">Buzzer aktif 3.3V/5V otomatis bip.</li>
+                        <li><span class="text-slate-400">Ramai       :</span> Bip 150ms / 1.5s</li>
+                        <li><span class="text-slate-400">Ribut       :</span> Bip 250ms / 0.5s</li>
+                        <li class="text-[10px] text-slate-400 pt-1">Active Buzzer 3.3V/5V.</li>
                     </ul>
                 </div>
             </div>
@@ -850,29 +850,30 @@
             <!-- CODE PREVIEW BLOCK -->
             <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="font-mono-code">Firmware: PembdaNoiseMonitor_ESP32.ino v1.5.0-PRO-MAX9814 (Otomatis Terisi Token Alat Aktif)</span>
+                    <span class="font-mono-code">Firmware: PembdaNoiseMonitor_ESP32.ino v2.0.0-PRO (Otomatis Terisi Token Alat Aktif)</span>
                     <span class="text-emerald-400 font-mono-code text-[11px]">✓ Adafruit_SH110X &amp; ArduinoJson Ready</span>
                 </div>
                 <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#060a12]">
-                    <pre class="p-4 text-xs font-mono-code text-slate-300 overflow-x-auto max-h-[380px] leading-relaxed"><code id="firmwareCodeBlock">// Cuplikan Konfigurasi Otomatis untuk Perangkat Ini (v1.5.0-PRO-MAX9814):
+                    <pre class="p-4 text-xs font-mono-code text-slate-300 overflow-x-auto max-h-[380px] leading-relaxed"><code id="firmwareCodeBlock">// Cuplikan Konfigurasi Otomatis untuk Perangkat Ini (v2.0.0-PRO):
 const char* SERVER_URL   = "https://perguruanpembda.com/noisecontrol/api/telemetry";
 const char* DEVICE_TOKEN = "{{ $activeDevice->device_token ?? 'nd_TOKEN_ALAT_ANDA' }}";
 
-// Pin Hardware (Tervalidasi Sesuai Rangkaian MAX9814 + 3 LED):
-#define MIC_ADC_PIN     34   // Pin OUT MAX9814 -> GPIO 34 (ADC1)
-#define PIN_LED_HIJAU   18
-#define PIN_LED_KUNING  19
-#define PIN_LED_MERAH   23
-#define PIN_BUZZER      4
+// Pin Hardware (Sesuai Rangkaian Anda):
+#define OLED_SDA   21
+#define OLED_SCL   22
+#define MIC_PIN    34   // MAX9814 / MAX4466 -> GPIO 34 (ADC1)
+#define LED_GREEN  26
+#define LED_YELLOW 27
+#define LED_RED    33
+#define BUZZER_PIN 25
 
 // Ambang Batas & Kalibrasi Default dari Server (Sync OTA):
-float thresholdGreen    = {{ $activeDevice->threshold_green ?? 55.0 }};
-float thresholdYellow   = {{ $activeDevice->threshold_yellow ?? 65.0 }};
-float thresholdRed      = {{ $activeDevice->threshold_red ?? 80.0 }};
-float calibrationOffset = {{ $activeDevice->calibration_offset ?? 0.0 }};
-int alertDelaySeconds   = {{ $activeDevice->alert_delay_seconds ?? 30 }};
+float limitQuiet     = {{ $activeDevice->threshold_yellow ?? 50.0 }};
+float limitNoisy     = {{ $activeDevice->threshold_red ?? 63.0 }};
+float serverOffset   = {{ $activeDevice->calibration_offset ?? 0.0 }};
+int alertDelaySeconds = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
-// (Klik tombol 'Download .ino' atau 'Salin Seluruh Kode Arduino' di atas untuk kode lengkap v1.5.0-PRO-MAX9814)</code></pre>
+// (Klik tombol 'Download .ino' atau 'Salin Seluruh Kode Arduino' di atas untuk kode lengkap v2.0.0-PRO)</code></pre>
                 </div>
             </div>
         </div>
@@ -1430,36 +1431,13 @@ int alertDelaySeconds   = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
         function buildFirmwareSource() {
             return `/* =========================================================================================
- * PEMBDA NOISE CONTROL & CLASSROOM MONITORING SYSTEM (v1.5.0-PRO-MAX9814)
+ * SMART NOISE CONTROL V2 - PEMBDAHUB IOT EDITION (v2.0.0-PRO)
  * Microcontroller : ESP32 (ESP-WROOM-32 / NodeMCU-32S)
- * Sensor Audio    : MAX9814 (Analog Microphone Amplifier with AGC)
+ * Sensor Audio    : MAX9814 / MAX4466 (Analog Microphone -> GPIO 34 ADC1)
  * Display         : OLED 1.3" I2C (SH1106, Address 0x3C via Adafruit_SH110X)
- * Indikator LED   : Hijau (18), Kuning (19), Merah (23)
- * Buzzer Alarm    : Active Buzzer (GPIO 4)
+ * Indikator LED   : Hijau (26), Kuning (27), Merah (33)
+ * Buzzer Alarm    : Active Buzzer (GPIO 25)
  * Cloud Server    : https://perguruanpembda.com/noisecontrol
- * =========================================================================================
- * PIN HARDWARE:
- * 1. Sensor Suara MAX9814 (Analog ADC1 - Wajib ADC1 karena ADC2 bentrok dengan WiFi):
- *    - VDD  -> 3.3V ESP32 (JANGAN 5V agar sinyal OUT aman untuk ADC 3.3V ESP32)
- *    - GND  -> GND ESP32
- *    - OUT  -> GPIO 34 (ADC1_CH6)
- *    - GAIN -> 3.3V (40 dB, direkomendasikan untuk ruang kelas) atau GND (50 dB)
- *    - AR   -> Tidak perlu dihubungkan (biarkan mengambang)
- * 
- * 2. OLED 1.3" (I2C):
- *    - SDA  -> GPIO 21
- *    - SCL  -> GPIO 22
- *    - VCC  -> 3.3V
- *    - GND  -> GND
- * 
- * 3. 3x Indikator LED:
- *    - LED Hijau  (Aman)          -> GPIO 18 (Resistor 220-330 Ohm ke GND)
- *    - LED Kuning (Sedikit Ribut) -> GPIO 19 (Resistor 220-330 Ohm ke GND)
- *    - LED Merah  (Terlalu Ribut) -> GPIO 23 (Resistor 220-330 Ohm ke GND)
- * 
- * 4. Buzzer Alarm:
- *    - Positif (+) / VCC          -> GPIO 4  (Alarm Bunyi Saat Ribut)
- *    - Negatif (-) / GND          -> GND
  * =========================================================================================
  */
 
@@ -1475,498 +1453,368 @@ int alertDelaySeconds   = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-// ================= PENGATURAN WIFI & SERVER =================
+// =====================================
+// PENGATURAN WIFI & CLOUD PEMBDAHUB
+// =====================================
 const char* WIFI_SSID     = "VST:BlackHole";      // Ganti dengan SSID WiFi/Hotspot Anda
 const char* WIFI_PASSWORD = "pelita31";           // Ganti dengan Password WiFi Anda
 const char* SERVER_URL    = "https://perguruanpembda.com/noisecontrol/api/telemetry";
 
 // Token Alat (Salin dari dashboard https://perguruanpembda.com/noisecontrol)
 const char* DEVICE_TOKEN  = "${activeDeviceToken}";
-const char* FIRMWARE_VER  = "1.5.0-PRO-MAX9814";
+const char* FIRMWARE_VER  = "2.0.0-PRO";
 
-// ================= PIN MAPPING =================
-#define MIC_ADC_PIN     34   // Pin OUT MAX9814 -> GPIO 34 (ADC1_CH6)
+// =====================================
+// KONFIGURASI PIN ESP32
+// =====================================
+#define OLED_SDA 21
+#define OLED_SCL 22
+#define MIC_PIN  34
+#define LED_GREEN  26
+#define LED_YELLOW 27
+#define LED_RED    33
+#define BUZZER_PIN 25
 
-#define PIN_LED_HIJAU   18   // LED Hijau  (Aman)
-#define PIN_LED_KUNING  19   // LED Kuning (Sedikit Ribut)
-#define PIN_LED_MERAH   23   // LED Merah  (Terlalu Ribut)
-#define PIN_BUZZER      4    // Pin Buzzer Alarm (GPIO 4)
+Adafruit_SH1106G display(128, 64, &Wire, -1);
 
-Adafruit_SH1106G oled(128, 64, &Wire, -1);
+#define SAMPLE_COUNT    1024
+#define SAMPLE_DELAY_US 50
 
-// Ambang Batas, Kalibrasi & Durasi Bising Konstan (Otomatis Sync OTA dari Server)
-volatile float thresholdGreen    = ${threshGreen};
-volatile float thresholdYellow   = ${threshYellow};
-volatile float thresholdRed      = ${threshRed};
-volatile float calibrationOffset = ${calibOffset};
-volatile int   alertDelaySeconds = ${alertDelaySec};
+float baseCalibrationOffset = 68.0f;
+volatile float serverOffset = ${calibOffset};
+volatile float limitQuiet   = ${threshYellow};
+volatile float limitNoisy   = ${threshRed};
+#define HYSTERESIS 3.0f
+volatile int alertDelaySeconds = ${alertDelaySec};
 
+uint16_t micSamples[SAMPLE_COUNT];
+
+float soundLevel  = 0.0f;
+float smoothLevel = 0.0f;
+float peakLevel   = 0.0f;
+float audioRMS    = 0.0f;
+
+enum NoiseStatus { TENANG, RAMAI, RIBUT };
+NoiseStatus currentStatus = TENANG;
+
+unsigned long buzzerTimer     = 0;
+bool buzzerState              = false;
 unsigned long dangerStartTime = 0;
-int currentDangerSeconds = 0;
-
-bool isBuzzerActive = false;
-unsigned long lastBuzzerOffTime = 0;
+int currentDangerSeconds      = 0;
 
 portMUX_TYPE dataMux = portMUX_INITIALIZER_UNLOCKED;
-volatile float sharedRawDb               = 45.0f;
-volatile float sharedRawPeak             = 45.0f;
+volatile float sharedLevel               = 0.0f;
+volatile float sharedPeak                = 0.0f;
 volatile int   sharedDangerSec           = 0;
 volatile bool  requestImmediateTelemetry = false;
 volatile int   lastHttpCode              = 0;
-volatile bool  isAlertSent               = false;
 char classNameBuf[32]                    = "Ruang Kelas";
 TaskHandle_t telemetryTaskHandle         = NULL;
 
-#define ADC_SAMPLES 256
-float sampleMv[ADC_SAMPLES];
-
-float rawDb        = 45.0f;
-float rawPeakDb    = 45.0f;
-float currentDb    = 45.0f;
-float peakDb       = 45.0f;
-String currentStatus = "safe";
-
-void setupMicADC() {
-    analogReadResolution(12);
-    analogSetPinAttenuation(MIC_ADC_PIN, ADC_11db);
-    pinMode(MIC_ADC_PIN, INPUT);
+void setupOLED() {
+  Wire.begin(OLED_SDA, OLED_SCL);
+  if (!display.begin(0x3C, true)) {
+    Serial.println("OLED tidak ditemukan!");
+  } else {
+    display.clearDisplay();
+    display.setTextColor(SH110X_WHITE);
+    display.setTextSize(1);
+    display.setCursor(10, 15);
+    display.println("SMART NOISE");
+    display.setCursor(25, 30);
+    display.println("CONTROL V2");
+    display.setCursor(14, 46);
+    display.println("Connecting WiFi...");
+    display.display();
+  }
+  delay(800);
 }
 
-float readNoiseLevel() {
-    double sumMv = 0.0;
-    for (int i = 0; i < ADC_SAMPLES; i++) {
-        float mv = (float)analogReadMilliVolts(MIC_ADC_PIN);
-        sampleMv[i] = mv;
-        sumMv += mv;
-        delayMicroseconds(80);
-    }
-
-    double meanMv = sumMv / ADC_SAMPLES;
-    double sumSq = 0.0;
-    for (int i = 0; i < ADC_SAMPLES; i++) {
-        double ac = sampleMv[i] - meanMv;
-        sumSq += ac * ac;
-    }
-
-    double rmsMv = sqrt(sumSq / ADC_SAMPLES);
-    if (rmsMv < 1.0) rmsMv = 1.0;
-
-    float dbSPL = 20.0f * log10f((float)rmsMv) + 30.0f;
-    return constrain(dbSPL, 32.0f, 115.0f);
+void setupSensor() {
+  analogReadResolution(12);
+  analogSetPinAttenuation(MIC_PIN, ADC_11db);
+  for (int i = 0; i < 100; i++) analogRead(MIC_PIN);
 }
 
-void updateLedStatus(float db) {
-    float tYellow = thresholdYellow;
-    float tRed    = thresholdRed;
-    static unsigned long quietTime = 0;
-
-    if (db >= tRed) {
-        if (dangerStartTime == 0) dangerStartTime = millis();
-        currentDangerSeconds = (millis() - dangerStartTime) / 1000;
-        quietTime = 0;
-
-        digitalWrite(PIN_LED_MERAH, HIGH);
-        digitalWrite(PIN_LED_KUNING, LOW);
-        digitalWrite(PIN_LED_HIJAU, LOW);
-        currentStatus = "danger";
-    } else {
-        if (dangerStartTime > 0) {
-            if (quietTime == 0) quietTime = millis();
-            if (millis() - quietTime >= 2000) {
-                dangerStartTime = 0;
-                currentDangerSeconds = 0;
-                quietTime = 0;
-            }
-        } else {
-            quietTime = 0;
-        }
-
-        if (db >= tYellow) {
-            digitalWrite(PIN_LED_MERAH, LOW);
-            digitalWrite(PIN_LED_KUNING, HIGH);
-            digitalWrite(PIN_LED_HIJAU, LOW);
-            currentStatus = "warning";
-        } else {
-            digitalWrite(PIN_LED_MERAH, LOW);
-            digitalWrite(PIN_LED_KUNING, LOW);
-            digitalWrite(PIN_LED_HIJAU, HIGH);
-            currentStatus = "safe";
-        }
-    }
+float readSoundLevel() {
+  double sum = 0;
+  for (int i = 0; i < SAMPLE_COUNT; i++) {
+    micSamples[i] = analogRead(MIC_PIN);
+    sum += micSamples[i];
+    delayMicroseconds(SAMPLE_DELAY_US);
+  }
+  float mean = sum / SAMPLE_COUNT;
+  double sumSquares = 0;
+  for (int i = 0; i < SAMPLE_COUNT; i++) {
+    float centered = micSamples[i] - mean;
+    sumSquares += centered * centered;
+  }
+  audioRMS = sqrt(sumSquares / SAMPLE_COUNT);
+  float dbFS = 20.0f * log10f((audioRMS / 2048.0f) + 0.000001f);
+  float level = dbFS + baseCalibrationOffset + serverOffset;
+  return constrain(level, 0.0f, 100.0f);
 }
 
-void updateBuzzer(bool isDanger, int dangerSec) {
-    static unsigned long cycleStart = 0;
-    static bool wasDanger = false;
-    static bool initialBeepDone = false;
+void classifyNoise(float level) {
+  NoiseStatus newStatus = currentStatus;
+  float q = limitQuiet;
+  float n = limitNoisy;
 
-    auto setBuzzer = [](bool on) {
-        if (on) {
-            if (!isBuzzerActive) {
-                digitalWrite(PIN_BUZZER, HIGH);
-                isBuzzerActive = true;
-            }
-        } else {
-            if (isBuzzerActive) {
-                digitalWrite(PIN_BUZZER, LOW);
-                isBuzzerActive = false;
-                lastBuzzerOffTime = millis();
-            }
-        }
-    };
+  switch (currentStatus) {
+    case TENANG:
+      if (level > n + HYSTERESIS) newStatus = RIBUT;
+      else if (level > q + HYSTERESIS) newStatus = RAMAI;
+      break;
+    case RAMAI:
+      if (level > n + HYSTERESIS) newStatus = RIBUT;
+      else if (level < q - HYSTERESIS) newStatus = TENANG;
+      break;
+    case RIBUT:
+      if (level < q - HYSTERESIS) newStatus = TENANG;
+      else if (level < n - HYSTERESIS) newStatus = RAMAI;
+      break;
+  }
 
-    if (!isDanger) {
-        if (wasDanger) {
-            setBuzzer(false);
-            wasDanger = false;
-        }
-        if (dangerStartTime == 0) initialBeepDone = false;
-        return;
-    }
+  if (newStatus != currentStatus) {
+    currentStatus = newStatus;
+    buzzerTimer = millis();
+    buzzerState = false;
+  }
 
-    unsigned long now = millis();
-    if (!wasDanger) {
-        cycleStart = now;
-        wasDanger = true;
-    }
-
-    if (dangerSec < 3) {
-        if (!initialBeepDone) {
-            if (now - cycleStart < 200) {
-                setBuzzer(true);
-            } else {
-                setBuzzer(false);
-                initialBeepDone = true;
-            }
-        } else {
-            setBuzzer(false);
-        }
-        return;
-    }
-
-    if (dangerSec < 10) {
-        setBuzzer(false);
-        return;
-    }
-
-    unsigned long elapsed = (now - cycleStart) % 3600;
-    bool beepOn = (elapsed < 100) || (elapsed >= 200 && elapsed < 300) || (elapsed >= 400 && elapsed < 500);
-    setBuzzer(beepOn);
+  if (currentStatus == RIBUT) {
+    if (dangerStartTime == 0) dangerStartTime = millis();
+    currentDangerSeconds = (millis() - dangerStartTime) / 1000;
+  } else {
+    dangerStartTime = 0;
+    currentDangerSeconds = 0;
+  }
 }
 
-void drawOledDisplay(float db) {
-    char localClass[32];
-    portENTER_CRITICAL(&dataMux);
-    strncpy(localClass, classNameBuf, sizeof(localClass) - 1);
-    localClass[sizeof(localClass) - 1] = '\\0';
-    portEXIT_CRITICAL(&dataMux);
-
-    int httpStatus = lastHttpCode;
-    float tRed = thresholdRed;
-
-    oled.clearDisplay();
-    oled.setTextColor(SH110X_WHITE);
-
-    oled.setTextSize(1);
-    oled.setCursor(0, 0);
-    String headerName = String(localClass);
-    if (headerName.length() == 0 || headerName == "Ruang Kelas") headerName = "Pembda Hub";
-    if (headerName.length() > 11) headerName = headerName.substring(0, 11);
-    oled.print(headerName);
-
-    oled.setCursor(78, 0);
-    if (WiFi.status() != WL_CONNECTED) {
-        oled.print("Offline");
-    } else if (httpStatus == 200) {
-        oled.print("Cloud OK");
-    } else if (httpStatus != 0) {
-        oled.printf("Err %d", httpStatus);
-    } else {
-        oled.print("Wifi On");
-    }
-    oled.drawFastHLine(0, 9, 128, SH110X_WHITE);
-
-    char dbBuf[8];
-    dtostrf(db, 4, 1, dbBuf);
-    String sDb = String(dbBuf);
-    sDb.trim();
-
-    int startX = (sDb.length() > 4) ? 4 : 14;
-    oled.setTextSize(3);
-    oled.setCursor(startX, 13);
-    oled.print(sDb);
-
-    oled.setTextSize(2);
-    oled.setCursor(startX + (sDb.length() * 18) + 4, 18);
-    oled.print("dB");
-
-    if (currentStatus == "danger") {
-        oled.fillRoundRect(24, 38, 80, 11, 2, SH110X_WHITE);
-        oled.setTextColor(SH110X_BLACK, SH110X_WHITE);
-        oled.setTextSize(1);
-        if (currentDangerSeconds > 0) {
-            oled.setCursor(28, 40);
-            oled.printf("Ribut! %ds", currentDangerSeconds);
-        } else {
-            oled.setCursor(46, 40);
-            oled.print("Ribut!");
-        }
-        oled.setTextColor(SH110X_WHITE);
-    } else if (currentStatus == "warning") {
-        oled.drawRoundRect(32, 38, 64, 11, 2, SH110X_WHITE);
-        oled.setTextSize(1);
-        oled.setCursor(46, 40);
-        oled.print("Sedang");
-    } else {
-        oled.drawRoundRect(32, 38, 64, 11, 2, SH110X_WHITE);
-        oled.setTextSize(1);
-        oled.setCursor(52, 40);
-        oled.print("Aman");
-    }
-
-    oled.drawRect(0, 53, 128, 8, SH110X_WHITE);
-    int barWidth = map(constrain((int)db, 35, 100), 35, 100, 0, 124);
-    if (barWidth > 0) {
-        oled.fillRect(2, 55, barWidth, 4, SH110X_WHITE);
-    }
-    int redMarkerX = map(constrain((int)tRed, 35, 100), 35, 100, 0, 124) + 2;
-    oled.drawFastVLine(redMarkerX, 52, 10, SH110X_WHITE);
-
-    oled.display();
+void controlLED() {
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_YELLOW, LOW);
+  digitalWrite(LED_RED, LOW);
+  switch (currentStatus) {
+    case TENANG: digitalWrite(LED_GREEN, HIGH);  break;
+    case RAMAI:  digitalWrite(LED_YELLOW, HIGH); break;
+    case RIBUT:  digitalWrite(LED_RED, HIGH);    break;
+  }
 }
 
-void sendTelemetry(float db, float peak, int dangerDuration) {
-    if (WiFi.status() != WL_CONNECTED) return;
+void controlBuzzer() {
+  unsigned long currentTime = millis();
+  unsigned long interval, duration;
+  if (currentStatus == TENANG) {
+    buzzerState = false;
+    digitalWrite(BUZZER_PIN, LOW);
+    return;
+  }
+  if (currentStatus == RAMAI) { interval = 1500; duration = 150; }
+  else                        { interval = 500;  duration = 250; }
+  unsigned long phase = (currentTime - buzzerTimer) % interval;
+  buzzerState = (phase < duration);
+  digitalWrite(BUZZER_PIN, buzzerState ? HIGH : LOW);
+}
 
-    WiFiClientSecure secureClient;
-    secureClient.setInsecure();
+String getStatusName() {
+  switch (currentStatus) {
+    case TENANG: return "TENANG";
+    case RAMAI:  return "RAMAI";
+    case RIBUT:  return "RIBUT";
+  }
+  return "UNKNOWN";
+}
 
-    HTTPClient http;
-    bool beginOk = String(SERVER_URL).startsWith("https")
-        ? http.begin(secureClient, SERVER_URL)
-        : http.begin(SERVER_URL);
-    if (!beginOk) { lastHttpCode = -1; return; }
+void displayOLED() {
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.print("NOISE CTRL");
 
-    http.addHeader("Content-Type", "application/json");
-    http.addHeader("Accept", "application/json");
-    http.addHeader("X-Device-Token", DEVICE_TOKEN);
-    http.setTimeout(5000);
+  display.setCursor(78, 0);
+  if (WiFi.status() != WL_CONNECTED) display.print("Offline");
+  else if (lastHttpCode == 200)      display.print("Cloud OK");
+  else if (lastHttpCode != 0)        display.printf("Err %d", lastHttpCode);
+  else                               display.print("Wifi On");
 
-    StaticJsonDocument<256> doc;
-    doc["token"]           = DEVICE_TOKEN;
-    doc["db"]              = roundf(db * 10.0f) / 10.0f;
-    doc["peak_db"]         = roundf(peak * 10.0f) / 10.0f;
-    doc["danger_duration"] = dangerDuration;
-    doc["firmware"]        = FIRMWARE_VER;
+  display.drawLine(0, 11, 127, 11, SH110X_WHITE);
+  display.setCursor(0, 15);
+  display.print("STATUS: ");
+  display.setTextSize(2);
+  display.setCursor(55, 13);
+  display.println(getStatusName());
 
-    String jsonString;
-    serializeJson(doc, jsonString);
+  display.setTextSize(1);
+  display.setCursor(0, 36);
+  display.print("LEVEL: ");
+  display.print(soundLevel, 1);
+  display.print(" / 100");
 
-    int httpCode = http.POST(jsonString);
-    lastHttpCode = httpCode;
-    Serial.printf("[Telemetri Core-0] Kirim %.1f dB (Bising: %ds) | HTTP: %d\\n", db, dangerDuration, httpCode);
+  display.setCursor(0, 47);
+  display.print("LED: ");
+  if (currentStatus == TENANG)     display.print("GREEN");
+  else if (currentStatus == RAMAI) display.print("YELLOW");
+  else                             display.print("RED");
 
-    if (httpCode == 200) {
-        String response = http.getString();
-        StaticJsonDocument<1024> resDoc;
-        DeserializationError error = deserializeJson(resDoc, response);
+  display.setCursor(82, 47);
+  display.print("BZ:");
+  display.print(buzzerState ? "ON" : "OFF");
 
-        if (!error) {
-            if (resDoc.containsKey("threshold_green"))    thresholdGreen    = resDoc["threshold_green"].as<float>();
-            if (resDoc.containsKey("threshold_yellow"))   thresholdYellow   = resDoc["threshold_yellow"].as<float>();
-            if (resDoc.containsKey("threshold_red"))      thresholdRed      = resDoc["threshold_red"].as<float>();
-            if (resDoc.containsKey("calibration_offset")) calibrationOffset = resDoc["calibration_offset"].as<float>();
-            if (resDoc.containsKey("alert_delay"))        alertDelaySeconds = resDoc["alert_delay"].as<int>();
-            if (resDoc.containsKey("alert_sent"))         isAlertSent       = resDoc["alert_sent"].as<bool>();
+  int barWidth = map(constrain((int)soundLevel, 0, 100), 0, 100, 0, 126);
+  display.drawRect(0, 57, 128, 7, SH110X_WHITE);
+  if (barWidth > 0) display.fillRect(1, 58, barWidth, 5, SH110X_WHITE);
+  display.display();
+}
 
-            if (resDoc.containsKey("classroom")) {
-                const char* cls = resDoc["classroom"] | "Ruang Kelas";
-                portENTER_CRITICAL(&dataMux);
-                strncpy(classNameBuf, cls, sizeof(classNameBuf) - 1);
-                classNameBuf[sizeof(classNameBuf) - 1] = '\\0';
-                portEXIT_CRITICAL(&dataMux);
-            }
-        }
+void sendTelemetry(float lvl, float peak, int dangerDuration) {
+  if (WiFi.status() != WL_CONNECTED) return;
+  WiFiClientSecure secureClient;
+  secureClient.setInsecure();
+  HTTPClient http;
+  bool beginOk = String(SERVER_URL).startsWith("https")
+      ? http.begin(secureClient, SERVER_URL)
+      : http.begin(SERVER_URL);
+  if (!beginOk) { lastHttpCode = -1; return; }
+
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("Accept", "application/json");
+  http.addHeader("X-Device-Token", DEVICE_TOKEN);
+  http.setTimeout(5000);
+
+  StaticJsonDocument<256> doc;
+  doc["token"]           = DEVICE_TOKEN;
+  doc["db"]              = roundf(lvl * 10.0f) / 10.0f;
+  doc["peak_db"]         = roundf(peak * 10.0f) / 10.0f;
+  doc["danger_duration"] = dangerDuration;
+  doc["offset_applied"]  = true;
+  doc["firmware"]        = FIRMWARE_VER;
+
+  String jsonString;
+  serializeJson(doc, jsonString);
+
+  int httpCode = http.POST(jsonString);
+  lastHttpCode = httpCode;
+  Serial.printf("[Telemetri] Kirim %.1f (Ribut: %ds) | HTTP: %d\\n", lvl, dangerDuration, httpCode);
+
+  if (httpCode == 200) {
+    String response = http.getString();
+    StaticJsonDocument<1024> resDoc;
+    DeserializationError error = deserializeJson(resDoc, response);
+    if (!error) {
+      if (resDoc.containsKey("threshold_yellow"))   limitQuiet        = resDoc["threshold_yellow"].as<float>();
+      if (resDoc.containsKey("threshold_red"))      limitNoisy        = resDoc["threshold_red"].as<float>();
+      if (resDoc.containsKey("calibration_offset")) serverOffset      = resDoc["calibration_offset"].as<float>();
+      if (resDoc.containsKey("alert_delay"))        alertDelaySeconds = resDoc["alert_delay"].as<int>();
+      if (resDoc.containsKey("classroom")) {
+        const char* cls = resDoc["classroom"] | "Ruang Kelas";
+        portENTER_CRITICAL(&dataMux);
+        strncpy(classNameBuf, cls, sizeof(classNameBuf) - 1);
+        classNameBuf[sizeof(classNameBuf) - 1] = '\\0';
+        portEXIT_CRITICAL(&dataMux);
+      }
     }
-    http.end();
+  }
+  http.end();
 }
 
 void telemetryTask(void *pvParameters) {
-    unsigned long lastSendTime = 0;
-    const unsigned long TELEMETRY_INTERVAL_MS = 4000;
-
-    for (;;) {
-        unsigned long now = millis();
-        bool shouldSend = false;
-
-        if (WiFi.status() == WL_CONNECTED) {
-            if (requestImmediateTelemetry || (now - lastSendTime >= TELEMETRY_INTERVAL_MS)) {
-                shouldSend = true;
-                requestImmediateTelemetry = false;
-            }
-        }
-
-        if (shouldSend) {
-            lastSendTime = now;
-            portENTER_CRITICAL(&dataMux);
-            float sDb = sharedRawDb;
-            float sPeak = sharedRawPeak;
-            int sDur = sharedDangerSec;
-            portEXIT_CRITICAL(&dataMux);
-            sendTelemetry(sDb, sPeak, sDur);
-        }
-
-        if (WiFi.status() != WL_CONNECTED) {
-            static unsigned long lastReconnect = 0;
-            if (now - lastReconnect >= 10000) {
-                lastReconnect = now;
-                Serial.println("[WiFi Background] Mencoba menyambung ulang...");
-                WiFi.reconnect();
-            }
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(100));
+  unsigned long lastSendTime = 0;
+  const unsigned long TELEMETRY_INTERVAL_MS = 4000;
+  for (;;) {
+    unsigned long now = millis();
+    bool shouldSend = false;
+    if (WiFi.status() == WL_CONNECTED) {
+      if (requestImmediateTelemetry || (now - lastSendTime >= TELEMETRY_INTERVAL_MS)) {
+        shouldSend = true;
+        requestImmediateTelemetry = false;
+      }
     }
+    if (shouldSend) {
+      lastSendTime = now;
+      portENTER_CRITICAL(&dataMux);
+      float sLvl  = sharedLevel;
+      float sPeak = sharedPeak;
+      int sDur    = sharedDangerSec;
+      portEXIT_CRITICAL(&dataMux);
+      sendTelemetry(sLvl, sPeak, sDur);
+    }
+    if (WiFi.status() != WL_CONNECTED) {
+      static unsigned long lastReconnect = 0;
+      if (now - lastReconnect >= 10000) {
+        lastReconnect = now;
+        WiFi.reconnect();
+      }
+    }
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
 }
 
-void handleSerialCommands() {
-    if (!Serial.available()) return;
-    String cmd = Serial.readStringUntil('\\n');
-    cmd.trim();
-    cmd.toUpperCase();
-
-    if (cmd == "STATUS") {
-        Serial.println("\\n=== STATUS PEMBDA NOISE MONITOR ===");
-        Serial.printf("Firmware   : %s\\n", FIRMWARE_VER);
-        Serial.printf("Server URL : %s\\n", SERVER_URL);
-        Serial.printf("WiFi       : %s (%s)\\n",
-            WiFi.status() == WL_CONNECTED ? "TERHUBUNG" : "TERPUTUS",
-            WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "-");
-        Serial.printf("HTTP Code  : %d\\n", lastHttpCode);
-        Serial.printf("ADC Pin    : GPIO %d (%d mV)\\n", MIC_ADC_PIN, analogReadMilliVolts(MIC_ADC_PIN));
-        Serial.printf("dB Tampil  : %.1f dB (Raw: %.1f, Offset: %.1f)\\n", currentDb, rawDb, calibrationOffset);
-        Serial.printf("Ambang     : Hijau<%.0f | Kuning>=%.0f | Merah>=%.0f | Delay=%ds\\n",
-            thresholdGreen, thresholdYellow, thresholdRed, alertDelaySeconds);
-        Serial.println("=====================================\\n");
-    } else if (cmd == "TEST") {
-        Serial.println("[Serial] Memicu pengiriman telemetri langsung ke server...");
-        requestImmediateTelemetry = true;
-    } else if (cmd == "HELP") {
-        Serial.println("Perintah Serial: STATUS | TEST | HELP");
-    }
+void printSerial() {
+  Serial.print("LEVEL: "); Serial.print(soundLevel, 1);
+  Serial.print(" | RMS: "); Serial.print(audioRMS, 1);
+  Serial.print(" | STATUS: "); Serial.print(getStatusName());
+  Serial.print(" | BUZZER: "); Serial.print(buzzerState ? "ON" : "OFF");
+  Serial.print(" | HTTP: "); Serial.println(lastHttpCode);
 }
 
 void setup() {
-    Serial.begin(115200);
+  Serial.begin(115200);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_YELLOW, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_YELLOW, LOW);
+  digitalWrite(LED_RED, LOW);
 
-    pinMode(PIN_LED_HIJAU, OUTPUT);
-    pinMode(PIN_LED_KUNING, OUTPUT);
-    pinMode(PIN_LED_MERAH, OUTPUT);
-    pinMode(PIN_BUZZER, OUTPUT);
+  setupOLED();
+  setupSensor();
 
-    digitalWrite(PIN_LED_HIJAU, LOW);
-    digitalWrite(PIN_LED_KUNING, LOW);
-    digitalWrite(PIN_LED_MERAH, LOW);
-    digitalWrite(PIN_BUZZER, LOW);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  int retry = 0;
+  while (WiFi.status() != WL_CONNECTED && retry < 15) {
+    delay(300);
+    retry++;
+  }
 
-    digitalWrite(PIN_LED_HIJAU, HIGH);  delay(100); digitalWrite(PIN_LED_HIJAU, LOW);
-    digitalWrite(PIN_LED_KUNING, HIGH); delay(100); digitalWrite(PIN_LED_KUNING, LOW);
-    digitalWrite(PIN_LED_MERAH, HIGH);  delay(100); digitalWrite(PIN_LED_MERAH, LOW);
-    digitalWrite(PIN_BUZZER, HIGH);     delay(80);  digitalWrite(PIN_BUZZER, LOW);
-
-    Wire.begin(21, 22);
-    Wire.setClock(400000);
-    delay(100);
-
-    if (!oled.begin(0x3C, true)) {
-        Serial.println("[OLED] Inisialisasi OLED gagal!");
-    }
-
-    oled.setContrast(255);
-    oled.clearDisplay();
-    oled.setTextColor(SH110X_WHITE);
-    oled.setTextSize(1);
-    oled.setCursor(8, 20);
-    oled.println("PEMBDA NOISE MONITOR");
-    oled.setCursor(18, 38);
-    oled.println("MAX9814 Ready...");
-    oled.display();
-
-    setupMicADC();
-
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(true);
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    Serial.printf("\\n[WiFi] Menghubungkan ke: %s ", WIFI_SSID);
-
-    int wifiRetry = 0;
-    while (WiFi.status() != WL_CONNECTED && wifiRetry < 15) {
-        delay(300);
-        Serial.print(".");
-        wifiRetry++;
-    }
-
-    if (WiFi.status() == WL_CONNECTED) {
-        Serial.printf("\\n[WiFi] Terhubung! IP: %s\\n", WiFi.localIP().toString().c_str());
-    } else {
-        Serial.println("\\n[WiFi] Belum tersambung (lanjut reconnect otomatis di Core 0).");
-    }
-
-    xTaskCreatePinnedToCore(telemetryTask, "TelemetryTask", 8192, NULL, 1, &telemetryTaskHandle, 0);
-    digitalWrite(PIN_LED_HIJAU, HIGH);
+  xTaskCreatePinnedToCore(telemetryTask, "TelemetryTask", 8192, NULL, 1, &telemetryTaskHandle, 0);
 }
 
 void loop() {
-    handleSerialCommands();
+  float raw = readSoundLevel();
+  smoothLevel = (smoothLevel * 0.65f) + (raw * 0.35f);
+  soundLevel = smoothLevel;
+  if (soundLevel > peakLevel) peakLevel = soundLevel;
+  else peakLevel *= 0.985f;
 
-    unsigned long now = millis();
-    bool buzzerEchoWindow = isBuzzerActive || (lastBuzzerOffTime > 0 && (now - lastBuzzerOffTime < 200));
+  classifyNoise(soundLevel);
+  controlLED();
+  controlBuzzer();
 
-    if (!buzzerEchoWindow) {
-        float measuredRaw = readNoiseLevel();
-        float faktor = (measuredRaw > rawDb) ? 0.60f : 0.22f;
-        rawDb += faktor * (measuredRaw - rawDb);
+  portENTER_CRITICAL(&dataMux);
+  sharedLevel     = soundLevel;
+  sharedPeak      = peakLevel;
+  sharedDangerSec = currentDangerSeconds;
+  portEXIT_CRITICAL(&dataMux);
 
-        if (measuredRaw > rawPeakDb) {
-            rawPeakDb = measuredRaw;
-        } else {
-            rawPeakDb = rawPeakDb * 0.985f;
-        }
-    }
+  static bool prevSustained = false;
+  bool isSustained = (currentStatus == RIBUT && currentDangerSeconds >= alertDelaySeconds);
+  if (isSustained && !prevSustained) requestImmediateTelemetry = true;
+  prevSustained = isSustained;
 
-    currentDb = constrain(rawDb + calibrationOffset, 25.0f, 130.0f);
-    peakDb    = constrain(rawPeakDb + calibrationOffset, currentDb, 130.0f);
-
-    updateLedStatus(currentDb);
-    updateBuzzer(currentStatus == "danger", currentDangerSeconds);
-
-    portENTER_CRITICAL(&dataMux);
-    sharedRawDb     = rawDb;
-    sharedRawPeak   = rawPeakDb;
-    sharedDangerSec = currentDangerSeconds;
-    portEXIT_CRITICAL(&dataMux);
-
-    static bool prevSustained = false;
-    bool isSustained = (currentStatus == "danger" && currentDangerSeconds >= alertDelaySeconds);
-    if (isSustained && !prevSustained) {
-        requestImmediateTelemetry = true;
-    }
-    prevSustained = isSustained;
-
-    static unsigned long lastDisp = 0;
-    if (now - lastDisp >= 40) {
-        lastDisp = now;
-        drawOledDisplay(currentDb);
-    }
-
-    delay(2);
+  displayOLED();
+  printSerial();
+  delay(50);
 }`;
         }
 
         function copyFirmwareCode() {
             const fullFirmware = buildFirmwareSource();
             navigator.clipboard.writeText(fullFirmware).then(() => {
-                alert('✔ Seluruh Source Code Arduino ESP32 (v1.5.0-PRO-MAX9814) berhasil disalin ke clipboard! Siap di-paste ke Arduino IDE.');
+                alert('✔ Seluruh Source Code Arduino ESP32 (v2.0.0-PRO) berhasil disalin ke clipboard! Siap di-paste ke Arduino IDE.');
             });
         }
 
