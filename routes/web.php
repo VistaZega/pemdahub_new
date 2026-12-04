@@ -114,6 +114,7 @@ Route::post('/runteks/unlock', [App\Http\Controllers\RunningTextWebController::c
 // ============================================================
 Route::get('/noisecontrol', [App\Http\Controllers\NoiseControlController::class, 'index'])->name('noisecontrol.index');
 Route::post('/noisecontrol/unlock', [App\Http\Controllers\NoiseControlController::class, 'unlock'])->name('noisecontrol.unlock');
+Route::post('/noisecontrol/lock', [App\Http\Controllers\NoiseControlController::class, 'lock'])->name('noisecontrol.lock');
 Route::post('/noisecontrol/devices', [App\Http\Controllers\NoiseControlController::class, 'storeDevice'])->name('noisecontrol.devices.store');
 Route::post('/noisecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'updateDevice'])->name('noisecontrol.devices.update');
 Route::delete('/noisecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'deleteDevice'])->name('noisecontrol.devices.delete');

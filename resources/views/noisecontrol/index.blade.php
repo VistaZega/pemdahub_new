@@ -75,14 +75,20 @@
                 </div>
 
                 @if(!$isUnlocked)
-                <button onclick="openUnlockModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-lock"></i> PIN
+                <button onclick="openUnlockModal()" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow transition">
+                    <i class="fa-solid fa-lock"></i> <span>Kode Akses</span>
                 </button>
-                @endif
-
+                @else
                 <button onclick="downloadFirmwareCode()" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow transition">
                     <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Download .ino</span>
                 </button>
+                <form action="{{ route('noisecontrol.lock') }}" method="POST" class="inline">
+                    @csrf
+                    <button type="submit" title="Kunci kembali pengaturan" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-lock-open text-emerald-400"></i> <span class="hidden sm:inline">Kunci</span>
+                    </button>
+                </form>
+                @endif
             </div>
         </div>
     </header>
@@ -150,10 +156,17 @@
                                 {{ $activeDevice->classroom ? $activeDevice->classroom->class_name : 'Umum' }} • {{ $activeDevice->device_uid }}
                             </p>
                         </div>
+                        @if($isUnlocked)
                         <button onclick="copyToClipboard('{{ $activeDevice->device_token }}', 'Token alat berhasil disalin!')"
                             class="text-xs font-mono-code bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-200 transition">
                             <i class="fa-regular fa-copy mr-1"></i> Token: {{ Str::limit($activeDevice->device_token, 14) }}
                         </button>
+                        @else
+                        <button onclick="openUnlockModal()"
+                            class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg border border-amber-200 font-semibold transition">
+                            <i class="fa-solid fa-lock mr-1"></i> Mode Pantau (Terkunci)
+                        </button>
+                        @endif
                     </div>
 
                     <!-- Angka dB + 3 LED -->
@@ -222,10 +235,17 @@
                             <div class="font-mono-code text-slate-500">{{ $kepsek['phone'] ?? '-' }}</div>
                         </div>
                     </div>
+                    @if($isUnlocked)
                     <button onclick="testWhatsAppAlert({{ $activeDevice->id }})" id="btnTestWa"
                         class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
                         <i class="fa-brands fa-whatsapp text-sm"></i> Test WA
                     </button>
+                    @else
+                    <button onclick="openUnlockModal()"
+                        class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-300 transition">
+                        <i class="fa-solid fa-lock text-amber-600"></i> Buka Akses Test WA
+                    </button>
+                    @endif
                 </div>
             </div>
 
@@ -315,10 +335,17 @@
                             <input type="checkbox" name="wa_enabled" value="1" {{ $activeDevice->wa_enabled ? 'checked' : '' }} class="w-4 h-4 accent-emerald-600 rounded">
                         </label>
 
+                        @if($isUnlocked)
                         <button type="submit" id="btnSaveThresholds"
                             class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition">
                             <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Pengaturan
                         </button>
+                        @else
+                        <button type="button" onclick="openUnlockModal()"
+                            class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition">
+                            <i class="fa-solid fa-lock mr-1"></i> Masukkan Kode Akses untuk Simpan
+                        </button>
+                        @endif
                     </form>
                 </div>
 
@@ -331,6 +358,7 @@
                         <span id="simDbLabel" class="text-sm font-bold font-mono-code text-emerald-700">45.0 dB</span>
                     </div>
 
+                    @if($isUnlocked)
                     <input type="range" id="simDbSlider" min="30" max="100" step="0.5" value="45"
                         oninput="updateSimulatorSlider(this.value)"
                         class="w-full accent-amber-500 cursor-pointer">
@@ -350,6 +378,14 @@
                         class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition">
                         <i class="fa-solid fa-play mr-1"></i> Kirim Simulasi
                     </button>
+                    @else
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center space-y-2">
+                        <p class="text-xs text-slate-500">Simulasi terkunci agar tidak mengubah data kelas sembarangan.</p>
+                        <button onclick="openUnlockModal()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">
+                            <i class="fa-solid fa-lock mr-1"></i> Buka Akses
+                        </button>
+                    </div>
+                    @endif
                 </div>
 
             </div>
@@ -372,9 +408,15 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="font-bold text-base text-slate-900">Daftar Perangkat</h3>
+                @if($isUnlocked)
                 <button onclick="openModalCreateDevice()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
                     + Tambah Alat
                 </button>
+                @else
+                <button onclick="openUnlockModal()" class="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold transition">
+                    <i class="fa-solid fa-lock mr-1"></i> Buka Akses Kelola
+                </button>
+                @endif
             </div>
 
             <div class="overflow-x-auto">
@@ -407,11 +449,13 @@
                             <td class="p-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
                                     <a href="?device_id={{ $dev->id }}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Pilih</a>
+                                    @if($isUnlocked)
                                     <button onclick="openModalEditDevice({{ json_encode($dev) }})" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700">Edit</button>
                                     <form action="{{ route('noisecontrol.devices.delete', $dev->id) }}" method="POST" onsubmit="return confirm('Hapus alat ini?')" class="inline">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700">Hapus</button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -473,12 +517,18 @@
                     <p class="text-xs text-slate-500">Token alat aktif otomatis terisi di dalam file `.ino`.</p>
                 </div>
                 <div class="flex items-center gap-2">
+                    @if($isUnlocked)
                     <button onclick="downloadFirmwareCode()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
                         <i class="fa-solid fa-download"></i> Download .ino
                     </button>
                     <button onclick="copyFirmwareCode()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 transition">
                         <i class="fa-regular fa-copy"></i> Salin Kode
                     </button>
+                    @else
+                    <button onclick="openUnlockModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-lock"></i> Masukkan Kode Akses untuk Download
+                    </button>
+                    @endif
                 </div>
             </div>
 
@@ -662,16 +712,22 @@
         </div>
     </div>
 
-    <!-- MODAL 3: BUKA KUNCI PIN -->
-    <div id="modalUnlock" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <!-- MODAL 3: BUKA KUNCI KODE AKSES -->
+    <div id="modalUnlock" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white w-full max-w-sm p-6 rounded-2xl border border-slate-200 shadow-xl text-center space-y-4">
-            <h3 class="font-bold text-base text-slate-900">Masukkan PIN Kontrol</h3>
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl mx-auto">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-base text-slate-900">Masukkan Kode Akses</h3>
+                <p class="text-xs text-slate-500 mt-1">Diperlukan untuk mengubah pengaturan, mengelola perangkat, atau mengunduh firmware `.ino`.</p>
+            </div>
             <form onsubmit="submitUnlockPin(event)" class="space-y-3">
-                <input type="password" id="inputPin" placeholder="PIN..." autofocus
-                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-center text-base font-mono-code tracking-widest">
+                <input type="password" id="inputPin" placeholder="Kode Akses..." autofocus
+                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-center text-base font-mono-code tracking-widest focus:outline-none focus:border-emerald-500">
                 <div class="flex gap-2">
-                    <button type="button" onclick="closeUnlockModal()" class="w-1/2 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
-                    <button type="submit" class="w-1/2 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Buka</button>
+                    <button type="button" onclick="closeUnlockModal()" class="w-1/2 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
+                    <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Buka Akses</button>
                 </div>
             </form>
         </div>
@@ -679,7 +735,8 @@
 
     <script>
         const activeDeviceId = {{ $activeDevice ? $activeDevice->id : 'null' }};
-        const activeDeviceToken = "{{ $activeDevice->device_token ?? '' }}";
+        const isControlUnlocked = {{ $isUnlocked ? 'true' : 'false' }};
+        const activeDeviceToken = "{{ $isUnlocked ? ($activeDevice->device_token ?? '') : '' }}";
         let threshGreen = {{ $activeDevice->threshold_green ?? 45.0 }};
         let threshYellow = {{ $activeDevice->threshold_yellow ?? 50.0 }};
         let threshRed = {{ $activeDevice->threshold_red ?? 63.0 }};
@@ -964,6 +1021,7 @@
             navigator.clipboard.writeText(text).then(() => alert(msg || 'Disalin!'));
         }
 
+        @if($isUnlocked)
         function buildFirmwareSource() {
             return `/* SMART NOISE CONTROL V2 - PEMBDAHUB (v2.0.0-PRO) */
 #include <Arduino.h>
@@ -1248,6 +1306,10 @@ void loop() {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
         }
+        @else
+        function copyFirmwareCode()     { openUnlockModal(); }
+        function downloadFirmwareCode() { openUnlockModal(); }
+        @endif
     </script>
 </body>
 </html>

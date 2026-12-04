@@ -14,17 +14,40 @@ use Illuminate\Support\Str;
 
 class NoiseControlController extends Controller
 {
+    private function getAccessCode(): string
+    {
+        return (string) env('NOISECONTROL_ACCESS_CODE', 'pembda99');
+    }
+
+    private function isControlUnlocked(Request $request): bool
+    {
+        return (bool) $request->session()->get('noisecontrol_unlocked', false);
+    }
+
+    private function denyIfLocked(Request $request)
+    {
+        if ($this->isControlUnlocked($request)) {
+            return null;
+        }
+
+        $msg = 'Akses terkunci. Masukkan kode akses terlebih dahulu untuk mengubah pengaturan atau mengunduh firmware.';
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['status' => 'error', 'message' => $msg], 403);
+        }
+
+        return redirect()->route('noisecontrol.index')->with('error', $msg);
+    }
+
     /**
-     * Dashboard Utama Kontrol Kebisingan IoT (/noicecontrol)
+     * Dashboard Utama Kontrol Kebisingan IoT (/noisecontrol)
      */
     public function index(Request $request)
     {
-        // 1. Otorisasi Akses (Login Admin/Guru, PIN Sesi, atau query ?secret=pembda99)
-        $isUnlocked = auth()->check() || $request->session()->get('noisecontrol_unlocked', false) || $request->query('secret') === 'pembda99';
-        if ($request->query('secret') === 'pembda99') {
+        // 1. Otorisasi Akses (Kode Akses Sesi atau query ?secret=...)
+        if ($request->query('secret') === $this->getAccessCode()) {
             $request->session()->put('noisecontrol_unlocked', true);
-            $isUnlocked = true;
         }
+        $isUnlocked = $this->isControlUnlocked($request);
 
         // 2. Ambil seluruh perangkat noise devices
         $devices = NoiseDevice::with(['classroom.homeroomTeacher', 'school'])
@@ -84,23 +107,33 @@ class NoiseControlController extends Controller
     }
 
     /**
-     * Buka Kunci Akses via PIN (AJAX)
+     * Buka Kunci Akses via Kode Akses (AJAX)
      */
     public function unlock(Request $request)
     {
-        $pin = trim($request->input('pin', ''));
-        if ($pin === 'pembda99' || $pin === 'admin' || $pin === '123456') {
+        $pin = trim((string) $request->input('pin', ''));
+        if ($pin !== '' && hash_equals($this->getAccessCode(), $pin)) {
             $request->session()->put('noisecontrol_unlocked', true);
             return response()->json([
                 'status'  => 'success',
-                'message' => 'Akses kontrol alat kebisingan berhasil dibuka.',
+                'message' => 'Kode akses valid. Pengaturan & download firmware dibuka.',
             ]);
         }
 
         return response()->json([
             'status'  => 'error',
-            'message' => 'PIN keamanan tidak valid. Silakan masukkan PIN resmi yayasan/sekolah.',
+            'message' => 'Kode akses tidak valid. Silakan masukkan kode akses resmi.',
         ], 403);
+    }
+
+    /**
+     * Kunci Kembali Akses Pengaturan
+     */
+    public function lock(Request $request)
+    {
+        $request->session()->forget('noisecontrol_unlocked');
+        return redirect()->route('noisecontrol.index')
+            ->with('success', 'Akses pengaturan & download firmware berhasil dikunci kembali.');
     }
 
     /**
@@ -108,6 +141,9 @@ class NoiseControlController extends Controller
      */
     public function storeDevice(Request $request)
     {
+        if ($resp = $this->denyIfLocked($request)) {
+            return $resp;
+        }
         $validated = $request->validate([
             'name'                  => 'required|string|max:120',
             'device_uid'            => 'nullable|string|max:60|unique:noise_devices,device_uid',
@@ -159,6 +195,10 @@ class NoiseControlController extends Controller
      */
     public function updateDevice(Request $request, $id)
     {
+        if ($resp = $this->denyIfLocked($request)) {
+            return $resp;
+        }
+
         $device = NoiseDevice::findOrFail($id);
 
         $validated = $request->validate([
@@ -219,8 +259,12 @@ class NoiseControlController extends Controller
     /**
      * Hapus Perangkat
      */
-    public function deleteDevice($id)
+    public function deleteDevice(Request $request, $id)
     {
+        if ($resp = $this->denyIfLocked($request)) {
+            return $resp;
+        }
+
         $device = NoiseDevice::findOrFail($id);
         $name = $device->name;
         $device->delete();
@@ -232,8 +276,12 @@ class NoiseControlController extends Controller
     /**
      * Regenerasi Token Perangkat (API Key)
      */
-    public function regenerateToken($id)
+    public function regenerateToken(Request $request, $id)
     {
+        if ($resp = $this->denyIfLocked($request)) {
+            return $resp;
+        }
+
         $device = NoiseDevice::findOrFail($id);
         $device->device_token = 'nd_' . Str::random(32);
         $device->save();
@@ -250,6 +298,10 @@ class NoiseControlController extends Controller
      */
     public function testWhatsApp(Request $request, $id)
     {
+        if ($resp = $this->denyIfLocked($request)) {
+            return $resp;
+        }
+
         $device = NoiseDevice::with(['classroom.homeroomTeacher', 'school'])->findOrFail($id);
         $wali = $device->getEffectiveWaliKelas();
         $principalInfo = $device->getPrincipalInfo();
