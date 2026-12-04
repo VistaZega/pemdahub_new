@@ -125,7 +125,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-tech font-bold text-lg tracking-wider text-white">NOISECONTROL</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-mono-code font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">ESP32 + INMP441</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-mono-code font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">ESP32 + MAX9814</span>
                     </div>
                     <p class="text-xs text-slate-400">Monitoring & Pengendali Kebisingan Kelas Otomatis Perguruan PEMBDA</p>
                 </div>
@@ -776,7 +776,7 @@
                     <h3 class="font-tech font-bold text-lg text-white flex items-center gap-2">
                         <i class="fa-solid fa-microchip text-indigo-400"></i> PANDUAN PERAKITAN ALAT & FIRMWARE ESP32
                     </h3>
-                    <p class="text-xs text-slate-400">Wiring Pinout Lengkap INMP441, OLED 1.3", LED 3 Warna, dan Source Code Siap Flash</p>
+                    <p class="text-xs text-slate-400">Wiring Pinout Lengkap MAX9814, OLED 1.3", LED 3 Warna (Hijau, Kuning, Merah), dan Source Code Siap Flash</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="downloadFirmwareCode()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-lg shadow-emerald-500/20">
@@ -790,18 +790,17 @@
 
             <!-- HARDWARE PINOUT TABLE -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <!-- INMP441 -->
+                <!-- MAX9814 -->
                 <div class="glass-card p-4 rounded-2xl border border-slate-700/60 space-y-2">
                     <div class="text-xs font-bold font-mono-code text-emerald-400 flex items-center gap-2">
-                        <i class="fa-solid fa-microphone-lines"></i> 1. SENSOR INMP441 (I2S)
+                        <i class="fa-solid fa-microphone-lines"></i> 1. SENSOR MAX9814 (ADC1)
                     </div>
                     <ul class="text-xs space-y-1 font-mono-code text-slate-300">
-                        <li><span class="text-slate-400">VDD :</span> 3.3V ESP32</li>
+                        <li><span class="text-slate-400">VDD :</span> 3.3V ESP32 (Wajib 3.3V)</li>
                         <li><span class="text-slate-400">GND :</span> GND ESP32</li>
-                        <li><span class="text-slate-400">SD  :</span> <span class="text-emerald-400 font-bold">GPIO 32</span></li>
-                        <li><span class="text-slate-400">WS  :</span> <span class="text-emerald-400 font-bold">GPIO 25</span></li>
-                        <li><span class="text-slate-400">SCK :</span> <span class="text-emerald-400 font-bold">GPIO 26</span></li>
-                        <li><span class="text-slate-400">L/R :</span> GND (Left Channel)</li>
+                        <li><span class="text-slate-400">OUT :</span> <span class="text-emerald-400 font-bold">GPIO 34 (ADC1)</span></li>
+                        <li><span class="text-slate-400">GAIN:</span> 3.3V (40dB) / GND (50dB)</li>
+                        <li><span class="text-slate-400">AR  :</span> Mengambang (Default)</li>
                     </ul>
                 </div>
 
@@ -851,18 +850,16 @@
             <!-- CODE PREVIEW BLOCK -->
             <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="font-mono-code">Firmware: PembdaNoiseMonitor_ESP32.ino v1.4.0-PRO (Otomatis Terisi Token Alat Aktif)</span>
+                    <span class="font-mono-code">Firmware: PembdaNoiseMonitor_ESP32.ino v1.5.0-PRO-MAX9814 (Otomatis Terisi Token Alat Aktif)</span>
                     <span class="text-emerald-400 font-mono-code text-[11px]">✓ Adafruit_SH110X &amp; ArduinoJson Ready</span>
                 </div>
                 <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#060a12]">
-                    <pre class="p-4 text-xs font-mono-code text-slate-300 overflow-x-auto max-h-[380px] leading-relaxed"><code id="firmwareCodeBlock">// Cuplikan Konfigurasi Otomatis untuk Perangkat Ini (v1.4.0-PRO):
+                    <pre class="p-4 text-xs font-mono-code text-slate-300 overflow-x-auto max-h-[380px] leading-relaxed"><code id="firmwareCodeBlock">// Cuplikan Konfigurasi Otomatis untuk Perangkat Ini (v1.5.0-PRO-MAX9814):
 const char* SERVER_URL   = "https://perguruanpembda.com/noisecontrol/api/telemetry";
 const char* DEVICE_TOKEN = "{{ $activeDevice->device_token ?? 'nd_TOKEN_ALAT_ANDA' }}";
 
-// Pin Hardware (Tervalidasi Sesuai Rangkaian):
-#define MIC_SCK       26
-#define MIC_WS        25
-#define MIC_SD        32
+// Pin Hardware (Tervalidasi Sesuai Rangkaian MAX9814 + 3 LED):
+#define MIC_ADC_PIN     34   // Pin OUT MAX9814 -> GPIO 34 (ADC1)
 #define PIN_LED_HIJAU   18
 #define PIN_LED_KUNING  19
 #define PIN_LED_MERAH   23
@@ -875,7 +872,7 @@ float thresholdRed      = {{ $activeDevice->threshold_red ?? 80.0 }};
 float calibrationOffset = {{ $activeDevice->calibration_offset ?? 0.0 }};
 int alertDelaySeconds   = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
-// (Klik tombol 'Download .ino' atau 'Salin Seluruh Kode Arduino' di atas untuk kode lengkap v1.4.0-PRO)</code></pre>
+// (Klik tombol 'Download .ino' atau 'Salin Seluruh Kode Arduino' di atas untuk kode lengkap v1.5.0-PRO-MAX9814)</code></pre>
                 </div>
             </div>
         </div>
@@ -1433,22 +1430,21 @@ int alertDelaySeconds   = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
         function buildFirmwareSource() {
             return `/* =========================================================================================
- * PEMBDA NOISE CONTROL & CLASSROOM MONITORING SYSTEM (v1.4.0-PRO)
+ * PEMBDA NOISE CONTROL & CLASSROOM MONITORING SYSTEM (v1.5.0-PRO-MAX9814)
  * Microcontroller : ESP32 (ESP-WROOM-32 / NodeMCU-32S)
- * Sensor Audio    : INMP441 (Digital I2S MEMS Microphone)
+ * Sensor Audio    : MAX9814 (Analog Microphone Amplifier with AGC)
  * Display         : OLED 1.3" I2C (SH1106, Address 0x3C via Adafruit_SH110X)
  * Indikator LED   : Hijau (18), Kuning (19), Merah (23)
  * Buzzer Alarm    : Active Buzzer (GPIO 4)
  * Cloud Server    : https://perguruanpembda.com/noisecontrol
  * =========================================================================================
  * PIN HARDWARE:
- * 1. INMP441 Microphone (I2S):
- *    - SCK  -> GPIO 26  (Serial Clock / BCLK)
- *    - WS   -> GPIO 25  (Word Select / LRCK)
- *    - SD   -> GPIO 32  (Serial Data Out)
- *    - VDD  -> 3.3V
- *    - GND  -> GND
- *    - L/R  -> GND (Left Channel)
+ * 1. Sensor Suara MAX9814 (Analog ADC1 - Wajib ADC1 karena ADC2 bentrok dengan WiFi):
+ *    - VDD  -> 3.3V ESP32 (JANGAN 5V agar sinyal OUT aman untuk ADC 3.3V ESP32)
+ *    - GND  -> GND ESP32
+ *    - OUT  -> GPIO 34 (ADC1_CH6)
+ *    - GAIN -> 3.3V (40 dB, direkomendasikan untuk ruang kelas) atau GND (50 dB)
+ *    - AR   -> Tidak perlu dihubungkan (biarkan mengambang)
  * 
  * 2. OLED 1.3" (I2C):
  *    - SDA  -> GPIO 21
@@ -1471,7 +1467,6 @@ int alertDelaySeconds   = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SH110X.h>
-#include <driver/i2s.h>
 #include <math.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -1487,18 +1482,15 @@ const char* SERVER_URL    = "https://perguruanpembda.com/noisecontrol/api/teleme
 
 // Token Alat (Salin dari dashboard https://perguruanpembda.com/noisecontrol)
 const char* DEVICE_TOKEN  = "${activeDeviceToken}";
-const char* FIRMWARE_VER  = "1.4.0-PRO";
+const char* FIRMWARE_VER  = "1.5.0-PRO-MAX9814";
 
 // ================= PIN MAPPING =================
-#define MIC_SCK  26
-#define MIC_WS   25
-#define MIC_SD   32
-#define I2S_PORT I2S_NUM_0
+#define MIC_ADC_PIN     34   // Pin OUT MAX9814 -> GPIO 34 (ADC1_CH6)
 
-#define PIN_LED_HIJAU   18
-#define PIN_LED_KUNING  19
-#define PIN_LED_MERAH   23
-#define PIN_BUZZER      4
+#define PIN_LED_HIJAU   18   // LED Hijau  (Aman)
+#define PIN_LED_KUNING  19   // LED Kuning (Sedikit Ribut)
+#define PIN_LED_MERAH   23   // LED Merah  (Terlalu Ribut)
+#define PIN_BUZZER      4    // Pin Buzzer Alarm (GPIO 4)
 
 Adafruit_SH1106G oled(128, 64, &Wire, -1);
 
@@ -1525,8 +1517,8 @@ volatile bool  isAlertSent               = false;
 char classNameBuf[32]                    = "Ruang Kelas";
 TaskHandle_t telemetryTaskHandle         = NULL;
 
-#define SAMPLES_COUNT 512
-int32_t samples[SAMPLES_COUNT];
+#define ADC_SAMPLES 256
+float sampleMv[ADC_SAMPLES];
 
 float rawDb        = 45.0f;
 float rawPeakDb    = 45.0f;
@@ -1534,62 +1526,32 @@ float currentDb    = 45.0f;
 float peakDb       = 45.0f;
 String currentStatus = "safe";
 
-void setupI2S() {
-    i2s_config_t config = {};
-    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
-    config.sample_rate = 16000;
-    config.bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT;
-    config.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
-    config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
-    config.intr_alloc_flags = 0;
-    config.dma_buf_count = 4;
-    config.dma_buf_len = 256;
-    config.use_apll = false;
-    config.tx_desc_auto_clear = false;
-    config.fixed_mclk = 0;
-
-    if (i2s_driver_install(I2S_PORT, &config, 0, nullptr) != ESP_OK) {
-        Serial.println("[I2S] Driver install gagal!");
-    }
-
-    i2s_pin_config_t pins = {};
-    pins.mck_io_num = I2S_PIN_NO_CHANGE;
-    pins.bck_io_num = MIC_SCK;
-    pins.ws_io_num = MIC_WS;
-    pins.data_out_num = I2S_PIN_NO_CHANGE;
-    pins.data_in_num = MIC_SD;
-
-    if (i2s_set_pin(I2S_PORT, &pins) != ESP_OK) {
-        Serial.println("[I2S] Set pin gagal!");
-    }
-
-    for (int i = 0; i < 4; i++) {
-        size_t dibaca = 0;
-        i2s_read(I2S_PORT, samples, sizeof(samples), &dibaca, pdMS_TO_TICKS(100));
-    }
+void setupMicADC() {
+    analogReadResolution(12);
+    analogSetPinAttenuation(MIC_ADC_PIN, ADC_11db);
+    pinMode(MIC_ADC_PIN, INPUT);
 }
 
 float readNoiseLevel() {
-    size_t bytesRead = 0;
-    esp_err_t hasil = i2s_read(I2S_PORT, samples, sizeof(samples), &bytesRead, pdMS_TO_TICKS(40));
-    int jumlah = bytesRead / sizeof(int32_t);
-    if (hasil != ESP_OK || jumlah == 0) return 35.0f;
-
-    static double prevX = 0.0;
-    static double prevY = 0.0;
-    double totalKuadrat = 0.0;
-
-    for (int i = 0; i < jumlah; i++) {
-        double x = (double)(samples[i] >> 8) / 8388608.0;
-        double y = x - prevX + 0.995 * prevY;
-        prevX = x;
-        prevY = y;
-        totalKuadrat += y * y;
+    double sumMv = 0.0;
+    for (int i = 0; i < ADC_SAMPLES; i++) {
+        float mv = (float)analogReadMilliVolts(MIC_ADC_PIN);
+        sampleMv[i] = mv;
+        sumMv += mv;
+        delayMicroseconds(80);
     }
 
-    double rms = sqrt(totalKuadrat / jumlah);
-    float dbfs = 20.0f * log10f((float)(rms > 0.000000001 ? rms : 0.000000001));
-    float dbSPL = dbfs + 118.0f;
+    double meanMv = sumMv / ADC_SAMPLES;
+    double sumSq = 0.0;
+    for (int i = 0; i < ADC_SAMPLES; i++) {
+        double ac = sampleMv[i] - meanMv;
+        sumSq += ac * ac;
+    }
+
+    double rmsMv = sqrt(sumSq / ADC_SAMPLES);
+    if (rmsMv < 1.0) rmsMv = 1.0;
+
+    float dbSPL = 20.0f * log10f((float)rmsMv) + 30.0f;
     return constrain(dbSPL, 32.0f, 115.0f);
 }
 
@@ -1881,6 +1843,7 @@ void handleSerialCommands() {
             WiFi.status() == WL_CONNECTED ? "TERHUBUNG" : "TERPUTUS",
             WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "-");
         Serial.printf("HTTP Code  : %d\\n", lastHttpCode);
+        Serial.printf("ADC Pin    : GPIO %d (%d mV)\\n", MIC_ADC_PIN, analogReadMilliVolts(MIC_ADC_PIN));
         Serial.printf("dB Tampil  : %.1f dB (Raw: %.1f, Offset: %.1f)\\n", currentDb, rawDb, calibrationOffset);
         Serial.printf("Ambang     : Hijau<%.0f | Kuning>=%.0f | Merah>=%.0f | Delay=%ds\\n",
             thresholdGreen, thresholdYellow, thresholdRed, alertDelaySeconds);
@@ -1926,10 +1889,10 @@ void setup() {
     oled.setCursor(8, 20);
     oled.println("PEMBDA NOISE MONITOR");
     oled.setCursor(18, 38);
-    oled.println("Menghubungkan...");
+    oled.println("MAX9814 Ready...");
     oled.display();
 
-    setupI2S();
+    setupMicADC();
 
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
@@ -2003,7 +1966,7 @@ void loop() {
         function copyFirmwareCode() {
             const fullFirmware = buildFirmwareSource();
             navigator.clipboard.writeText(fullFirmware).then(() => {
-                alert('✔ Seluruh Source Code Arduino ESP32 (v1.4.0-PRO) berhasil disalin ke clipboard! Siap di-paste ke Arduino IDE.');
+                alert('✔ Seluruh Source Code Arduino ESP32 (v1.5.0-PRO-MAX9814) berhasil disalin ke clipboard! Siap di-paste ke Arduino IDE.');
             });
         }
 

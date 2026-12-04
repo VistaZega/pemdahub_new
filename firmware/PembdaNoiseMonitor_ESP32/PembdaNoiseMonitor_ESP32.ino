@@ -1,20 +1,19 @@
 /* =========================================================================================
- * PEMBDA NOISE CONTROL & CLASSROOM MONITORING SYSTEM (v1.4.0-PRO)
+ * PEMBDA NOISE CONTROL & CLASSROOM MONITORING SYSTEM (v1.5.0-PRO - MAX9814)
  * Microcontroller : ESP32 (ESP-WROOM-32 / NodeMCU-32S)
- * Sensor Audio    : INMP441 (Digital I2S MEMS Microphone)
+ * Sensor Audio    : MAX9814 (Analog Microphone Amplifier with AGC)
  * Display         : OLED 1.3" I2C (SH1106, Address 0x3C via Adafruit_SH110X)
  * Indikator LED   : Hijau (18), Kuning (19), Merah (23)
  * Buzzer Alarm    : Active Buzzer (GPIO 4)
  * Cloud Server    : https://perguruanpembda.com/noisecontrol
  * =========================================================================================
  * PIN HARDWARE:
- * 1. INMP441 Microphone (I2S):
- *    - SCK  -> GPIO 26  (Serial Clock / BCLK)
- *    - WS   -> GPIO 25  (Word Select / LRCK)
- *    - SD   -> GPIO 32  (Serial Data Out)
- *    - VDD  -> 3.3V
- *    - GND  -> GND
- *    - L/R  -> GND (Left Channel)
+ * 1. Sensor Suara MAX9814 (Analog ADC1 - Wajib ADC1 karena ADC2 bentrok dengan WiFi):
+ *    - VDD  -> 3.3V ESP32 (JANGAN 5V agar sinyal OUT aman untuk ADC 3.3V ESP32)
+ *    - GND  -> GND ESP32
+ *    - OUT  -> GPIO 34 (ADC1_CH6)
+ *    - GAIN -> 3.3V (40 dB, direkomendasikan untuk ruang kelas) atau GND (50 dB)
+ *    - AR   -> Tidak perlu dihubungkan (biarkan mengambang)
  *
  * 2. OLED 1.3" (I2C):
  *    - SDA  -> GPIO 21
@@ -37,7 +36,6 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SH110X.h>
-#include <driver/i2s.h>
 #include <math.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -53,130 +51,93 @@ const char* SERVER_URL    = "https://perguruanpembda.com/noisecontrol/api/teleme
 
 // Token Alat (Salin dari dashboard https://perguruanpembda.com/noisecontrol)
 const char* DEVICE_TOKEN  = "nd_GANTI_DENGAN_TOKEN_ALAT_ANDA";
-const char* FIRMWARE_VER  = "1.4.0-PRO";
+const char* FIRMWARE_VER  = "1.5.0-PRO-MAX9814";
 
 // ================= PIN MAPPING =================
-#define MIC_SCK  26   // Pin SCK INMP441 (GPIO 26)
-#define MIC_WS   25   // Pin WS INMP441  (GPIO 25)
-#define MIC_SD   32   // Pin SD INMP441  (GPIO 32)
-#define I2S_PORT I2S_NUM_0
+#define MIC_ADC_PIN     34   // Pin OUT MAX9814 -> GPIO 34 (ADC1_CH6, aman saat WiFi aktif)
 
-#define PIN_LED_HIJAU   18
-#define PIN_LED_KUNING  19
-#define PIN_LED_MERAH   23
+#define PIN_LED_HIJAU   18   // LED Hijau  (Aman)
+#define PIN_LED_KUNING  19   // LED Kuning (Sedikit Ribut)
+#define PIN_LED_MERAH   23   // LED Merah  (Terlalu Ribut)
 #define PIN_BUZZER      4    // Pin Buzzer Alarm (GPIO 4)
 
 // Inisialisasi Layar OLED SH1106 (128x64 I2C)
 Adafruit_SH1106G oled(128, 64, &Wire, -1);
 
 // Ambang Batas Desibel Suara, Kalibrasi & Durasi Bising Konstan (Otomatis Sync OTA dari Server)
-volatile float thresholdGreen   = 55.0f; // < thresholdYellow : AMAN (LED Hijau)
-volatile float thresholdYellow  = 65.0f; // >= thresholdYellow : SEDANG (LED Kuning)
-volatile float thresholdRed     = 80.0f; // >= thresholdRed : BAHAYA (LED Merah + Buzzer)
-volatile float calibrationOffset = 0.0f; // Offset kalibrasi dari server (dB)
-volatile int   alertDelaySeconds = 30;   // Durasi bising konstan sebelum kirim WhatsApp
+volatile float thresholdGreen    = 55.0f; // < thresholdYellow : AMAN (LED Hijau)
+volatile float thresholdYellow   = 65.0f; // >= thresholdYellow : SEDANG (LED Kuning)
+volatile float thresholdRed      = 80.0f; // >= thresholdRed : BAHAYA (LED Merah + Buzzer)
+volatile float calibrationOffset = 0.0f;  // Offset kalibrasi dari server (dB)
+volatile int   alertDelaySeconds = 30;    // Durasi bising konstan sebelum kirim WhatsApp
 
 // Pelacak Durasi Bising Konstan (Filter Anti-False Alarm Dentuman Sesaat)
-unsigned long dangerStartTime = 0; // Waktu awal suara bising konstan >= thresholdRed
-int currentDangerSeconds = 0;      // Durasi bising konstan aktif dalam detik
+unsigned long dangerStartTime = 0;
+int currentDangerSeconds = 0;
 
-// Pelacak Buzzer agar suara buzzer sendiri tidak ikut terukur oleh mikrofon INMP441
+// Pelacak Buzzer agar suara buzzer sendiri tidak ikut terukur oleh mikrofon MAX9814
 bool isBuzzerActive = false;
 unsigned long lastBuzzerOffTime = 0;
 
 // Variabel Antar-Core (FreeRTOS Dual Core Async Telemetry + Spinlock Mutex)
 portMUX_TYPE dataMux = portMUX_INITIALIZER_UNLOCKED;
-volatile float sharedRawDb              = 45.0f;
-volatile float sharedRawPeak            = 45.0f;
-volatile int   sharedDangerSec          = 0;
+volatile float sharedRawDb               = 45.0f;
+volatile float sharedRawPeak             = 45.0f;
+volatile int   sharedDangerSec           = 0;
 volatile bool  requestImmediateTelemetry = false;
-volatile int   lastHttpCode             = 0;     // 200 = Cloud OK, <0 / >200 = Error
-volatile bool  isAlertSent              = false;
-char classNameBuf[32]                   = "Ruang Kelas";
-TaskHandle_t telemetryTaskHandle        = NULL;
+volatile int   lastHttpCode              = 0;
+volatile bool  isAlertSent               = false;
+char classNameBuf[32]                    = "Ruang Kelas";
+TaskHandle_t telemetryTaskHandle         = NULL;
 
-// Buffer Audio I2S
-#define SAMPLES_COUNT 512
-int32_t samples[SAMPLES_COUNT];
+// Buffer Sampling Analog MAX9814
+#define ADC_SAMPLES 256
+float sampleMv[ADC_SAMPLES];
 
-// State Audio & Filter High-Pass DC Blocker
+// State Audio
 float rawDb        = 45.0f;
 float rawPeakDb    = 45.0f;
 float currentDb    = 45.0f;
 float peakDb       = 45.0f;
 String currentStatus = "safe";
 
-// ================= SETUP I2S INMP441 =================
-void setupI2S() {
-    i2s_config_t config = {};
-    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
-    config.sample_rate = 16000;
-    config.bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT;
-    config.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
-    config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
-    config.intr_alloc_flags = 0;
-    config.dma_buf_count = 4;
-    config.dma_buf_len = 256;
-    config.use_apll = false;
-    config.tx_desc_auto_clear = false;
-    config.fixed_mclk = 0;
-
-    esp_err_t hasil = i2s_driver_install(I2S_PORT, &config, 0, nullptr);
-    if (hasil != ESP_OK) {
-        Serial.println("[I2S] Driver install gagal!");
-    }
-
-    i2s_pin_config_t pins = {};
-    pins.mck_io_num = I2S_PIN_NO_CHANGE;
-    pins.bck_io_num = MIC_SCK;
-    pins.ws_io_num = MIC_WS;
-    pins.data_out_num = I2S_PIN_NO_CHANGE;
-    pins.data_in_num = MIC_SD;
-
-    hasil = i2s_set_pin(I2S_PORT, &pins);
-    if (hasil != ESP_OK) {
-        Serial.println("[I2S] Set pin gagal!");
-    }
-
-    // Buang data awal mikrofon agar stabil
-    for (int i = 0; i < 4; i++) {
-        size_t dibaca = 0;
-        i2s_read(I2S_PORT, samples, sizeof(samples), &dibaca, pdMS_TO_TICKS(100));
-    }
+// ================= SETUP ADC MAX9814 =================
+void setupMicADC() {
+    analogReadResolution(12); // Resolusi 12-bit (0 - 4095)
+    analogSetPinAttenuation(MIC_ADC_PIN, ADC_11db); // Rentang pembacaan penuh ~0 - 3100 mV
+    pinMode(MIC_ADC_PIN, INPUT);
 }
 
-// ================= BACA SUARA & HITUNG DESIBEL (HIGH-PASS DC BLOCKER) =================
+// ================= BACA SUARA MAX9814 & HITUNG DESIBEL (RMS mV) =================
 float readNoiseLevel() {
-    size_t bytesRead = 0;
-    esp_err_t hasil = i2s_read(I2S_PORT, samples, sizeof(samples), &bytesRead, pdMS_TO_TICKS(40));
-    int jumlah = bytesRead / sizeof(int32_t);
+    double sumMv = 0.0;
 
-    if (hasil != ESP_OK || jumlah == 0) {
-        return 35.0f;
+    // Ambil 256 sampel dalam ~25 ms (~10 kHz) menggunakan kalibrasi mV bawaan ESP32
+    for (int i = 0; i < ADC_SAMPLES; i++) {
+        float mv = (float)analogReadMilliVolts(MIC_ADC_PIN);
+        sampleMv[i] = mv;
+        sumMv += mv;
+        delayMicroseconds(80);
     }
 
-    // High-pass DC-blocking filter persisten untuk menghilangkan DC offset & dengung sub-bass
-    static double prevX = 0.0;
-    static double prevY = 0.0;
-    double totalKuadrat = 0.0;
-
-    for (int i = 0; i < jumlah; i++) {
-        double x = (double)(samples[i] >> 8) / 8388608.0;
-        double y = x - prevX + 0.995 * prevY;
-        prevX = x;
-        prevY = y;
-        totalKuadrat += y * y;
+    // Hitung DC bias aktual MAX9814 (~1250 mV) lalu hitung AC RMS murni
+    double meanMv = sumMv / ADC_SAMPLES;
+    double sumSq = 0.0;
+    for (int i = 0; i < ADC_SAMPLES; i++) {
+        double ac = sampleMv[i] - meanMv;
+        sumSq += ac * ac;
     }
 
-    double rms = sqrt(totalKuadrat / jumlah);
-    float dbfs = 20.0f * log10f((float)(rms > 0.000000001 ? rms : 0.000000001));
+    double rmsMv = sqrt(sumSq / ADC_SAMPLES);
+    if (rmsMv < 1.0) rmsMv = 1.0;
 
-    // Konversi dBFS ke estimasi dB SPL (sensitivitas INMP441 -26 dBFS @ 94 dB SPL -> +118 dB)
-    float dbSPL = dbfs + 118.0f;
+    // Konversi RMS (mV) ke estimasi dB SPL untuk MAX9814 (Gain 40-50 dB)
+    // Hening ~3-10 mV (39-50 dB) | Bicara ~35-100 mV (61-70 dB) | Ribut ~300-700 mV (80-87 dB)
+    float dbSPL = 20.0f * log10f((float)rmsMv) + 30.0f;
     return constrain(dbSPL, 32.0f, 115.0f);
 }
 
-// ================= KONTROL STATUS & LED TIGA WARNA =================
+// ================= KONTROL STATUS & LED TIGA WARNA (HIJAU, KUNING, MERAH) =================
 void updateLedStatus(float db) {
     float tYellow = thresholdYellow;
     float tRed    = thresholdRed;
@@ -194,7 +155,6 @@ void updateLedStatus(float db) {
         digitalWrite(PIN_LED_HIJAU, LOW);
         currentStatus = "danger";
     } else {
-        // Jeda hening 2 detik sebelum mereset penghitung durasi bahaya
         if (dangerStartTime > 0) {
             if (quietTime == 0) quietTime = millis();
             if (millis() - quietTime >= 2000) {
@@ -221,9 +181,6 @@ void updateLedStatus(float db) {
 }
 
 // ================= KONTROL ALARM BUZZER BERTAHAP (3 TINGKAT) =================
-// TAHAP 1 (0-3 detik merah)  : Beep pendek 1x (200ms) sebagai peringatan awal
-// TAHAP 2 (3-10 detik merah) : DIAM — memberi kesempatan kelas mengondisikan diri
-// TAHAP 3 (>=10 detik merah) : Beep berulang (pip..pip..pip) + jeda 3,1 detik evaluasi
 void updateBuzzer(bool isDanger, int dangerSec) {
     static unsigned long cycleStart = 0;
     static bool wasDanger = false;
@@ -249,7 +206,6 @@ void updateBuzzer(bool isDanger, int dangerSec) {
             setBuzzer(false);
             wasDanger = false;
         }
-        // Reset initialBeepDone hanya jika durasi bahaya benar-benar sudah direset
         if (dangerStartTime == 0) {
             initialBeepDone = false;
         }
@@ -262,7 +218,6 @@ void updateBuzzer(bool isDanger, int dangerSec) {
         wasDanger = true;
     }
 
-    // TAHAP 1: Baru masuk merah (0-3 detik) -> Beep pendek 1x (200ms)
     if (dangerSec < 3) {
         if (!initialBeepDone) {
             if (now - cycleStart < 200) {
@@ -277,13 +232,11 @@ void updateBuzzer(bool isDanger, int dangerSec) {
         return;
     }
 
-    // TAHAP 2: Merah bertahan 3-10 detik -> DIAM (evaluasi)
     if (dangerSec < 10) {
         setBuzzer(false);
         return;
     }
 
-    // TAHAP 3: Merah konstan >= 10 detik -> Pip..pip..pip + jeda 3,1 detik
     unsigned long elapsed = (now - cycleStart) % 3600;
     bool beepOn = (elapsed < 100) || (elapsed >= 200 && elapsed < 300) || (elapsed >= 400 && elapsed < 500);
     setBuzzer(beepOn);
@@ -303,7 +256,6 @@ void drawOledDisplay(float db) {
     oled.clearDisplay();
     oled.setTextColor(SH110X_WHITE);
 
-    // 1. Header Bar: Nama Kelas + Status Koneksi Cloud
     oled.setTextSize(1);
     oled.setCursor(0, 0);
     String headerName = String(localClass);
@@ -323,7 +275,6 @@ void drawOledDisplay(float db) {
     }
     oled.drawFastHLine(0, 9, 128, SH110X_WHITE);
 
-    // 2. HERO: Angka Utama Desibel
     char dbBuf[8];
     dtostrf(db, 4, 1, dbBuf);
     String sDb = String(dbBuf);
@@ -338,7 +289,6 @@ void drawOledDisplay(float db) {
     oled.setCursor(startX + (sDb.length() * 18) + 4, 18);
     oled.print("dB");
 
-    // 3. Status Badge
     if (currentStatus == "danger") {
         oled.fillRoundRect(24, 38, 80, 11, 2, SH110X_WHITE);
         oled.setTextColor(SH110X_BLACK, SH110X_WHITE);
@@ -363,7 +313,6 @@ void drawOledDisplay(float db) {
         oled.print("Aman");
     }
 
-    // 4. Bar Graph VU-Meter Dinamis (Skala 35 dB - 100 dB)
     oled.drawRect(0, 53, 128, 8, SH110X_WHITE);
     int barWidth = map(constrain((int)db, 35, 100), 35, 100, 0, 124);
     if (barWidth > 0) {
@@ -377,25 +326,16 @@ void drawOledDisplay(float db) {
 
 // ================= KIRIM TELEMETRI KE CLOUD PEMBDAHUB =================
 void sendTelemetry(float db, float peak, int dangerDuration) {
-    if (WiFi.status() != WL_CONNECTED) {
-        return;
-    }
+    if (WiFi.status() != WL_CONNECTED) return;
 
     WiFiClientSecure secureClient;
     secureClient.setInsecure();
 
     HTTPClient http;
-    bool beginOk = false;
-    if (String(SERVER_URL).startsWith("https")) {
-        beginOk = http.begin(secureClient, SERVER_URL);
-    } else {
-        beginOk = http.begin(SERVER_URL);
-    }
-
-    if (!beginOk) {
-        lastHttpCode = -1;
-        return;
-    }
+    bool beginOk = String(SERVER_URL).startsWith("https")
+        ? http.begin(secureClient, SERVER_URL)
+        : http.begin(SERVER_URL);
+    if (!beginOk) { lastHttpCode = -1; return; }
 
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Accept", "application/json");
@@ -436,15 +376,8 @@ void sendTelemetry(float db, float peak, int dangerDuration) {
                 classNameBuf[sizeof(classNameBuf) - 1] = '\0';
                 portEXIT_CRITICAL(&dataMux);
             }
-        } else {
-            Serial.printf("[Telemetri Core-0] JSON Parse Error: %s\n", error.c_str());
         }
-    } else if (httpCode == 401 || httpCode == 404) {
-        Serial.println("[Telemetri Core-0] PERINGATAN: Token alat tidak valid/tidak terdaftar di server!");
-    } else if (httpCode < 0) {
-        Serial.printf("[Telemetri Core-0] Koneksi gagal: %s\n", http.errorToString(httpCode).c_str());
     }
-
     http.end();
 }
 
@@ -495,17 +428,18 @@ void handleSerialCommands() {
     cmd.toUpperCase();
 
     if (cmd == "STATUS") {
-        Serial.println("\n=== STATUS PEMBDA NOISE MONITOR ===");
+        Serial.println("\n=== STATUS PEMBDA NOISE MONITOR (MAX9814) ===");
         Serial.printf("Firmware   : %s\n", FIRMWARE_VER);
         Serial.printf("Server URL : %s\n", SERVER_URL);
         Serial.printf("WiFi       : %s (%s)\n",
             WiFi.status() == WL_CONNECTED ? "TERHUBUNG" : "TERPUTUS",
             WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "-");
         Serial.printf("HTTP Code  : %d\n", lastHttpCode);
+        Serial.printf("ADC Pin    : GPIO %d (%d mV)\n", MIC_ADC_PIN, analogReadMilliVolts(MIC_ADC_PIN));
         Serial.printf("dB Tampil  : %.1f dB (Raw: %.1f, Offset: %.1f)\n", currentDb, rawDb, calibrationOffset);
         Serial.printf("Ambang     : Hijau<%.0f | Kuning>=%.0f | Merah>=%.0f | Delay=%ds\n",
             thresholdGreen, thresholdYellow, thresholdRed, alertDelaySeconds);
-        Serial.println("=====================================\n");
+        Serial.println("===============================================\n");
     } else if (cmd == "TEST") {
         Serial.println("[Serial] Memicu pengiriman telemetri langsung ke server...");
         requestImmediateTelemetry = true;
@@ -517,7 +451,7 @@ void handleSerialCommands() {
 // ================= SETUP UTAMA =================
 void setup() {
     Serial.begin(115200);
-    Serial.println("\n[BOOT] Memulai Pembda Noise Control v" + String(FIRMWARE_VER));
+    Serial.println("\n[BOOT] Memulai Pembda Noise Control " + String(FIRMWARE_VER));
 
     pinMode(PIN_LED_HIJAU, OUTPUT);
     pinMode(PIN_LED_KUNING, OUTPUT);
@@ -529,10 +463,10 @@ void setup() {
     digitalWrite(PIN_LED_MERAH, LOW);
     digitalWrite(PIN_BUZZER, LOW);
 
-    // Self-Test Berurutan (Anti-Brownout)
-    digitalWrite(PIN_LED_HIJAU, HIGH);  delay(100); digitalWrite(PIN_LED_HIJAU, LOW);
-    digitalWrite(PIN_LED_KUNING, HIGH); delay(100); digitalWrite(PIN_LED_KUNING, LOW);
-    digitalWrite(PIN_LED_MERAH, HIGH);  delay(100); digitalWrite(PIN_LED_MERAH, LOW);
+    // Self-Test LED Hijau -> Kuning -> Merah -> Buzzer
+    digitalWrite(PIN_LED_HIJAU, HIGH);  delay(150); digitalWrite(PIN_LED_HIJAU, LOW);
+    digitalWrite(PIN_LED_KUNING, HIGH); delay(150); digitalWrite(PIN_LED_KUNING, LOW);
+    digitalWrite(PIN_LED_MERAH, HIGH);  delay(150); digitalWrite(PIN_LED_MERAH, LOW);
     digitalWrite(PIN_BUZZER, HIGH);     delay(80);  digitalWrite(PIN_BUZZER, LOW);
 
     Wire.begin(21, 22);
@@ -540,7 +474,7 @@ void setup() {
     delay(100);
 
     if (!oled.begin(0x3C, true)) {
-        Serial.println("[OLED] Inisialisasi OLED gagal! Periksa SDA(21)/SCL(22).");
+        Serial.println("[OLED] Inisialisasi OLED gagal!");
     }
 
     oled.setContrast(255);
@@ -550,10 +484,10 @@ void setup() {
     oled.setCursor(8, 20);
     oled.println("PEMBDA NOISE MONITOR");
     oled.setCursor(18, 38);
-    oled.println("Menghubungkan...");
+    oled.println("MAX9814 Ready...");
     oled.display();
 
-    setupI2S();
+    setupMicADC();
 
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
@@ -573,16 +507,7 @@ void setup() {
         Serial.println("\n[WiFi] Belum tersambung (lanjut reconnect otomatis di Core 0).");
     }
 
-    xTaskCreatePinnedToCore(
-        telemetryTask,
-        "TelemetryTask",
-        8192,
-        NULL,
-        1,
-        &telemetryTaskHandle,
-        0
-    );
-
+    xTaskCreatePinnedToCore(telemetryTask, "TelemetryTask", 8192, NULL, 1, &telemetryTaskHandle, 0);
     digitalWrite(PIN_LED_HIJAU, HIGH);
     Serial.println("[READY] Ketik STATUS atau TEST di Serial Monitor untuk diagnostik.");
 }
@@ -591,7 +516,6 @@ void setup() {
 void loop() {
     handleSerialCommands();
 
-    // 1. Baca desibel suara — abaikan saat buzzer sedang bunyi (+200ms gema) agar tidak memicu diri sendiri
     unsigned long now = millis();
     bool buzzerEchoWindow = isBuzzerActive || (lastBuzzerOffTime > 0 && (now - lastBuzzerOffTime < 200));
 
@@ -607,22 +531,18 @@ void loop() {
         }
     }
 
-    // Terapkan calibrationOffset dari server agar tampilan OLED & LED sama persis dengan Dashboard
     currentDb = constrain(rawDb + calibrationOffset, 25.0f, 130.0f);
     peakDb    = constrain(rawPeakDb + calibrationOffset, currentDb, 130.0f);
 
-    // 2. Kendalikan LED & Buzzer Bertahap
     updateLedStatus(currentDb);
     updateBuzzer(currentStatus == "danger", currentDangerSeconds);
 
-    // 3. Update data bersama ke Core 0 secara thread-safe
     portENTER_CRITICAL(&dataMux);
     sharedRawDb     = rawDb;
     sharedRawPeak   = rawPeakDb;
     sharedDangerSec = currentDangerSeconds;
     portEXIT_CRITICAL(&dataMux);
 
-    // Picu kirim instan saat durasi bising konstan baru mencapai target alertDelaySeconds
     static bool prevSustained = false;
     bool isSustained = (currentStatus == "danger" && currentDangerSeconds >= alertDelaySeconds);
     if (isSustained && !prevSustained) {
@@ -630,7 +550,6 @@ void loop() {
     }
     prevSustained = isSustained;
 
-    // 4. Render Layar OLED (~25 FPS)
     static unsigned long lastDisp = 0;
     if (now - lastDisp >= 40) {
         lastDisp = now;
