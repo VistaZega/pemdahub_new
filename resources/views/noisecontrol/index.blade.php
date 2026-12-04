@@ -16,48 +16,48 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
+            background-color: #eef2f6;
+            color: #0f172a;
         }
         .font-mono-code { font-family: 'JetBrains Mono', monospace; }
         .font-tech { font-family: 'Chakra Petch', sans-serif; }
 
         .led-indicator { transition: all 0.25s ease; }
-        .led-green-off  { background-color: #d1fae5; border: 2px solid #a7f3d0; opacity: 0.5; }
-        .led-green-on   { background-color: #10b981; border: 2px solid #059669; box-shadow: 0 0 16px rgba(16,185,129,0.6); }
-        .led-yellow-off { background-color: #fef3c7; border: 2px solid #fde68a; opacity: 0.5; }
-        .led-yellow-on  { background-color: #f59e0b; border: 2px solid #d97706; box-shadow: 0 0 16px rgba(245,158,11,0.6); }
-        .led-red-off    { background-color: #fee2e2; border: 2px solid #fecaca; opacity: 0.5; }
-        .led-red-on     { background-color: #ef4444; border: 2px solid #dc2626; box-shadow: 0 0 18px rgba(239,68,68,0.7); animation: pulse-red 0.8s infinite alternate; }
+        .led-green-off  { background-color: #064e3b; border: 2px solid #047857; opacity: 0.4; }
+        .led-green-on   { background-color: #10b981; border: 2px solid #a7f3d0; box-shadow: 0 0 18px #10b981, 0 0 32px rgba(16,185,129,0.7); }
+        .led-yellow-off { background-color: #78350f; border: 2px solid #b45309; opacity: 0.4; }
+        .led-yellow-on  { background-color: #f59e0b; border: 2px solid #fde68a; box-shadow: 0 0 18px #f59e0b, 0 0 32px rgba(245,158,11,0.7); }
+        .led-red-off    { background-color: #7f1d1d; border: 2px solid #b91c1c; opacity: 0.4; }
+        .led-red-on     { background-color: #ef4444; border: 2px solid #fecaca; box-shadow: 0 0 20px #ef4444, 0 0 36px rgba(239,68,68,0.85); animation: pulse-red 0.8s infinite alternate; }
 
         @keyframes pulse-red {
-            from { box-shadow: 0 0 10px rgba(239,68,68,0.5); }
-            to   { box-shadow: 0 0 24px rgba(239,68,68,0.9); }
+            from { box-shadow: 0 0 12px #ef4444; }
+            to   { box-shadow: 0 0 28px #ef4444, 0 0 42px rgba(239,68,68,0.9); }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+<body class="min-h-screen flex flex-col bg-[#eef2f6] text-slate-900">
 
-    <!-- Top Navigation -->
-    <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
+    <!-- Top Navigation (High-Contrast Navy) -->
+    <header class="bg-slate-900 text-white border-b-2 border-emerald-500 sticky top-0 z-40 shadow-md">
         <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shadow">
                     <i class="fa-solid fa-wave-square"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="font-tech font-bold text-lg text-slate-900">NoiseControl</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-code font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">ESP32</span>
+                        <span class="font-tech font-bold text-lg tracking-wide text-white">NoiseControl</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-code font-bold bg-emerald-500 text-slate-950">ESP32</span>
                     </div>
-                    <p class="text-[11px] text-slate-500 hidden sm:block">Monitor Kebisingan Kelas • Perguruan PEMBDA</p>
+                    <p class="text-[11px] text-slate-300 hidden sm:block">Monitor Kebisingan Kelas • Perguruan PEMBDA</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
                 @if($devices->count() > 0)
                 <select id="deviceSelector" onchange="window.location.href = '?device_id=' + this.value"
-                    class="bg-slate-50 text-slate-700 text-xs rounded-lg px-2.5 py-2 border border-slate-300 focus:outline-none focus:border-emerald-500 font-medium">
+                    class="bg-slate-800 text-white text-xs rounded-lg px-2.5 py-2 border border-slate-700 focus:outline-none focus:border-emerald-400 font-medium">
                     @foreach($devices as $dev)
                         <option value="{{ $dev->id }}" {{ $activeDevice && $activeDevice->id === $dev->id ? 'selected' : '' }}>
                             {{ $dev->classroom ? $dev->classroom->class_name : $dev->name }} ({{ $dev->device_uid }})
@@ -66,21 +66,21 @@
                 </select>
                 @endif
 
-                <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium">
+                <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-emerald-400 font-semibold">
                     <span class="relative flex h-2 w-2">
                         <span id="livePulsePing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span id="livePulseDot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        <span id="livePulseDot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
                     </span>
                     <span id="livePulseText" class="font-mono-code text-[11px]">LIVE</span>
                 </div>
 
                 @if(!$isUnlocked)
-                <button onclick="openUnlockModal()" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <button onclick="openUnlockModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-lock"></i> PIN
                 </button>
                 @endif
 
-                <button onclick="downloadFirmwareCode()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                <button onclick="downloadFirmwareCode()" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow transition">
                     <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Download .ino</span>
                 </button>
             </div>
@@ -105,26 +105,26 @@
 
         <!-- Ringkasan Singkat -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-                <div class="text-xs text-slate-500">Perangkat Online</div>
+            <div class="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-xl p-4 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Perangkat Online</div>
                 <div class="text-2xl font-bold font-tech text-slate-900 mt-1">
-                    {{ $stats['online_devices'] }} <span class="text-sm font-normal text-slate-400">/ {{ $stats['total_devices'] }}</span>
+                    {{ $stats['online_devices'] }} <span class="text-sm font-normal text-slate-500">/ {{ $stats['total_devices'] }}</span>
                 </div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-                <div class="text-xs text-slate-500">Notifikasi Hari Ini</div>
+            <div class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-xl p-4 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Notifikasi Hari Ini</div>
                 <div class="text-2xl font-bold font-tech text-rose-600 mt-1">{{ $stats['alerts_today'] }}</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-                <div class="text-xs text-slate-500">Rata-rata Hari Ini</div>
-                <div class="text-2xl font-bold font-tech text-slate-900 mt-1">
-                    <span id="statAvgDb">{{ $stats['avg_db_today'] ?: '--' }}</span> <span class="text-xs font-normal text-slate-400">dB</span>
+            <div class="bg-white border border-slate-200 border-l-4 border-l-indigo-500 rounded-xl p-4 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rata-rata Hari Ini</div>
+                <div class="text-2xl font-bold font-tech text-indigo-700 mt-1">
+                    <span id="statAvgDb">{{ $stats['avg_db_today'] ?: '--' }}</span> <span class="text-xs font-normal text-slate-500">dB</span>
                 </div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-                <div class="text-xs text-slate-500">Puncak Tertinggi</div>
+            <div class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-xl p-4 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Puncak Tertinggi</div>
                 <div class="text-2xl font-bold font-tech text-amber-600 mt-1">
-                    {{ $stats['max_db_today'] ?: '--' }} <span class="text-xs font-normal text-slate-400">dB</span>
+                    {{ $stats['max_db_today'] ?: '--' }} <span class="text-xs font-normal text-slate-500">dB</span>
                 </div>
             </div>
         </div>
@@ -158,31 +158,31 @@
 
                     <!-- Angka dB + 3 LED -->
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                        <!-- 3 LED -->
-                        <div class="sm:col-span-5 flex items-center justify-center gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <!-- 3 LED (Kontras Tinggi ala Panel Alat) -->
+                        <div class="sm:col-span-5 flex items-center justify-center gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-inner">
                             <div class="flex flex-col items-center gap-1.5">
-                                <div id="ledGreen" class="w-11 h-11 rounded-full led-indicator {{ ($activeDevice->last_status ?? 'safe') === 'safe' ? 'led-green-on' : 'led-green-off' }}"></div>
-                                <span class="text-[10px] font-semibold text-slate-600">TENANG</span>
+                                <div id="ledGreen" class="w-12 h-12 rounded-full led-indicator {{ ($activeDevice->last_status ?? 'safe') === 'safe' ? 'led-green-on' : 'led-green-off' }}"></div>
+                                <span class="text-[10px] font-bold text-emerald-400 tracking-wider">TENANG</span>
                             </div>
                             <div class="flex flex-col items-center gap-1.5">
-                                <div id="ledYellow" class="w-11 h-11 rounded-full led-indicator {{ ($activeDevice->last_status ?? '') === 'warning' ? 'led-yellow-on' : 'led-yellow-off' }}"></div>
-                                <span class="text-[10px] font-semibold text-slate-600">RAMAI</span>
+                                <div id="ledYellow" class="w-12 h-12 rounded-full led-indicator {{ ($activeDevice->last_status ?? '') === 'warning' ? 'led-yellow-on' : 'led-yellow-off' }}"></div>
+                                <span class="text-[10px] font-bold text-amber-400 tracking-wider">RAMAI</span>
                             </div>
                             <div class="flex flex-col items-center gap-1.5">
-                                <div id="ledRed" class="w-11 h-11 rounded-full led-indicator {{ ($activeDevice->last_status ?? '') === 'danger' ? 'led-red-on' : 'led-red-off' }}"></div>
-                                <span class="text-[10px] font-semibold text-slate-600">RIBUT</span>
+                                <div id="ledRed" class="w-12 h-12 rounded-full led-indicator {{ ($activeDevice->last_status ?? '') === 'danger' ? 'led-red-on' : 'led-red-off' }}"></div>
+                                <span class="text-[10px] font-bold text-rose-400 tracking-wider">RIBUT</span>
                             </div>
                         </div>
 
                         <!-- Level Suara -->
                         <div class="sm:col-span-7 space-y-2.5">
                             <div class="flex items-center justify-between">
-                                <span id="liveStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold
-                                    {{ ($activeDevice->last_status ?? 'safe') === 'danger' ? 'bg-rose-100 text-rose-700' : (($activeDevice->last_status ?? '') === 'warning' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700') }}">
+                                <span id="liveStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold shadow-sm
+                                    {{ ($activeDevice->last_status ?? 'safe') === 'danger' ? 'bg-rose-600 text-white' : (($activeDevice->last_status ?? '') === 'warning' ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white') }}">
                                     {{ ($activeDevice->last_status ?? 'safe') === 'danger' ? 'RIBUT (BAHAYA)' : (($activeDevice->last_status ?? '') === 'warning' ? 'RAMAI' : 'TENANG') }}
                                 </span>
-                                <span class="text-xs text-slate-500 font-mono-code">
-                                    Puncak: <strong id="livePeakDb" class="text-slate-800">{{ number_format($activeDevice->peak_db ?? 45.0, 1) }}</strong> dB
+                                <span class="text-xs text-slate-600 font-mono-code">
+                                    Puncak: <strong id="livePeakDb" class="text-slate-900">{{ number_format($activeDevice->peak_db ?? 45.0, 1) }}</strong> dB
                                 </span>
                             </div>
 
@@ -749,7 +749,7 @@
             if (vuBar) vuBar.style.width = Math.min(100, Math.max(0, ((db - 20) / 80) * 100)) + '%';
 
             if (onlineEl) {
-                onlineEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold ' + (isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500');
+                onlineEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold ' + (isOnline ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700');
                 onlineEl.innerText = isOnline ? 'Online' : 'Offline';
             }
 
@@ -757,20 +757,20 @@
             const ledY = document.getElementById('ledYellow');
             const ledR = document.getElementById('ledRed');
             if (ledG && ledY && ledR) {
-                ledG.className = 'w-11 h-11 rounded-full led-indicator ' + (status === 'safe' ? 'led-green-on' : 'led-green-off');
-                ledY.className = 'w-11 h-11 rounded-full led-indicator ' + (status === 'warning' ? 'led-yellow-on' : 'led-yellow-off');
-                ledR.className = 'w-11 h-11 rounded-full led-indicator ' + (status === 'danger' ? 'led-red-on' : 'led-red-off');
+                ledG.className = 'w-12 h-12 rounded-full led-indicator ' + (status === 'safe' ? 'led-green-on' : 'led-green-off');
+                ledY.className = 'w-12 h-12 rounded-full led-indicator ' + (status === 'warning' ? 'led-yellow-on' : 'led-yellow-off');
+                ledR.className = 'w-12 h-12 rounded-full led-indicator ' + (status === 'danger' ? 'led-red-on' : 'led-red-off');
             }
 
             if (badgeEl) {
                 if (status === 'danger') {
-                    badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+                    badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold shadow-sm bg-rose-600 text-white';
                     badgeEl.innerText = 'RIBUT (BAHAYA)';
                 } else if (status === 'warning') {
-                    badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700';
+                    badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold shadow-sm bg-amber-500 text-white';
                     badgeEl.innerText = 'RAMAI';
                 } else {
-                    badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+                    badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold shadow-sm bg-emerald-600 text-white';
                     badgeEl.innerText = 'TENANG';
                 }
             }
