@@ -6,9 +6,9 @@ use App\Models\Classroom;
 use App\Models\NoiseDevice;
 use App\Models\NoiseLog;
 use App\Models\School;
-use App\Services\WhatsAppService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -281,9 +281,7 @@ class NoiseControlController extends Controller
                 . "_SIM Terpadu PembdaHUB - Otomasi IoT Sekolah_";
 
             try {
-                /** @var WhatsAppService $waService */
-                $waService = app(WhatsAppService::class);
-                $resWali = $waService->sendMessage($wali['phone'], $message);
+                $resWali = $this->sendViaWablas($wali['phone'], $message);
                 if (!empty($resWali['success'])) {
                     $sentList[] = "Wali Kelas ({$wali['name']})";
                 } else {
@@ -309,9 +307,7 @@ class NoiseControlController extends Controller
                 . "_SIM Terpadu PembdaHUB - Pengawasan KBM_";
 
             try {
-                /** @var WhatsAppService $waService */
-                $waService = app(WhatsAppService::class);
-                $resKepsek = $waService->sendMessage($principalInfo['phone'], $principalMessage);
+                $resKepsek = $this->sendViaWablas($principalInfo['phone'], $principalMessage);
                 if (!empty($resKepsek['success'])) {
                     $sentList[] = "Kepala Sekolah ({$principalInfo['name']})";
                 } else {
@@ -459,14 +455,14 @@ class NoiseControlController extends Controller
                             . "_Sistem Otomasi SIM PembdaHUB - Perguruan Pembda Nias_";
 
                         try {
-                            /** @var WhatsAppService $waService */
-                            $waService = app(WhatsAppService::class);
-                            $res = $waService->sendMessage($waliInfo['phone'], $alertMessage);
+                            $res = $this->sendViaWablas($waliInfo['phone'], $alertMessage);
                             if (!empty($res['success'])) {
                                 $hasSentAny = true;
+                            } else {
+                                Log::warning("NoiseControl Wablas Alert to Wali failed: " . ($res['message'] ?? 'Unknown'));
                             }
                         } catch (\Throwable $e) {
-                            Log::error("NoiseControl WA Alert to Wali failed: " . $e->getMessage());
+                            Log::error("NoiseControl Wablas Alert to Wali failed: " . $e->getMessage());
                         }
                     }
 
@@ -486,14 +482,14 @@ class NoiseControlController extends Controller
                             . "_Sistem Pengawasan KBM Otomatis - SIM PembdaHUB_";
 
                         try {
-                            /** @var WhatsAppService $waService */
-                            $waService = app(WhatsAppService::class);
-                            $resKepsek = $waService->sendMessage($principalInfo['phone'], $principalMessage);
+                            $resKepsek = $this->sendViaWablas($principalInfo['phone'], $principalMessage);
                             if (!empty($resKepsek['success'])) {
                                 $hasSentAny = true;
+                            } else {
+                                Log::warning("NoiseControl Wablas Alert to Principal failed: " . ($resKepsek['message'] ?? 'Unknown'));
                             }
                         } catch (\Throwable $e) {
-                            Log::error("NoiseControl WA Alert to Principal failed: " . $e->getMessage());
+                            Log::error("NoiseControl Wablas Alert to Principal failed: " . $e->getMessage());
                         }
                     }
 
@@ -645,5 +641,49 @@ class NoiseControlController extends Controller
                 'alerts_today'   => NoiseLog::where('is_alert_triggered', true)->whereDate('created_at', Carbon::today())->count(),
             ],
         ]);
+    }
+
+    /**
+     * Kirim pesan WhatsApp khusus NoiseControl langsung melalui Wablas API
+     * (Terpisah dari Fonnte / Self-Hosted Baileys di admin PembdaHUB)
+     */
+    private function sendViaWablas(string $phone, string $message): array
+    {
+        $cleanPhone = preg_replace('/[^0-9]/', '', $phone);
+        if (str_starts_with($cleanPhone, '0')) {
+            $cleanPhone = '62' . substr($cleanPhone, 1);
+        } elseif (str_starts_with($cleanPhone, '8')) {
+            $cleanPhone = '62' . $cleanPhone;
+        }
+
+        if (empty($cleanPhone)) {
+            return ['success' => false, 'message' => 'Nomor WhatsApp tidak valid.'];
+        }
+
+        $baseUrl = rtrim((string) env('NOISECONTROL_WABLAS_URL', 'https://jkt.wablas.com'), '/');
+        $token   = (string) env('NOISECONTROL_WABLAS_TOKEN', 'iKvY49thwfA49ITexxfQI5Jv47xctdMgJjc8jj2zrrB348lJX9cZCZ4');
+
+        $response = Http::timeout(15)
+            ->withHeaders([
+                'Authorization' => $token,
+                'Accept'        => 'application/json',
+            ])
+            ->post("{$baseUrl}/api/send-message", [
+                'phone'   => $cleanPhone,
+                'message' => $message,
+            ]);
+
+        $data = $response->json();
+        if ($response->successful() && !empty($data['status'])) {
+            return [
+                'success' => true,
+                'message' => $data['message'] ?? 'Pesan terkirim via Wablas (Celes Blink).',
+            ];
+        }
+
+        return [
+            'success' => false,
+            'message' => $data['message'] ?? ("Wablas HTTP " . $response->status()),
+        ];
     }
 }
