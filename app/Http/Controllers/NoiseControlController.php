@@ -178,9 +178,9 @@ class NoiseControlController extends Controller
             'is_active'             => 'boolean',
         ]);
 
-        if ((float) $validated['threshold_green'] >= (float) $validated['threshold_yellow']
+        if ((float) $validated['threshold_green'] > (float) $validated['threshold_yellow']
             || (float) $validated['threshold_yellow'] >= (float) $validated['threshold_red']) {
-            $msg = 'Ambang batas harus berurutan: Hijau < Kuning < Merah.';
+            $msg = 'Ambang batas tidak valid: Batas Kuning harus lebih kecil dari Batas Merah.';
             if ($request->wantsJson()) {
                 return response()->json(['status' => 'error', 'message' => $msg], 422);
             }

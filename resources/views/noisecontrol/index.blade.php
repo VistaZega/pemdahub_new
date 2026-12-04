@@ -247,36 +247,48 @@
                         <input type="hidden" name="custom_recipient_name" value="{{ $activeDevice->custom_recipient_name }}">
                         <input type="hidden" name="custom_phone" value="{{ $activeDevice->custom_phone }}">
 
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="text-emerald-700 font-medium">Batas Tenang (Hijau)</span>
-                                <span id="labelThreshGreen" class="font-mono-code font-semibold">&lt; {{ $activeDevice->threshold_green }} dB</span>
+                        <input type="hidden" name="threshold_green" id="inputThreshGreen" value="{{ (int)$activeDevice->threshold_yellow }}">
+
+                        <!-- Visual Bar 3 Zona Simultan -->
+                        @php
+                            $yVal = (int)($activeDevice->threshold_yellow ?? 50);
+                            $rVal = (int)($activeDevice->threshold_red ?? 63);
+                            $gPct = max(10, min(80, (($yVal - 30) / 75) * 100));
+                            $yPct = max(5, min(80 - $gPct + 10, (($rVal - $yVal) / 75) * 100));
+                            $rPct = max(10, 100 - $gPct - $yPct);
+                        @endphp
+                        <div class="space-y-1.5">
+                            <div class="flex h-3 w-full rounded-full overflow-hidden border border-slate-300">
+                                <div id="zoneBarGreen" class="bg-emerald-500 transition-all duration-150" style="width: {{ $gPct }}%"></div>
+                                <div id="zoneBarYellow" class="bg-amber-400 transition-all duration-150" style="width: {{ $yPct }}%"></div>
+                                <div id="zoneBarRed" class="bg-rose-600 transition-all duration-150" style="width: {{ $rPct }}%"></div>
                             </div>
-                            <input type="range" name="threshold_green" min="30" max="85" step="1"
-                                value="{{ (int)$activeDevice->threshold_green }}"
-                                oninput="document.getElementById('labelThreshGreen').innerText = '< ' + this.value + ' dB'"
-                                class="w-full accent-emerald-600 cursor-pointer">
+                            <div class="grid grid-cols-3 gap-1 text-[10px] font-mono-code font-bold text-center">
+                                <div class="bg-emerald-50 text-emerald-800 border border-emerald-200 rounded py-1" id="zoneRangeGreen">&lt; {{ $yVal }} dB</div>
+                                <div class="bg-amber-50 text-amber-800 border border-amber-200 rounded py-1" id="zoneRangeYellow">{{ $yVal }} - {{ $rVal - 1 }} dB</div>
+                                <div class="bg-rose-50 text-rose-800 border border-rose-200 rounded py-1" id="zoneRangeRed">&ge; {{ $rVal }} dB</div>
+                            </div>
                         </div>
 
                         <div>
                             <div class="flex justify-between text-xs mb-1">
-                                <span class="text-amber-700 font-medium">Batas Ramai (Kuning)</span>
-                                <span id="labelThreshYellow" class="font-mono-code font-semibold">{{ $activeDevice->threshold_yellow }} dB</span>
+                                <span class="text-slate-700 font-semibold">Batas Hijau &rarr; Kuning</span>
+                                <span id="labelThreshYellow" class="font-mono-code font-bold text-amber-700">{{ $yVal }} dB</span>
                             </div>
-                            <input type="range" name="threshold_yellow" min="40" max="95" step="1"
-                                value="{{ (int)$activeDevice->threshold_yellow }}"
-                                oninput="document.getElementById('labelThreshYellow').innerText = this.value + ' dB'"
+                            <input type="range" name="threshold_yellow" id="sliderThreshYellow" min="30" max="95" step="1"
+                                value="{{ $yVal }}"
+                                oninput="syncThresholdSliders('yellow')"
                                 class="w-full accent-amber-500 cursor-pointer">
                         </div>
 
                         <div>
                             <div class="flex justify-between text-xs mb-1">
-                                <span class="text-rose-700 font-medium">Batas Ribut (Merah & WA)</span>
-                                <span id="labelThreshRed" class="font-mono-code font-semibold">&ge; {{ $activeDevice->threshold_red }} dB</span>
+                                <span class="text-slate-700 font-semibold">Batas Kuning &rarr; Merah (WA)</span>
+                                <span id="labelThreshRed" class="font-mono-code font-bold text-rose-700">{{ $rVal }} dB</span>
                             </div>
-                            <input type="range" name="threshold_red" min="50" max="105" step="1"
-                                value="{{ (int)$activeDevice->threshold_red }}"
-                                oninput="document.getElementById('labelThreshRed').innerText = '≥ ' + this.value + ' dB'"
+                            <input type="range" name="threshold_red" id="sliderThreshRed" min="35" max="105" step="1"
+                                value="{{ $rVal }}"
+                                oninput="syncThresholdSliders('red')"
                                 class="w-full accent-rose-600 cursor-pointer">
                         </div>
 
@@ -708,6 +720,42 @@
                     animation: { duration: 300 }
                 }
             });
+        }
+
+        function syncThresholdSliders(changed) {
+            const sYellow = document.getElementById('sliderThreshYellow');
+            const sRed = document.getElementById('sliderThreshRed');
+            const hGreen = document.getElementById('inputThreshGreen');
+            if (!sYellow || !sRed) return;
+
+            let y = parseInt(sYellow.value, 10);
+            let r = parseInt(sRed.value, 10);
+
+            if (changed === 'yellow' && y >= r - 1) {
+                r = Math.min(105, y + 2);
+                sRed.value = r;
+                if (y >= r) { y = r - 2; sYellow.value = y; }
+            } else if (changed === 'red' && r <= y + 1) {
+                y = Math.max(30, r - 2);
+                sYellow.value = y;
+                if (r <= y) { r = y + 2; sRed.value = r; }
+            }
+
+            if (hGreen) hGreen.value = y;
+            document.getElementById('labelThreshYellow').innerText = y + ' dB';
+            document.getElementById('labelThreshRed').innerText = r + ' dB';
+
+            document.getElementById('zoneRangeGreen').innerText = '< ' + y + ' dB';
+            document.getElementById('zoneRangeYellow').innerText = y + ' - ' + (r - 1) + ' dB';
+            document.getElementById('zoneRangeRed').innerText = '≥ ' + r + ' dB';
+
+            const gPct = Math.max(10, Math.min(80, ((y - 30) / 75) * 100));
+            const yPct = Math.max(5, Math.min(85 - gPct, ((r - y) / 75) * 100));
+            const rPct = Math.max(10, 100 - gPct - yPct);
+
+            document.getElementById('zoneBarGreen').style.width = gPct + '%';
+            document.getElementById('zoneBarYellow').style.width = yPct + '%';
+            document.getElementById('zoneBarRed').style.width = rPct + '%';
         }
 
         function pollLiveData() {
