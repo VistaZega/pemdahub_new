@@ -40,7 +40,7 @@
 
     <!-- Top Navigation (High-Contrast Navy) -->
     <header class="bg-slate-900 text-white border-b-2 border-emerald-500 sticky top-0 z-40 shadow-md">
-        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div class="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shadow">
                     <i class="fa-solid fa-wave-square"></i>
@@ -87,7 +87,7 @@
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+    <main class="w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
 
         @if(session('success'))
             <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
@@ -509,7 +509,7 @@
 
     </main>
 
-    <footer class="border-t border-slate-200 bg-white py-4 mt-8 text-center text-xs text-slate-400">
+    <footer class="border-t border-slate-200 bg-white py-4 mt-8 text-center text-xs text-slate-400 w-full px-4 sm:px-6 lg:px-8">
         SIM Terpadu PembdaHUB &copy; {{ date('Y') }} Perguruan PEMBDA Nias
     </footer>
 
