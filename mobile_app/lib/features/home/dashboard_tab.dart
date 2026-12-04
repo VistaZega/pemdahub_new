@@ -4,6 +4,7 @@ import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/student_service.dart';
+import '../ai/ai_tutor_screen.dart';
 
 class DashboardTab extends StatefulWidget {
   final UserProfile user;
@@ -577,12 +578,16 @@ class _DashboardTabState extends State<DashboardTab> {
                 onTap: widget.onOpenLms,
               ),
               _moduleShortcut(
-                icon: Icons.quiz_rounded,
-                label: 'CBT / AI',
+                icon: Icons.smart_toy_rounded,
+                label: 'Pembda AI',
                 color: AppTheme.warning,
-                badge: 'v1.2',
-                onTap: () =>
-                    _showComingSoon('Kuis CBT & AI Tutor', 'Fase 3 (v1.2)'),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AiTutorScreen(),
+                    ),
+                  );
+                },
               ),
             ],
           ),

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\SpaceController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\StudentMobileController;
 use App\Http\Controllers\Api\V1\StudentLmsMobileController;
+use App\Http\Controllers\Api\V1\StudentAiMobileController;
 
 // Public routes
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -57,5 +58,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/lms/assignments/{assignment}/submit', [StudentLmsMobileController::class, 'submitAssignment']);
         Route::post('/lms/quizzes/{quiz}/start', [StudentLmsMobileController::class, 'startQuiz']);
         Route::post('/lms/quizzes/attempts/{attempt}/submit', [StudentLmsMobileController::class, 'submitQuiz']);
+
+        // Pembda AI Tutor (Fase 3)
+        Route::get('/ai/overview', [StudentAiMobileController::class, 'overview']);
+        Route::post('/ai/conversations', [StudentAiMobileController::class, 'newConversation']);
+        Route::post('/ai/send', [StudentAiMobileController::class, 'sendMessage']);
     });
 });
