@@ -714,10 +714,12 @@ class NoiseControlController extends Controller
 
         $baseUrl = rtrim((string) env('NOISECONTROL_WABLAS_URL', 'https://jkt.wablas.com'), '/');
         $token   = (string) env('NOISECONTROL_WABLAS_TOKEN', 'iKvY49thwfA49ITexxfQI5Jv47xctdMgJjc8jj2zrrB348lJX9cZCZ4');
+        $secret  = trim((string) env('NOISECONTROL_WABLAS_SECRET', ''));
+        $authHeader = $secret !== '' ? "{$token}.{$secret}" : $token;
 
         $response = Http::timeout(15)
             ->withHeaders([
-                'Authorization' => $token,
+                'Authorization' => $authHeader,
                 'Accept'        => 'application/json',
             ])
             ->post("{$baseUrl}/api/send-message", [
