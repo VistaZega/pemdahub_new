@@ -178,6 +178,15 @@ class NoiseControlController extends Controller
             'is_active'             => 'boolean',
         ]);
 
+        if ((float) $validated['threshold_green'] >= (float) $validated['threshold_yellow']
+            || (float) $validated['threshold_yellow'] >= (float) $validated['threshold_red']) {
+            $msg = 'Ambang batas harus berurutan: Hijau < Kuning < Merah.';
+            if ($request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $msg], 422);
+            }
+            return back()->withErrors(['threshold_yellow' => $msg])->withInput();
+        }
+
         $device->update([
             'name'                  => $validated['name'],
             'school_id'             => $validated['school_id'] ?? null,
@@ -188,7 +197,7 @@ class NoiseControlController extends Controller
             'threshold_green'       => $validated['threshold_green'],
             'threshold_yellow'      => $validated['threshold_yellow'],
             'threshold_red'         => $validated['threshold_red'],
-            'calibration_offset'    => $validated['calibration_offset'] ?? 0.0,
+            'calibration_offset'    => $validated['calibration_offset'] ?? $device->calibration_offset ?? 0.0,
             'alert_delay_seconds'   => $validated['alert_delay_seconds'] ?? ($device->alert_delay_seconds ?: 30),
             'cooldown_minutes'      => $validated['cooldown_minutes'],
             'wa_enabled'            => $request->boolean('wa_enabled', true),
@@ -380,14 +389,16 @@ class NoiseControlController extends Controller
             ], 404);
         }
 
-        // 1. Baca data desibel dari sensor
-        $rawDb = (float) $request->input('db', 0);
-        $peakDb = (float) $request->input('peak_db', $rawDb);
+        // 1. Baca data desibel dari sensor (clamp ke rentang fisik yang masuk akal)
+        $rawDb = max(25.0, min(130.0, (float) $request->input('db', 0)));
+        $peakDb = max(25.0, min(130.0, (float) $request->input('peak_db', $rawDb)));
         $firmware = $request->input('firmware');
 
-        // Terapkan kalibrasi offset bila ada
-        $calibratedDb = round($rawDb + (float) $device->calibration_offset, 1);
-        $calibratedPeak = round(max($peakDb + (float) $device->calibration_offset, $calibratedDb), 1);
+        // Terapkan kalibrasi offset bila ada (kecuali jika firmware sudah menerapkan offset sendiri)
+        $offsetApplied = $request->boolean('offset_applied', false);
+        $offset = $offsetApplied ? 0.0 : (float) $device->calibration_offset;
+        $calibratedDb = round(max(25.0, min(130.0, $rawDb + $offset)), 1);
+        $calibratedPeak = round(max($peakDb + $offset, $calibratedDb), 1);
 
         // 2. Evaluasi status suara (Aman, Sedang, Bising)
         $status = $device->evaluateStatus($calibratedDb);
@@ -437,7 +448,7 @@ class NoiseControlController extends Controller
                     if (!empty($waliInfo['phone'])) {
                         $alertMessage = "🚨 *PERINGATAN KEBISINGAN KELAS (KONSTAN BERLANJUT)* 🚨\n\n"
                             . "Yth. Bapak/Ibu Wali Kelas *{$waliInfo['name']}*,\n"
-                            . "Sistem sensor IoT mendeteksi bahwa tingkat kebisingan di ruang kelas Anda telah melampaui batas aman secara *KONSTAN selama lebih dari 30 detik* ({$durasiDetik} detik).\n\n"
+                            . "Sistem sensor IoT mendeteksi bahwa tingkat kebisingan di ruang kelas Anda telah melampaui batas aman secara *KONSTAN selama {$requiredDelay} detik* (tercatat {$durasiDetik} detik).\n\n"
                             . "🏫 *Unit/Kelas:* {$className}\n"
                             . "📍 *Lokasi:* {$location}\n"
                             . "📊 *Tingkat Kebisingan:* *{$calibratedDb} dB* (Batas Bahaya: {$device->threshold_red} dB)\n"
@@ -464,7 +475,7 @@ class NoiseControlController extends Controller
                         $schoolName = $principalInfo['school_name'] ?? 'Unit Sekolah';
                         $principalMessage = "🚨 *LAPORAN KEBISINGAN KELAS (KONSTAN BERLANJUT)* 🚨\n\n"
                             . "Yth. Bapak/Ibu *{$principalInfo['name']}* ({$principalInfo['title']}),\n"
-                            . "Sistem sensor IoT mendeteksi terjadinya kebisingan tingkat tinggi yang berlangsung *KONSTAN selama lebih dari 30 detik* ({$durasiDetik} detik) pada unit sekolah Anda:\n\n"
+                            . "Sistem sensor IoT mendeteksi terjadinya kebisingan tingkat tinggi yang berlangsung *KONSTAN selama {$requiredDelay} detik* (tercatat {$durasiDetik} detik) pada unit sekolah Anda:\n\n"
                             . "🏫 *Unit/Kelas:* {$className}\n"
                             . "📍 *Lokasi Sensor:* {$location}\n"
                             . "📊 *Tingkat Kebisingan:* *{$calibratedDb} dB* (Batas Bahaya: {$device->threshold_red} dB)\n"
@@ -536,12 +547,14 @@ class NoiseControlController extends Controller
             'status'             => 'success',
             'device_id'          => $device->id,
             'device_uid'         => $device->device_uid,
+            'is_active'          => (bool) $device->is_active,
             'classroom'          => $device->classroom?->class_name ?? 'Umum',
             'current_db'         => $calibratedDb,
             'status_level'       => $status, // 'safe', 'warning', 'danger'
             'threshold_green'    => (float) $device->threshold_green,
             'threshold_yellow'   => (float) $device->threshold_yellow,
             'threshold_red'      => (float) $device->threshold_red,
+            'calibration_offset' => (float) ($device->calibration_offset ?? 0.0),
             'alert_delay'        => $requiredDelay,
             'danger_duration'    => $dangerDuration,
             'alert_triggered'    => ($status === 'danger' && ($dangerDuration >= $requiredDelay || $request->boolean('force_alert'))),
@@ -615,6 +628,7 @@ class NoiseControlController extends Controller
                 'threshold_green'    => (float) $activeDevice->threshold_green,
                 'threshold_yellow'   => (float) $activeDevice->threshold_yellow,
                 'threshold_red'      => (float) $activeDevice->threshold_red,
+                'calibration_offset' => (float) ($activeDevice->calibration_offset ?? 0.0),
                 'alert_delay_seconds'=> (int) ($activeDevice->alert_delay_seconds ?: 30),
                 'cooldown_remaining' => $activeDevice->getRemainingCooldownMinutes(),
                 'last_seen_diff'     => $activeDevice->last_seen_at ? $activeDevice->last_seen_at->diffForHumans() : 'Belum pernah',

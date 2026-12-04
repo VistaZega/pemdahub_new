@@ -494,8 +494,8 @@
                                 class="w-full accent-rose-500 bg-slate-800 h-2 rounded-lg cursor-pointer">
                         </div>
 
-                        <!-- Durasi Bising Konstan & Cooldown Notifikasi -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                        <!-- Durasi Bising Konstan, Cooldown & Kalibrasi -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
                             <div>
                                 <label class="text-[11px] text-slate-400 block mb-1">Durasi Konstan:</label>
                                 <div class="relative">
@@ -510,6 +510,14 @@
                                     <input type="number" name="cooldown_minutes" value="{{ $activeDevice->cooldown_minutes }}" min="1" max="120"
                                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono-code focus:outline-none focus:border-emerald-500">
                                     <span class="absolute right-2 top-1.5 text-[10px] text-slate-500">menit</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-400 block mb-1">Kalibrasi Mic:</label>
+                                <div class="relative">
+                                    <input type="number" name="calibration_offset" value="{{ $activeDevice->calibration_offset ?? 0 }}" min="-30" max="30" step="0.5"
+                                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono-code focus:outline-none focus:border-emerald-500">
+                                    <span class="absolute right-2 top-1.5 text-[10px] text-slate-500">dB</span>
                                 </div>
                             </div>
                             <div>
@@ -771,6 +779,9 @@
                     <p class="text-xs text-slate-400">Wiring Pinout Lengkap INMP441, OLED 1.3", LED 3 Warna, dan Source Code Siap Flash</p>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button onclick="downloadFirmwareCode()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-lg shadow-emerald-500/20">
+                        <i class="fa-solid fa-download"></i> Download .ino
+                    </button>
                     <button onclick="copyFirmwareCode()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-lg shadow-indigo-500/20">
                         <i class="fa-regular fa-copy"></i> Salin Seluruh Kode Arduino
                     </button>
@@ -840,12 +851,12 @@
             <!-- CODE PREVIEW BLOCK -->
             <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="font-mono-code">Firmware: PembdaNoiseMonitor_ESP32.ino (Otomatis Terisi Token Alat Aktif)</span>
-                    <span class="text-emerald-400 font-mono-code text-[11px]">✓ U8g2 & ArduinoJson Ready</span>
+                    <span class="font-mono-code">Firmware: PembdaNoiseMonitor_ESP32.ino v1.4.0-PRO (Otomatis Terisi Token Alat Aktif)</span>
+                    <span class="text-emerald-400 font-mono-code text-[11px]">✓ Adafruit_SH110X &amp; ArduinoJson Ready</span>
                 </div>
                 <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#060a12]">
-                    <pre class="p-4 text-xs font-mono-code text-slate-300 overflow-x-auto max-h-[380px] leading-relaxed"><code id="firmwareCodeBlock">// Cuplikan Konfigurasi Otomatis untuk Perangkat Ini:
-const char* SERVER_URL   = "https://perguruanpembda.com/noicecontrol/api/telemetry";
+                    <pre class="p-4 text-xs font-mono-code text-slate-300 overflow-x-auto max-h-[380px] leading-relaxed"><code id="firmwareCodeBlock">// Cuplikan Konfigurasi Otomatis untuk Perangkat Ini (v1.4.0-PRO):
+const char* SERVER_URL   = "https://perguruanpembda.com/noisecontrol/api/telemetry";
 const char* DEVICE_TOKEN = "{{ $activeDevice->device_token ?? 'nd_TOKEN_ALAT_ANDA' }}";
 
 // Pin Hardware (Tervalidasi Sesuai Rangkaian):
@@ -857,13 +868,14 @@ const char* DEVICE_TOKEN = "{{ $activeDevice->device_token ?? 'nd_TOKEN_ALAT_AND
 #define PIN_LED_MERAH   23
 #define PIN_BUZZER      4
 
-// Ambang Batas Default dari Server:
-float thresholdGreen   = {{ $activeDevice->threshold_green ?? 65.0 }};
-float thresholdYellow  = {{ $activeDevice->threshold_yellow ?? 75.0 }};
-float thresholdRed     = {{ $activeDevice->threshold_red ?? 80.0 }};
-int alertDelaySeconds  = {{ $activeDevice->alert_delay_seconds ?? 30 }};
+// Ambang Batas & Kalibrasi Default dari Server (Sync OTA):
+float thresholdGreen    = {{ $activeDevice->threshold_green ?? 55.0 }};
+float thresholdYellow   = {{ $activeDevice->threshold_yellow ?? 65.0 }};
+float thresholdRed      = {{ $activeDevice->threshold_red ?? 80.0 }};
+float calibrationOffset = {{ $activeDevice->calibration_offset ?? 0.0 }};
+int alertDelaySeconds   = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
-// (Klik tombol 'Salin Seluruh Kode Arduino' di atas untuk menyalin kode lengkap 1.3.0-PRO)</code></pre>
+// (Klik tombol 'Download .ino' atau 'Salin Seluruh Kode Arduino' di atas untuk kode lengkap v1.4.0-PRO)</code></pre>
                 </div>
             </div>
         </div>
@@ -1075,9 +1087,10 @@ int alertDelaySeconds  = {{ $activeDevice->alert_delay_seconds ?? 30 }};
     <script>
         const activeDeviceId = {{ $activeDevice ? $activeDevice->id : 'null' }};
         const activeDeviceToken = "{{ $activeDevice->device_token ?? '' }}";
-        let threshGreen = {{ $activeDevice->threshold_green ?? 65.0 }};
-        let threshYellow = {{ $activeDevice->threshold_yellow ?? 75.0 }};
+        let threshGreen = {{ $activeDevice->threshold_green ?? 55.0 }};
+        let threshYellow = {{ $activeDevice->threshold_yellow ?? 65.0 }};
         let threshRed = {{ $activeDevice->threshold_red ?? 80.0 }};
+        let calibOffset = {{ $activeDevice->calibration_offset ?? 0.0 }};
         let alertDelaySec = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
         // Initialize Waveform Chart
@@ -1418,16 +1431,15 @@ int alertDelaySeconds  = {{ $activeDevice->alert_delay_seconds ?? 30 }};
             });
         }
 
-        function copyFirmwareCode() {
-            // Copy populated firmware template (Firmware 1.3.0-PRO)
-            const fullFirmware = `/* =========================================================================================
- * PEMBDA NOISE CONTROL & CLASSROOM MONITORING SYSTEM
+        function buildFirmwareSource() {
+            return `/* =========================================================================================
+ * PEMBDA NOISE CONTROL & CLASSROOM MONITORING SYSTEM (v1.4.0-PRO)
  * Microcontroller : ESP32 (ESP-WROOM-32 / NodeMCU-32S)
  * Sensor Audio    : INMP441 (Digital I2S MEMS Microphone)
  * Display         : OLED 1.3" I2C (SH1106, Address 0x3C via Adafruit_SH110X)
  * Indikator LED   : Hijau (18), Kuning (19), Merah (23)
  * Buzzer Alarm    : Active Buzzer (GPIO 4)
- * Cloud Server    : https://perguruanpembda.com/noicecontrol
+ * Cloud Server    : https://perguruanpembda.com/noisecontrol
  * =========================================================================================
  * PIN HARDWARE:
  * 1. INMP441 Microphone (I2S):
@@ -1470,58 +1482,58 @@ int alertDelaySeconds  = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
 // ================= PENGATURAN WIFI & SERVER =================
 const char* WIFI_SSID     = "VST:BlackHole";      // Ganti dengan SSID WiFi/Hotspot Anda
-const char* WIFI_PASSWORD = "pelita31";          // Ganti dengan Password WiFi Anda
-const char* SERVER_URL    = "https://perguruanpembda.com/noicecontrol/api/telemetry";
+const char* WIFI_PASSWORD = "pelita31";           // Ganti dengan Password WiFi Anda
+const char* SERVER_URL    = "https://perguruanpembda.com/noisecontrol/api/telemetry";
 
-// Token Alat (Salin dari website perguruanpembda.com/noicecontrol)
+// Token Alat (Salin dari dashboard https://perguruanpembda.com/noisecontrol)
 const char* DEVICE_TOKEN  = "${activeDeviceToken}";
-const char* FIRMWARE_VER  = "1.3.0-PRO";
+const char* FIRMWARE_VER  = "1.4.0-PRO";
 
 // ================= PIN MAPPING =================
-#define MIC_SCK  26   // Pin SCK INMP441 (GPIO 26)
-#define MIC_WS   25   // Pin WS INMP441  (GPIO 25)
-#define MIC_SD   32   // Pin SD INMP441  (GPIO 32)
+#define MIC_SCK  26
+#define MIC_WS   25
+#define MIC_SD   32
 #define I2S_PORT I2S_NUM_0
 
 #define PIN_LED_HIJAU   18
 #define PIN_LED_KUNING  19
 #define PIN_LED_MERAH   23
-#define PIN_BUZZER      4    // Pin Buzzer Alarm (GPIO 4)
+#define PIN_BUZZER      4
 
-// Inisialisasi Layar OLED SH1106
 Adafruit_SH1106G oled(128, 64, &Wire, -1);
 
-// Ambang Batas Desibel Suara & Durasi Bising Konstan
-float thresholdGreen   = ${threshGreen}; // < 65 dB  : AMAN (LED Hijau)
-float thresholdYellow  = ${threshYellow}; // 65-75 dB : SEDANG (LED Kuning)
-float thresholdRed     = ${threshRed}; // >= 80 dB : BAHAYA / TERLALU RIBUT (LED Merah)
-int alertDelaySeconds  = ${alertDelaySec};   // Durasi bising konstan >= 30 detik baru kirim WhatsApp!
+// Ambang Batas, Kalibrasi & Durasi Bising Konstan (Otomatis Sync OTA dari Server)
+volatile float thresholdGreen    = ${threshGreen};
+volatile float thresholdYellow   = ${threshYellow};
+volatile float thresholdRed      = ${threshRed};
+volatile float calibrationOffset = ${calibOffset};
+volatile int   alertDelaySeconds = ${alertDelaySec};
 
-// Pelacak Durasi Bising Konstan (Filter Anti-False Alarm Dentuman Sesaat)
-unsigned long dangerStartTime = 0; // Waktu awal suara bising konstan >= thresholdRed
-int currentDangerSeconds = 0;       // Durasi bising konstan aktif dalam detik
+unsigned long dangerStartTime = 0;
+int currentDangerSeconds = 0;
 
-// Variabel Antar-Core (FreeRTOS Dual Core Async Telemetry)
-// Core 1 (Sensor & OLED Display) bebas 100% dari lag jaringan!
-// Core 0 (Background) mengurus transmisi HTTPS WiFi tanpa pernah membekukan layar.
-volatile float sharedDb               = 45.0f;
-volatile float sharedPeak             = 45.0f;
-volatile int   sharedDangerSec         = 0;
+bool isBuzzerActive = false;
+unsigned long lastBuzzerOffTime = 0;
+
+portMUX_TYPE dataMux = portMUX_INITIALIZER_UNLOCKED;
+volatile float sharedRawDb               = 45.0f;
+volatile float sharedRawPeak             = 45.0f;
+volatile int   sharedDangerSec           = 0;
 volatile bool  requestImmediateTelemetry = false;
-TaskHandle_t   telemetryTaskHandle     = NULL;
+volatile int   lastHttpCode              = 0;
+volatile bool  isAlertSent               = false;
+char classNameBuf[32]                    = "Ruang Kelas";
+TaskHandle_t telemetryTaskHandle         = NULL;
 
-// Buffer Audio I2S
 #define SAMPLES_COUNT 512
 int32_t samples[SAMPLES_COUNT];
 
-// Variabel Suara & Telemetri
-float currentDb = 45.0;
-float peakDb    = 45.0;
+float rawDb        = 45.0f;
+float rawPeakDb    = 45.0f;
+float currentDb    = 45.0f;
+float peakDb       = 45.0f;
 String currentStatus = "safe";
-String className     = "Ruang Kelas";
-bool isAlertSent = false;
 
-// ================= SETUP I2S INMP441 =================
 void setupI2S() {
     i2s_config_t config = {};
     config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
@@ -1536,9 +1548,8 @@ void setupI2S() {
     config.tx_desc_auto_clear = false;
     config.fixed_mclk = 0;
 
-    esp_err_t hasil = i2s_driver_install(I2S_PORT, &config, 0, nullptr);
-    if (hasil != ESP_OK) {
-        Serial.println("I2S driver install gagal!");
+    if (i2s_driver_install(I2S_PORT, &config, 0, nullptr) != ESP_OK) {
+        Serial.println("[I2S] Driver install gagal!");
     }
 
     i2s_pin_config_t pins = {};
@@ -1548,78 +1559,55 @@ void setupI2S() {
     pins.data_out_num = I2S_PIN_NO_CHANGE;
     pins.data_in_num = MIC_SD;
 
-    hasil = i2s_set_pin(I2S_PORT, &pins);
-    if (hasil != ESP_OK) {
-        Serial.println("I2S set pin gagal!");
+    if (i2s_set_pin(I2S_PORT, &pins) != ESP_OK) {
+        Serial.println("[I2S] Set pin gagal!");
     }
 
-    // Buang data awal mikrofon
     for (int i = 0; i < 4; i++) {
         size_t dibaca = 0;
         i2s_read(I2S_PORT, samples, sizeof(samples), &dibaca, pdMS_TO_TICKS(100));
     }
 }
 
-// ================= BACA SUARA & HITUNG DESIBEL (RESPONSIF) =================
 float readNoiseLevel() {
     size_t bytesRead = 0;
-    // 512 sampel @ 16kHz = 32ms audio, timeout 40ms menjamin pembacaan lancar tanpa hang
     esp_err_t hasil = i2s_read(I2S_PORT, samples, sizeof(samples), &bytesRead, pdMS_TO_TICKS(40));
     int jumlah = bytesRead / sizeof(int32_t);
+    if (hasil != ESP_OK || jumlah == 0) return 35.0f;
 
-    if (hasil != ESP_OK || jumlah == 0) {
-        return 35.0;
-    }
-
-    // Normalisasi audio 24-bit ke rentang -1.0 s.d +1.0
-    double total = 0;
-    double totalKuadrat = 0;
+    static double prevX = 0.0;
+    static double prevY = 0.0;
+    double totalKuadrat = 0.0;
 
     for (int i = 0; i < jumlah; i++) {
         double x = (double)(samples[i] >> 8) / 8388608.0;
-        total += x;
-        totalKuadrat += x * x;
+        double y = x - prevX + 0.995 * prevY;
+        prevX = x;
+        prevY = y;
+        totalKuadrat += y * y;
     }
 
-    // Hilangkan komponen DC Offset untuk mendapatkan RMS murni
-    double rata = total / jumlah;
-    double variansi = totalKuadrat / jumlah - (rata * rata);
-    if (variansi < 0) variansi = 0;
-
-    double rms = sqrt(variansi);
-    
-    // Hitung dBFS (-75 s.d -20 dBFS)
-    float dbfs = 20.0 * log10(rms > 0.000000001 ? rms : 0.000000001);
-
-    // Konversi dBFS ke estimasi dB SPL (Sound Pressure Level) yang realistis:
-    // Suara hening kamar: ~40-48 dB
-    // Percakapan sedang : ~60-70 dB
-    // Suara keras/tepuk : ~80-95 dB
-    float dbSPL = dbfs + 115.0f;
-    dbSPL = constrain(dbSPL, 35.0f, 110.0f);
-
-    return dbSPL;
+    double rms = sqrt(totalKuadrat / jumlah);
+    float dbfs = 20.0f * log10f((float)(rms > 0.000000001 ? rms : 0.000000001));
+    float dbSPL = dbfs + 118.0f;
+    return constrain(dbSPL, 32.0f, 115.0f);
 }
 
-// ================= KONTROL STATUS & LED TIGA WARNA =================
-// LED berubah LANGSUNG real-time tanpa delay — siswa bisa lihat indikator kelas secara instan.
 void updateLedStatus(float db) {
-    if (db >= thresholdRed) {
-        if (dangerStartTime == 0) {
-            dangerStartTime = millis();
-        }
-        currentDangerSeconds = (millis() - dangerStartTime) / 1000;
+    float tYellow = thresholdYellow;
+    float tRed    = thresholdRed;
+    static unsigned long quietTime = 0;
 
-        // LANGSUNG masuk status BAHAYA: LED Merah ON (tanpa filter kuning 3 detik)
+    if (db >= tRed) {
+        if (dangerStartTime == 0) dangerStartTime = millis();
+        currentDangerSeconds = (millis() - dangerStartTime) / 1000;
+        quietTime = 0;
+
         digitalWrite(PIN_LED_MERAH, HIGH);
         digitalWrite(PIN_LED_KUNING, LOW);
         digitalWrite(PIN_LED_HIJAU, LOW);
         currentStatus = "danger";
-    } 
-    else {
-        // Suara berada di bawah thresholdRed
-        // Berikan waktu jeda hening 2 detik sebelum mereset penghitung durasi bahaya
-        static unsigned long quietTime = 0;
+    } else {
         if (dangerStartTime > 0) {
             if (quietTime == 0) quietTime = millis();
             if (millis() - quietTime >= 2000) {
@@ -1631,14 +1619,12 @@ void updateLedStatus(float db) {
             quietTime = 0;
         }
 
-        if (db >= thresholdGreen) {
-            // ZONA 2: SEDIKIT RIBUT (Kuning ON, Merah & Hijau OFF)
+        if (db >= tYellow) {
             digitalWrite(PIN_LED_MERAH, LOW);
             digitalWrite(PIN_LED_KUNING, HIGH);
             digitalWrite(PIN_LED_HIJAU, LOW);
             currentStatus = "warning";
         } else {
-            // ZONA 1: AMAN / KONDUSIF (Hijau ON, Merah & Kuning OFF)
             digitalWrite(PIN_LED_MERAH, LOW);
             digitalWrite(PIN_LED_KUNING, LOW);
             digitalWrite(PIN_LED_HIJAU, HIGH);
@@ -1647,22 +1633,32 @@ void updateLedStatus(float db) {
     }
 }
 
-// ================= KONTROL ALARM BUZZER BERTAHAP (3 TINGKAT) =================
-// TAHAP 1 (0-3 detik merah)  : Beep pendek 1x (~200ms) sebagai peringatan awal
-// TAHAP 2 (3-10 detik merah) : DIAM — memberi kesempatan kelas mengondisikan diri
-// TAHAP 3 (≥10 detik merah)  : Beep berulang (pip..pip..pip) + jeda 3 detik evaluasi
-// Menggunakan digitalWrite murni (bebas crash LEDC, tanpa tone(), ramah active buzzer).
 void updateBuzzer(bool isDanger, int dangerSec) {
     static unsigned long cycleStart = 0;
     static bool wasDanger = false;
-    static bool initialBeepDone = false;  // Sudah beep pendek 1x di tahap awal?
+    static bool initialBeepDone = false;
+
+    auto setBuzzer = [](bool on) {
+        if (on) {
+            if (!isBuzzerActive) {
+                digitalWrite(PIN_BUZZER, HIGH);
+                isBuzzerActive = true;
+            }
+        } else {
+            if (isBuzzerActive) {
+                digitalWrite(PIN_BUZZER, LOW);
+                isBuzzerActive = false;
+                lastBuzzerOffTime = millis();
+            }
+        }
+    };
 
     if (!isDanger) {
         if (wasDanger) {
-            digitalWrite(PIN_BUZZER, LOW);
+            setBuzzer(false);
             wasDanger = false;
-            initialBeepDone = false;
         }
+        if (dangerStartTime == 0) initialBeepDone = false;
         return;
     }
 
@@ -1670,93 +1666,79 @@ void updateBuzzer(bool isDanger, int dangerSec) {
     if (!wasDanger) {
         cycleStart = now;
         wasDanger = true;
-        initialBeepDone = false;
     }
 
-    // TAHAP 1: Baru masuk merah (0-3 detik) → Beep pendek 1x (200ms)
     if (dangerSec < 3) {
         if (!initialBeepDone) {
-            // Hanya bunyi sekali di awal
-            unsigned long elapsed = now - cycleStart;
-            if (elapsed < 200) {
-                digitalWrite(PIN_BUZZER, HIGH);  // Beep pendek 200ms
+            if (now - cycleStart < 200) {
+                setBuzzer(true);
             } else {
-                digitalWrite(PIN_BUZZER, LOW);
+                setBuzzer(false);
                 initialBeepDone = true;
             }
         } else {
-            digitalWrite(PIN_BUZZER, LOW);  // Sudah beep, diam
+            setBuzzer(false);
         }
         return;
     }
 
-    // TAHAP 2: Merah bertahan 3-10 detik → DIAM (evaluasi, beri waktu kelas)
     if (dangerSec < 10) {
-        digitalWrite(PIN_BUZZER, LOW);
+        setBuzzer(false);
         return;
     }
 
-    // TAHAP 3: Merah konstan ≥ 10 detik → Bunyi berulang (pip..pip..pip + jeda 3 detik)
-    // Siklus total = 3600 ms (500 ms pola bunyi + 3100 ms jeda evaluasi tanpa distorsi mikrofon)
     unsigned long elapsed = (now - cycleStart) % 3600;
-
-    if (elapsed < 100) {
-        digitalWrite(PIN_BUZZER, HIGH); // Bip 1
-    } else if (elapsed < 200) {
-        digitalWrite(PIN_BUZZER, LOW);
-    } else if (elapsed < 300) {
-        digitalWrite(PIN_BUZZER, HIGH); // Bip 2
-    } else if (elapsed < 400) {
-        digitalWrite(PIN_BUZZER, LOW);
-    } else if (elapsed < 500) {
-        digitalWrite(PIN_BUZZER, HIGH); // Bip 3
-    } else {
-        // Hening 3,1 detik: Memastikan mikrofon mengukur desibel asli ruang kelas tanpa terpapar suara buzzer sendiri
-        digitalWrite(PIN_BUZZER, LOW);
-    }
+    bool beepOn = (elapsed < 100) || (elapsed >= 200 && elapsed < 300) || (elapsed >= 400 && elapsed < 500);
+    setBuzzer(beepOn);
 }
 
-// ================= GAMBAR TAMPILAN OLED 1.3 INCH (HERO dB & TEKS SANGAT JELAS) =================
 void drawOledDisplay(float db) {
+    char localClass[32];
+    portENTER_CRITICAL(&dataMux);
+    strncpy(localClass, classNameBuf, sizeof(localClass) - 1);
+    localClass[sizeof(localClass) - 1] = '\\0';
+    portEXIT_CRITICAL(&dataMux);
+
+    int httpStatus = lastHttpCode;
+    float tRed = thresholdRed;
+
     oled.clearDisplay();
     oled.setTextColor(SH110X_WHITE);
 
-    // 1. Header Bar: Teks Title Case Bersih (Gaya Huruf Normal, Bukan Kapital Kaku)
     oled.setTextSize(1);
     oled.setCursor(0, 0);
-    String headerName = className;
-    if (headerName == "" || headerName == "Ruang Kelas") headerName = "Pembda Hub";
-    if (headerName.length() > 10) headerName = headerName.substring(0, 10);
+    String headerName = String(localClass);
+    if (headerName.length() == 0 || headerName == "Ruang Kelas") headerName = "Pembda Hub";
+    if (headerName.length() > 11) headerName = headerName.substring(0, 11);
     oled.print(headerName);
 
-    oled.setCursor(84, 0);
-    if (WiFi.status() == WL_CONNECTED) {
-        oled.print("Wifi On");
-    } else {
+    oled.setCursor(78, 0);
+    if (WiFi.status() != WL_CONNECTED) {
         oled.print("Offline");
+    } else if (httpStatus == 200) {
+        oled.print("Cloud OK");
+    } else if (httpStatus != 0) {
+        oled.printf("Err %d", httpStatus);
+    } else {
+        oled.print("Wifi On");
     }
     oled.drawFastHLine(0, 9, 128, SH110X_WHITE);
 
-    // 2. HERO: Angka Utama Desibel (Besar, Tebal, Center-Stage)
     char dbBuf[8];
     dtostrf(db, 4, 1, dbBuf);
     String sDb = String(dbBuf);
     sDb.trim();
 
-    // Hitung posisi horizontal agar pas di tengah layar (100 px total)
     int startX = (sDb.length() > 4) ? 4 : 14;
-
-    oled.setTextSize(3); // Font besar Size 3 (18x21 px)
+    oled.setTextSize(3);
     oled.setCursor(startX, 13);
     oled.print(sDb);
 
-    oled.setTextSize(2); // Satuan dB Size 2 (12x16 px)
+    oled.setTextSize(2);
     oled.setCursor(startX + (sDb.length() * 18) + 4, 18);
     oled.print("dB");
 
-    // 3. Status Badge: Ramping, Elegan & Menggunakan Teks Normal (Title Case)
     if (currentStatus == "danger") {
-        // Mode Bahaya / Ribut: Kotak Peringatan Menyala dengan Indikator Durasi Detik
         oled.fillRoundRect(24, 38, 80, 11, 2, SH110X_WHITE);
         oled.setTextColor(SH110X_BLACK, SH110X_WHITE);
         oled.setTextSize(1);
@@ -1769,60 +1751,49 @@ void drawOledDisplay(float db) {
         }
         oled.setTextColor(SH110X_WHITE);
     } else if (currentStatus == "warning") {
-        // Mode Waspada / Sedang: Garis Tipis Elegan
         oled.drawRoundRect(32, 38, 64, 11, 2, SH110X_WHITE);
         oled.setTextSize(1);
         oled.setCursor(46, 40);
         oled.print("Sedang");
     } else {
-        // Mode Aman / Kondusif: Garis Tipis Elegan
         oled.drawRoundRect(32, 38, 64, 11, 2, SH110X_WHITE);
         oled.setTextSize(1);
         oled.setCursor(52, 40);
         oled.print("Aman");
     }
 
-    // 4. Bar Graph VU-Meter Dinamis (Skala 35 dB - 100 dB) di Bagian Bawah
     oled.drawRect(0, 53, 128, 8, SH110X_WHITE);
     int barWidth = map(constrain((int)db, 35, 100), 35, 100, 0, 124);
     if (barWidth > 0) {
         oled.fillRect(2, 55, barWidth, 4, SH110X_WHITE);
     }
-    // Garis Batas Ambang Merah (Threshold 80 dB)
-    int redMarkerX = map((int)thresholdRed, 35, 100, 0, 124) + 2;
+    int redMarkerX = map(constrain((int)tRed, 35, 100), 35, 100, 0, 124) + 2;
     oled.drawFastVLine(redMarkerX, 52, 10, SH110X_WHITE);
 
     oled.display();
 }
 
-// ================= KIRIM TELEMETRI KE CLOUD PEMBDAHUB =================
-// Dijalankan di Core 0 background task sehingga Core 1 (Sensor & Layar) bebas dari lag jaringan!
 void sendTelemetry(float db, float peak, int dangerDuration) {
-    if (WiFi.status() != WL_CONNECTED) {
-        return; // Lewati jika offline
-    }
+    if (WiFi.status() != WL_CONNECTED) return;
 
     WiFiClientSecure secureClient;
-    secureClient.setInsecure(); // Mengizinkan HTTPS tanpa validasi sertifikat CA
+    secureClient.setInsecure();
 
     HTTPClient http;
-    bool beginOk = false;
-    if (String(SERVER_URL).startsWith("https")) {
-        beginOk = http.begin(secureClient, SERVER_URL);
-    } else {
-        beginOk = http.begin(SERVER_URL);
-    }
-
-    if (!beginOk) return;
+    bool beginOk = String(SERVER_URL).startsWith("https")
+        ? http.begin(secureClient, SERVER_URL)
+        : http.begin(SERVER_URL);
+    if (!beginOk) { lastHttpCode = -1; return; }
 
     http.addHeader("Content-Type", "application/json");
+    http.addHeader("Accept", "application/json");
     http.addHeader("X-Device-Token", DEVICE_TOKEN);
-    http.setTimeout(4000);
+    http.setTimeout(5000);
 
     StaticJsonDocument<256> doc;
     doc["token"]           = DEVICE_TOKEN;
-    doc["db"]              = db;
-    doc["peak_db"]         = peak;
+    doc["db"]              = roundf(db * 10.0f) / 10.0f;
+    doc["peak_db"]         = roundf(peak * 10.0f) / 10.0f;
     doc["danger_duration"] = dangerDuration;
     doc["firmware"]        = FIRMWARE_VER;
 
@@ -1830,30 +1801,37 @@ void sendTelemetry(float db, float peak, int dangerDuration) {
     serializeJson(doc, jsonString);
 
     int httpCode = http.POST(jsonString);
-    Serial.printf("[Telemetri Core-0] Kirim %0.1f dB (Bising: %ds) | Response: %d\\n", db, dangerDuration, httpCode);
+    lastHttpCode = httpCode;
+    Serial.printf("[Telemetri Core-0] Kirim %.1f dB (Bising: %ds) | HTTP: %d\\n", db, dangerDuration, httpCode);
 
     if (httpCode == 200) {
         String response = http.getString();
-        StaticJsonDocument<512> resDoc;
+        StaticJsonDocument<1024> resDoc;
         DeserializationError error = deserializeJson(resDoc, response);
 
         if (!error) {
-            if (resDoc.containsKey("threshold_green")) thresholdGreen = resDoc["threshold_green"];
-            if (resDoc.containsKey("threshold_yellow")) thresholdYellow = resDoc["threshold_yellow"];
-            if (resDoc.containsKey("threshold_red")) thresholdRed = resDoc["threshold_red"];
-            if (resDoc.containsKey("alert_delay")) alertDelaySeconds = resDoc["alert_delay"];
-            if (resDoc.containsKey("classroom")) className = resDoc["classroom"].as<String>();
-            if (resDoc.containsKey("alert_sent")) isAlertSent = resDoc["alert_sent"];
+            if (resDoc.containsKey("threshold_green"))    thresholdGreen    = resDoc["threshold_green"].as<float>();
+            if (resDoc.containsKey("threshold_yellow"))   thresholdYellow   = resDoc["threshold_yellow"].as<float>();
+            if (resDoc.containsKey("threshold_red"))      thresholdRed      = resDoc["threshold_red"].as<float>();
+            if (resDoc.containsKey("calibration_offset")) calibrationOffset = resDoc["calibration_offset"].as<float>();
+            if (resDoc.containsKey("alert_delay"))        alertDelaySeconds = resDoc["alert_delay"].as<int>();
+            if (resDoc.containsKey("alert_sent"))         isAlertSent       = resDoc["alert_sent"].as<bool>();
+
+            if (resDoc.containsKey("classroom")) {
+                const char* cls = resDoc["classroom"] | "Ruang Kelas";
+                portENTER_CRITICAL(&dataMux);
+                strncpy(classNameBuf, cls, sizeof(classNameBuf) - 1);
+                classNameBuf[sizeof(classNameBuf) - 1] = '\\0';
+                portEXIT_CRITICAL(&dataMux);
+            }
         }
     }
     http.end();
 }
 
-// ================= BACKGROUND TASK DI CORE 0 (ASINKRON / MULTITHREADING) =================
-// Menjalankan koneksi WiFi & transmisi HTTPS di Core 0 tanpa pernah membekukan loop utama di Core 1
 void telemetryTask(void *pvParameters) {
     unsigned long lastSendTime = 0;
-    const unsigned long TELEMETRY_INTERVAL_MS = 4000; // Kirim rutin tiap 4 detik
+    const unsigned long TELEMETRY_INTERVAL_MS = 4000;
 
     for (;;) {
         unsigned long now = millis();
@@ -1868,79 +1846,95 @@ void telemetryTask(void *pvParameters) {
 
         if (shouldSend) {
             lastSendTime = now;
-            float sDb = sharedDb;
-            float sPeak = sharedPeak;
+            portENTER_CRITICAL(&dataMux);
+            float sDb = sharedRawDb;
+            float sPeak = sharedRawPeak;
             int sDur = sharedDangerSec;
+            portEXIT_CRITICAL(&dataMux);
             sendTelemetry(sDb, sPeak, sDur);
         }
 
-        // Coba koneksi ulang WiFi jika terputus (di Core 0 background)
         if (WiFi.status() != WL_CONNECTED) {
             static unsigned long lastReconnect = 0;
             if (now - lastReconnect >= 10000) {
                 lastReconnect = now;
-                Serial.println("[WiFi Background] Reconnecting...");
+                Serial.println("[WiFi Background] Mencoba menyambung ulang...");
                 WiFi.reconnect();
             }
         }
 
-        // Delay 100ms di Core 0 agar FreeRTOS Task Watchdog Timer (TWDT) rileks
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
 
-// ================= SETUP UTAMA =================
+void handleSerialCommands() {
+    if (!Serial.available()) return;
+    String cmd = Serial.readStringUntil('\\n');
+    cmd.trim();
+    cmd.toUpperCase();
+
+    if (cmd == "STATUS") {
+        Serial.println("\\n=== STATUS PEMBDA NOISE MONITOR ===");
+        Serial.printf("Firmware   : %s\\n", FIRMWARE_VER);
+        Serial.printf("Server URL : %s\\n", SERVER_URL);
+        Serial.printf("WiFi       : %s (%s)\\n",
+            WiFi.status() == WL_CONNECTED ? "TERHUBUNG" : "TERPUTUS",
+            WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "-");
+        Serial.printf("HTTP Code  : %d\\n", lastHttpCode);
+        Serial.printf("dB Tampil  : %.1f dB (Raw: %.1f, Offset: %.1f)\\n", currentDb, rawDb, calibrationOffset);
+        Serial.printf("Ambang     : Hijau<%.0f | Kuning>=%.0f | Merah>=%.0f | Delay=%ds\\n",
+            thresholdGreen, thresholdYellow, thresholdRed, alertDelaySeconds);
+        Serial.println("=====================================\\n");
+    } else if (cmd == "TEST") {
+        Serial.println("[Serial] Memicu pengiriman telemetri langsung ke server...");
+        requestImmediateTelemetry = true;
+    } else if (cmd == "HELP") {
+        Serial.println("Perintah Serial: STATUS | TEST | HELP");
+    }
+}
+
 void setup() {
     Serial.begin(115200);
 
-    // Setup Pin LED & Buzzer
     pinMode(PIN_LED_HIJAU, OUTPUT);
     pinMode(PIN_LED_KUNING, OUTPUT);
     pinMode(PIN_LED_MERAH, OUTPUT);
     pinMode(PIN_BUZZER, OUTPUT);
 
-    // Pastikan semua output mati diawal
     digitalWrite(PIN_LED_HIJAU, LOW);
     digitalWrite(PIN_LED_KUNING, LOW);
     digitalWrite(PIN_LED_MERAH, LOW);
     digitalWrite(PIN_BUZZER, LOW);
 
-    // Self-Test Berurutan yang Aman (Menghindari lonjakan arus / Brownout ESP32):
-    digitalWrite(PIN_LED_HIJAU, HIGH); delay(100); digitalWrite(PIN_LED_HIJAU, LOW);
+    digitalWrite(PIN_LED_HIJAU, HIGH);  delay(100); digitalWrite(PIN_LED_HIJAU, LOW);
     digitalWrite(PIN_LED_KUNING, HIGH); delay(100); digitalWrite(PIN_LED_KUNING, LOW);
-    digitalWrite(PIN_LED_MERAH, HIGH); delay(100); digitalWrite(PIN_LED_MERAH, LOW);
-    digitalWrite(PIN_BUZZER, HIGH); delay(80); digitalWrite(PIN_BUZZER, LOW);
+    digitalWrite(PIN_LED_MERAH, HIGH);  delay(100); digitalWrite(PIN_LED_MERAH, LOW);
+    digitalWrite(PIN_BUZZER, HIGH);     delay(80);  digitalWrite(PIN_BUZZER, LOW);
 
-    // Inisialisasi I2C OLED
     Wire.begin(21, 22);
     Wire.setClock(400000);
     delay(100);
 
     if (!oled.begin(0x3C, true)) {
-        Serial.println("Inisialisasi OLED gagal!");
+        Serial.println("[OLED] Inisialisasi OLED gagal!");
     }
 
     oled.setContrast(255);
     oled.clearDisplay();
     oled.setTextColor(SH110X_WHITE);
     oled.setTextSize(1);
-    oled.setCursor(10, 20);
+    oled.setCursor(8, 20);
     oled.println("PEMBDA NOISE MONITOR");
     oled.setCursor(18, 38);
-    oled.println("Menginisialisasi...");
+    oled.println("Menghubungkan...");
     oled.display();
 
-    delay(400);
-
-    // Inisialisasi Mikrofon INMP441 (SCK=26, WS=25, SD=32)
     setupI2S();
 
-    // Koneksi WiFi ke Hotspot/Router
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    Serial.print("\\n[WiFi] Menghubungkan ke: ");
-    Serial.println(WIFI_SSID);
+    Serial.printf("\\n[WiFi] Menghubungkan ke: %s ", WIFI_SSID);
 
     int wifiRetry = 0;
     while (WiFi.status() != WL_CONNECTED && wifiRetry < 15) {
@@ -1950,54 +1944,45 @@ void setup() {
     }
 
     if (WiFi.status() == WL_CONNECTED) {
-        Serial.println("\\n[WiFi] Berhasil Terhubung!");
-        Serial.print("[WiFi] IP ESP32: ");
-        Serial.println(WiFi.localIP());
+        Serial.printf("\\n[WiFi] Terhubung! IP: %s\\n", WiFi.localIP().toString().c_str());
     } else {
-        Serial.println("\\n[WiFi] Belum tersambung (akan mencoba otomatis di background Core 0).");
+        Serial.println("\\n[WiFi] Belum tersambung (lanjut reconnect otomatis di Core 0).");
     }
 
-    // Luncurkan Background Telemetry Task di Core 0 (Multithreading FreeRTOS)
-    xTaskCreatePinnedToCore(
-        telemetryTask,          /* Fungsi task */
-        "TelemetryTask",        /* Nama task */
-        8192,                   /* Ukuran stack (8KB aman untuk TLS/SSL) */
-        NULL,                   /* Parameter */
-        1,                      /* Prioritas task */
-        &telemetryTaskHandle,   /* Handle task */
-        0                       /* Pin ke Core 0 */
-    );
-
-    // Indikator operasional siap: Nyalakan LED Hijau tanda sistem mulai aktif memantau
+    xTaskCreatePinnedToCore(telemetryTask, "TelemetryTask", 8192, NULL, 1, &telemetryTaskHandle, 0);
     digitalWrite(PIN_LED_HIJAU, HIGH);
 }
 
-// ================= LOOP UTAMA (CORE 1: REAL-TIME SENSOR & OLED) =================
-// 100% Non-Blocking: Menjamin desibel dan OLED bergerak secepat kilat (25 FPS) tanpa ada jeda/tertahan!
 void loop() {
-    // 1. Baca desibel suara dari mikrofon INMP441 (Responsif & Cepat)
-    float db = readNoiseLevel();
+    handleSerialCommands();
 
-    // 2. Filter perataan suara (Responsif terhadap lonjakan suara)
-    float faktor = (db > currentDb) ? 0.65f : 0.25f;
-    currentDb += faktor * (db - currentDb);
+    unsigned long now = millis();
+    bool buzzerEchoWindow = isBuzzerActive || (lastBuzzerOffTime > 0 && (now - lastBuzzerOffTime < 200));
 
-    if (db > peakDb) {
-        peakDb = db;
-    } else {
-        peakDb = peakDb * 0.98f;
+    if (!buzzerEchoWindow) {
+        float measuredRaw = readNoiseLevel();
+        float faktor = (measuredRaw > rawDb) ? 0.60f : 0.22f;
+        rawDb += faktor * (measuredRaw - rawDb);
+
+        if (measuredRaw > rawPeakDb) {
+            rawPeakDb = measuredRaw;
+        } else {
+            rawPeakDb = rawPeakDb * 0.985f;
+        }
     }
 
-    // 3. Kendalikan Nyala LED Tiga Warna & Buzzer Bertahap Sesuai Batas Suara
+    currentDb = constrain(rawDb + calibrationOffset, 25.0f, 130.0f);
+    peakDb    = constrain(rawPeakDb + calibrationOffset, currentDb, 130.0f);
+
     updateLedStatus(currentDb);
     updateBuzzer(currentStatus == "danger", currentDangerSeconds);
 
-    // 4. Update data bersama ke Background Telemetry Task (Core 0)
-    sharedDb = currentDb;
-    sharedPeak = peakDb;
+    portENTER_CRITICAL(&dataMux);
+    sharedRawDb     = rawDb;
+    sharedRawPeak   = rawPeakDb;
     sharedDangerSec = currentDangerSeconds;
+    portEXIT_CRITICAL(&dataMux);
 
-    // Jika bising konstan baru saja mencapai batas (>= 30 detik), picu kirim instan di Core 0!
     static bool prevSustained = false;
     bool isSustained = (currentStatus == "danger" && currentDangerSeconds >= alertDelaySeconds);
     if (isSustained && !prevSustained) {
@@ -2005,19 +1990,34 @@ void loop() {
     }
     prevSustained = isSustained;
 
-    // 5. Render Layar OLED secara sangat halus (~25 FPS)
     static unsigned long lastDisp = 0;
-    if (millis() - lastDisp >= 40) {
-        lastDisp = millis();
+    if (now - lastDisp >= 40) {
+        lastDisp = now;
         drawOledDisplay(currentDb);
     }
 
     delay(2);
 }`;
+        }
 
+        function copyFirmwareCode() {
+            const fullFirmware = buildFirmwareSource();
             navigator.clipboard.writeText(fullFirmware).then(() => {
-                alert('✔ Seluruh Source Code Arduino ESP32 (v1.3.0-PRO) berhasil disalin ke clipboard! Siap di-paste ke Arduino IDE.');
+                alert('✔ Seluruh Source Code Arduino ESP32 (v1.4.0-PRO) berhasil disalin ke clipboard! Siap di-paste ke Arduino IDE.');
             });
+        }
+
+        function downloadFirmwareCode() {
+            const fullFirmware = buildFirmwareSource();
+            const blob = new Blob([fullFirmware], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'PembdaNoiseMonitor_ESP32.ino';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }
     </script>
 </body>

@@ -109,19 +109,29 @@ Route::post('/runteks/settings', [App\Http\Controllers\RunningTextWebController:
 Route::post('/runteks/unlock', [App\Http\Controllers\RunningTextWebController::class, 'unlock'])->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])->name('runteks.unlock');
 
 // ============================================================
-//  PUSAT KONTROL & MONITORING KEBISINGAN KELAS IOT (/noicecontrol)
-//  Akses: https://perguruanpembda.com/noicecontrol
+//  PUSAT KONTROL & MONITORING KEBISINGAN KELAS IOT (/noisecontrol)
+//  Akses: https://perguruanpembda.com/noisecontrol
 // ============================================================
-Route::get('/noicecontrol', [App\Http\Controllers\NoiseControlController::class, 'index'])->name('noisecontrol.index');
-Route::get('/noisecontrol', fn() => redirect()->route('noisecontrol.index'));
-Route::post('/noicecontrol/unlock', [App\Http\Controllers\NoiseControlController::class, 'unlock'])->name('noisecontrol.unlock');
-Route::post('/noicecontrol/devices', [App\Http\Controllers\NoiseControlController::class, 'storeDevice'])->name('noisecontrol.devices.store');
-Route::post('/noicecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'updateDevice'])->name('noisecontrol.devices.update');
-Route::delete('/noicecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'deleteDevice'])->name('noisecontrol.devices.delete');
-Route::post('/noicecontrol/devices/{id}/test-wa', [App\Http\Controllers\NoiseControlController::class, 'testWhatsApp'])->name('noisecontrol.devices.test-wa');
-Route::post('/noicecontrol/devices/{id}/token', [App\Http\Controllers\NoiseControlController::class, 'regenerateToken'])->name('noisecontrol.devices.token');
-Route::post('/noicecontrol/api/telemetry', [App\Http\Controllers\NoiseControlController::class, 'recordTelemetry'])->name('noisecontrol.telemetry');
-Route::get('/noicecontrol/live-data', [App\Http\Controllers\NoiseControlController::class, 'getLiveData'])->name('noisecontrol.live-data');
+Route::get('/noisecontrol', [App\Http\Controllers\NoiseControlController::class, 'index'])->name('noisecontrol.index');
+Route::post('/noisecontrol/unlock', [App\Http\Controllers\NoiseControlController::class, 'unlock'])->name('noisecontrol.unlock');
+Route::post('/noisecontrol/devices', [App\Http\Controllers\NoiseControlController::class, 'storeDevice'])->name('noisecontrol.devices.store');
+Route::post('/noisecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'updateDevice'])->name('noisecontrol.devices.update');
+Route::delete('/noisecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'deleteDevice'])->name('noisecontrol.devices.delete');
+Route::post('/noisecontrol/devices/{id}/test-wa', [App\Http\Controllers\NoiseControlController::class, 'testWhatsApp'])->name('noisecontrol.devices.test-wa');
+Route::post('/noisecontrol/devices/{id}/token', [App\Http\Controllers\NoiseControlController::class, 'regenerateToken'])->name('noisecontrol.devices.token');
+Route::post('/noisecontrol/api/telemetry', [App\Http\Controllers\NoiseControlController::class, 'recordTelemetry'])->name('noisecontrol.telemetry');
+Route::get('/noisecontrol/live-data', [App\Http\Controllers\NoiseControlController::class, 'getLiveData'])->name('noisecontrol.live-data');
+
+// Alias kompatibilitas URL lama (/noicecontrol) agar alat yang sudah ter-flash tetap terhubung
+Route::get('/noicecontrol', fn() => redirect()->route('noisecontrol.index'));
+Route::post('/noicecontrol/unlock', [App\Http\Controllers\NoiseControlController::class, 'unlock']);
+Route::post('/noicecontrol/devices', [App\Http\Controllers\NoiseControlController::class, 'storeDevice']);
+Route::post('/noicecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'updateDevice']);
+Route::delete('/noicecontrol/devices/{id}', [App\Http\Controllers\NoiseControlController::class, 'deleteDevice']);
+Route::post('/noicecontrol/devices/{id}/test-wa', [App\Http\Controllers\NoiseControlController::class, 'testWhatsApp']);
+Route::post('/noicecontrol/devices/{id}/token', [App\Http\Controllers\NoiseControlController::class, 'regenerateToken']);
+Route::post('/noicecontrol/api/telemetry', [App\Http\Controllers\NoiseControlController::class, 'recordTelemetry']);
+Route::get('/noicecontrol/live-data', [App\Http\Controllers\NoiseControlController::class, 'getLiveData']);
 
 // ============================================================
 //  SHARED YAYASAN VIEW (Public dengan Token)
