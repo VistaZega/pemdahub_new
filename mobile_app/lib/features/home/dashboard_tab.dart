@@ -4,6 +4,7 @@ import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/student_service.dart';
+import '../academic/grades_cbt_screen.dart';
 import '../ai/ai_tutor_screen.dart';
 
 class DashboardTab extends StatefulWidget {
@@ -589,6 +590,37 @@ class _DashboardTabState extends State<DashboardTab> {
                   );
                 },
               ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _moduleShortcut(
+                icon: Icons.assessment_rounded,
+                label: 'Nilai & Rapor',
+                color: const Color(0xFF0EA5E9),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const GradesCbtScreen(initialTab: 0),
+                    ),
+                  );
+                },
+              ),
+              _moduleShortcut(
+                icon: Icons.quiz_rounded,
+                label: 'Ujian CBT',
+                color: const Color(0xFFEC4899),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const GradesCbtScreen(initialTab: 1),
+                    ),
+                  );
+                },
+              ),
+              const Expanded(child: SizedBox.shrink()),
+              const Expanded(child: SizedBox.shrink()),
             ],
           ),
         ],

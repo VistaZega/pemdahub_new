@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\StudentMobileController;
 use App\Http\Controllers\Api\V1\StudentLmsMobileController;
 use App\Http\Controllers\Api\V1\StudentAiMobileController;
+use App\Http\Controllers\Api\V1\StudentAcademicMobileController;
 
 // Public routes
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -63,5 +64,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/ai/overview', [StudentAiMobileController::class, 'overview']);
         Route::post('/ai/conversations', [StudentAiMobileController::class, 'newConversation']);
         Route::post('/ai/send', [StudentAiMobileController::class, 'sendMessage']);
+
+        // Nilai, Rapor & Riwayat CBT (Fase 4)
+        Route::get('/grades', [StudentAcademicMobileController::class, 'grades']);
+        Route::get('/cbt/history', [StudentAcademicMobileController::class, 'cbtHistory']);
     });
 });
