@@ -203,10 +203,93 @@ class StudentAcademicMobileController extends Controller
                 'print_url' => url("/siswa/raport/{$rc->id}/print"),
             ])->values();
 
+        // Sejarah seluruh nilai siswa (Tugas LMS, Quiz LMS, CBT, & Input Manual Guru)
+        $gradeHistory = $grades->map(function ($g) {
+            $sourceKey = match ($g->lms_source_type) {
+                'cbt_exam' => 'cbt',
+                'quiz_attempt' => 'quiz',
+                'submission' => 'lms_tugas',
+                default => 'manual',
+            };
+            $sourceLabel = match ($g->lms_source_type) {
+                'cbt_exam' => 'Ujian CBT',
+                'quiz_attempt' => 'Quiz LMS',
+                'submission' => 'Tugas LMS',
+                default => 'Input Guru',
+            };
+            $kkm = (int) ($g->subject?->kkm ?? 75);
+            $score = round((float) $g->score, 1);
+
+            return [
+                'id' => 'grade_' . $g->id,
+                'subject_name' => (string) ($g->subject?->subject_name ?? $g->subject?->name ?? '-'),
+                'kkm' => $kkm,
+                'grade_type' => (string) $g->grade_type,
+                'source_key' => $sourceKey,
+                'source_label' => $sourceLabel,
+                'score' => $score,
+                'is_passed' => $score >= $kkm,
+                'notes' => (string) ($g->notes ?? ''),
+                'is_remedial' => (bool) $g->is_remedial,
+                'teacher_name' => (string) ($g->teacher?->full_name ?? '-'),
+                'date' => $g->created_at?->format('d M Y') ?? '-',
+                'timestamp' => $g->created_at?->timestamp ?? 0,
+                'cbt_detail' => null,
+            ];
+        });
+
+        // Tambahkan hasil CBT yang belum tersinkron ke tabel grades agar sejarah nilai lengkap
+        $syncedGradeIds = $grades->pluck('id')->all();
+        $unsyncedCbt = CbtExamResult::where('student_id', $student->id)
+            ->where(function ($q) use ($syncedGradeIds) {
+                $q->whereNull('synced_grade_id')
+                    ->orWhere('grade_synced', false);
+                if (!empty($syncedGradeIds)) {
+                    $q->orWhereNotIn('synced_grade_id', $syncedGradeIds);
+                }
+            })
+            ->with(['exam.subject:id,subject_name,name,kkm', 'exam.teacher:id,full_name'])
+            ->orderByDesc('created_at')
+            ->limit(30)
+            ->get()
+            ->map(function ($r) {
+                $examType = strtolower((string) ($r->exam?->exam_type ?? 'uts'));
+                $gradeType = in_array($examType, ['uts', 'uas', 'tugas']) ? $examType : 'uts';
+                $kkm = (int) ($r->exam?->subject?->kkm ?? 75);
+
+                return [
+                    'id' => 'cbt_' . $r->id,
+                    'subject_name' => (string) ($r->exam?->subject?->subject_name ?? $r->exam?->subject?->name ?? '-'),
+                    'kkm' => $kkm,
+                    'grade_type' => $gradeType,
+                    'source_key' => 'cbt',
+                    'source_label' => 'Ujian CBT',
+                    'score' => round((float) $r->final_score, 1),
+                    'is_passed' => (bool) $r->is_passed,
+                    'notes' => (string) ($r->exam?->exam_title ?? $r->exam?->title ?? 'Ujian CBT'),
+                    'is_remedial' => false,
+                    'teacher_name' => (string) ($r->exam?->teacher?->full_name ?? '-'),
+                    'date' => $r->created_at?->format('d M Y') ?? '-',
+                    'timestamp' => $r->created_at?->timestamp ?? 0,
+                    'cbt_detail' => [
+                        'correct' => (int) $r->correct_answers,
+                        'wrong' => (int) $r->wrong_answers,
+                        'unanswered' => (int) $r->unanswered,
+                        'predicate' => (string) ($r->predicate ?? '-'),
+                    ],
+                ];
+            });
+
+        $mergedHistory = $gradeHistory
+            ->concat($unsyncedCbt)
+            ->sortByDesc('timestamp')
+            ->values();
+
         return response()->json([
             'success' => true,
             'data' => [
                 'selected_semester_id' => $selectedSemesterId,
+                'generated_at' => now()->format('d M Y H:i') . ' WIB',
                 'student_info' => [
                     'full_name' => (string) ($student->full_name ?? '-'),
                     'nisn' => (string) ($student->nisn ?? '-'),
@@ -232,10 +315,11 @@ class StudentAcademicMobileController extends Controller
                     'overall_average' => $overallAverage,
                     'overall_predicate' => $overallPredicate,
                     'passed_kkm_count' => $passedKkmCount,
-                    'total_grades' => $grades->count(),
+                    'total_grades' => $mergedHistory->count(),
                 ],
                 'attendance_summary' => $attendanceSummary,
                 'homeroom_notes' => $homeroomNotes,
+                'grade_history' => $mergedHistory,
                 'subjects' => $subjectGrades,
                 'show_report_card' => $showReportCard,
                 'report_cards' => $reportCards,

@@ -4,6 +4,7 @@ import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/student_service.dart';
+import '../academic/cbt_exam_list_screen.dart';
 import '../academic/grades_cbt_screen.dart';
 import '../ai/ai_tutor_screen.dart';
 
@@ -596,13 +597,25 @@ class _DashboardTabState extends State<DashboardTab> {
           Row(
             children: [
               _moduleShortcut(
-                icon: Icons.assessment_rounded,
-                label: 'Nilai & Rapor',
+                icon: Icons.fact_check_outlined,
+                label: 'Nilai',
                 color: const Color(0xFF0EA5E9),
                 onTap: () {
                   Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
                       builder: (_) => const GradesCbtScreen(initialTab: 0),
+                    ),
+                  );
+                },
+              ),
+              _moduleShortcut(
+                icon: Icons.assessment_rounded,
+                label: 'Rapor',
+                color: const Color(0xFF10B981),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const GradesCbtScreen(initialTab: 1),
                     ),
                   );
                 },
@@ -614,12 +627,11 @@ class _DashboardTabState extends State<DashboardTab> {
                 onTap: () {
                   Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
-                      builder: (_) => const GradesCbtScreen(initialTab: 1),
+                      builder: (_) => const CbtExamListScreen(),
                     ),
                   );
                 },
               ),
-              const Expanded(child: SizedBox.shrink()),
               const Expanded(child: SizedBox.shrink()),
             ],
           ),

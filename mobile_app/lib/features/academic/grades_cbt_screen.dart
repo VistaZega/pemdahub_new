@@ -18,8 +18,8 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   int? _selectedSemesterId;
+  String _historyFilter = 'all';
   late Future<StudentGradesData> _gradesFuture;
-  late Future<StudentCbtOverviewData> _cbtFuture;
 
   @override
   void initState() {
@@ -30,7 +30,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
       initialIndex: widget.initialTab.clamp(0, 1),
     );
     _gradesFuture = AcademicService.getGrades();
-    _cbtFuture = AcademicService.getCbtHistory();
   }
 
   @override
@@ -45,13 +44,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
       _gradesFuture = AcademicService.getGrades(semesterId: _selectedSemesterId);
     });
     await _gradesFuture;
-  }
-
-  Future<void> _reloadCbt() async {
-    setState(() {
-      _cbtFuture = AcademicService.getCbtHistory();
-    });
-    await _cbtFuture;
   }
 
   Future<void> _openUrl(String rawUrl) async {
@@ -241,79 +233,327 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Nilai, Rapor & CBT'),
+        title: const Text('Nilai & Rapor'),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
           tabs: const [
-            Tab(text: 'Rapor & Nilai'),
-            Tab(text: 'Ujian CBT'),
+            Tab(text: 'Nilai'),
+            Tab(text: 'Rapor'),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: RefreshIndicator(
+        onRefresh: () => _reloadGrades(),
+        child: FutureBuilder<StudentGradesData>(
+          future: _gradesFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return _errorView(snapshot.error.toString(), () => _reloadGrades());
+            }
+
+            final data = snapshot.data!;
+            return TabBarView(
+              controller: _tabController,
+              children: [
+                _buildNilaiHistoryTab(data),
+                _buildRaporTab(data),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSemesterChips(StudentGradesData data) {
+    if (data.semesters.isEmpty) return const SizedBox.shrink();
+    final activeSemesterId = _selectedSemesterId ?? data.selectedSemesterId;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: data.semesters.map((sem) {
+            final selected = sem.id == activeSemesterId;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(sem.name),
+                selected: selected,
+                onSelected: (_) => _reloadGrades(semesterId: sem.id),
+                selectedColor: AppTheme.primary.withValues(alpha: 0.14),
+                labelStyle: TextStyle(
+                  color: selected ? AppTheme.primary : AppTheme.textSecondary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 12.5,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  /// TAB 1: NILAI — Sejarah seluruh nilai yang diperoleh siswa (Tugas, Quiz, CBT, Manual Guru)
+  Widget _buildNilaiHistoryTab(StudentGradesData data) {
+    final filters = <Map<String, String>>[
+      {'key': 'all', 'label': 'Semua (${data.gradeHistory.length})'},
+      {'key': 'cbt', 'label': 'Ujian CBT'},
+      {'key': 'quiz', 'label': 'Quiz LMS'},
+      {'key': 'lms_tugas', 'label': 'Tugas LMS'},
+      {'key': 'manual', 'label': 'Input Guru'},
+      {'key': 'uts', 'label': 'PTS / UTS'},
+      {'key': 'uas', 'label': 'PAS / UAS'},
+    ];
+
+    final filtered = data.gradeHistory.where((item) {
+      if (_historyFilter == 'all') return true;
+      if (_historyFilter == 'uts' || _historyFilter == 'uas') {
+        return item.gradeType.toLowerCase() == _historyFilter;
+      }
+      return item.sourceKey == _historyFilter;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+      children: [
+        _buildSemesterChips(data),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppTheme.cardBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.history_edu_rounded, color: AppTheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Riwayat Perolehan Nilai',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Menampilkan seluruh nilai dari Tugas, Quiz, Ujian CBT (UTS/UAS), dan input manual guru.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: filters.map((f) {
+              final selected = _historyFilter == f['key'];
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: FilterChip(
+                  label: Text(f['label']!),
+                  selected: selected,
+                  onSelected: (_) => setState(() => _historyFilter = f['key']!),
+                  selectedColor: AppTheme.primary.withValues(alpha: 0.14),
+                  checkmarkColor: AppTheme.primary,
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? AppTheme.primary : AppTheme.textSecondary,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (filtered.isEmpty)
+          _emptyCard(
+            icon: Icons.fact_check_outlined,
+            title: 'Belum ada riwayat nilai pada filter ini',
+            subtitle: 'Nilai dari tugas, quiz, ujian CBT, atau input guru akan muncul di sini.',
+          )
+        else
+          ...filtered.map(_buildHistoryCard),
+      ],
+    );
+  }
+
+  Widget _buildHistoryCard(GradeHistoryEntry item) {
+    final scoreColor = item.isPassed ? AppTheme.accent : AppTheme.danger;
+    final Color sourceColor;
+    switch (item.sourceKey) {
+      case 'cbt':
+        sourceColor = const Color(0xFFEC4899);
+        break;
+      case 'quiz':
+        sourceColor = const Color(0xFF7C3AED);
+        break;
+      case 'lms_tugas':
+        sourceColor = const Color(0xFF0EA5E9);
+        break;
+      default:
+        sourceColor = AppTheme.primary;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildGradesTab(),
-          _buildCbtTab(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        _tagBadge(item.sourceLabel, sourceColor),
+                        _tagBadge(item.gradeTypeLabel, AppTheme.textSecondary),
+                        if (item.isRemedial) _tagBadge('Remedial', AppTheme.warning),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      item.subjectName,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.notes.isNotEmpty
+                          ? item.notes
+                          : 'Penilaian ${item.gradeTypeLabel}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    item.score.toStringAsFixed(1),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: scoreColor,
+                    ),
+                  ),
+                  Text(
+                    'KKM ${item.kkm}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (item.cbtCorrect != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Hasil CBT: Benar ${item.cbtCorrect} • Salah ${item.cbtWrong ?? 0} • Kosong ${item.cbtUnanswered ?? 0}${item.cbtPredicate != null ? ' • Predikat ${item.cbtPredicate}' : ''}',
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                item.teacherName,
+                style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+              ),
+              Text(
+                item.date,
+                style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildGradesTab() {
-    return RefreshIndicator(
-      onRefresh: () => _reloadGrades(),
-      child: FutureBuilder<StudentGradesData>(
-        future: _gradesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return _errorView(snapshot.error.toString(), () => _reloadGrades());
-          }
-
-          final data = snapshot.data!;
-          final activeSemesterId = _selectedSemesterId ?? data.selectedSemesterId;
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
-            children: [
-              if (data.semesters.isNotEmpty) ...[
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: data.semesters.map((sem) {
-                      final selected = sem.id == activeSemesterId;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(sem.name),
-                          selected: selected,
-                          onSelected: (_) => _reloadGrades(semesterId: sem.id),
-                          selectedColor: AppTheme.primary.withValues(alpha: 0.14),
-                          labelStyle: TextStyle(
-                            color: selected ? AppTheme.primary : AppTheme.textSecondary,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              _buildRaporSheetCard(data),
-              const SizedBox(height: 14),
-              _buildReportCardsSection(data),
-            ],
-          );
-        },
+  Widget _tagBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
       ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  /// TAB 2: RAPOR — Hasil Belajar Akumulatif s.d. saat siswa online ke PembdaHUB
+  Widget _buildRaporTab(StudentGradesData data) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+      children: [
+        _buildSemesterChips(data),
+        _buildRaporSheetCard(data),
+        const SizedBox(height: 14),
+        _buildReportCardsSection(data),
+      ],
     );
   }
 
@@ -340,7 +580,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Kop Rapor Pendidikan
           Container(
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
             decoration: const BoxDecoration(
@@ -381,7 +620,7 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
-                    'LAPORAN HASIL BELAJAR (RAPOR)',
+                    'RAPOR HASIL BELAJAR AKUMULATIF',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 10.5,
@@ -390,11 +629,20 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                     ),
                   ),
                 ),
+                if (data.generatedAt.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    'Akumulasi s.d. ${data.generatedAt}',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
 
-          // Identitas Siswa
           Container(
             padding: const EdgeInsets.all(14),
             decoration: const BoxDecoration(
@@ -412,7 +660,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
             ),
           ),
 
-          // Ringkasan Rata-Rata & Predikat
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Container(
@@ -429,7 +676,7 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Rata-Rata Nilai',
+                          'Rata-Rata Nilai Akumulatif',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: AppTheme.textSecondary,
@@ -486,13 +733,12 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
             ),
           ),
 
-          // Section A: Daftar Nilai Mata Pelajaran (Tabel Terpadu)
-          _raporSectionHeader('A. DAFTAR NILAI MATA PELAJARAN'),
+          _raporSectionHeader('A. DAFTAR NILAI AKUMULATIF MATA PELAJARAN'),
           if (data.subjects.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20),
               child: Text(
-                'Belum ada nilai pada semester ini.',
+                'Belum ada nilai akumulatif pada semester ini.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
               ),
@@ -506,7 +752,7 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                   _buildUnifiedGradesTable(data),
                   const SizedBox(height: 6),
                   const Text(
-                    '* Ketuk baris mata pelajaran untuk melihat rincian nilai dari guru.',
+                    '* Ketuk baris mata pelajaran untuk melihat rincian komponen nilai.',
                     style: TextStyle(
                       fontSize: 11,
                       fontStyle: FontStyle.italic,
@@ -517,7 +763,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
               ),
             ),
 
-          // Keterangan Predikat
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
             child: Container(
@@ -528,8 +773,8 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                 border: Border.all(color: AppTheme.cardBorder),
               ),
               child: Text(
-                'Keterangan Predikat: A = Sangat Baik (90-100)  |  B = Baik (80-89)  |  C = Cukup (70-79)  |  D = Kurang (<70)\n'
-                'Bobot Nilai: Tugas ${data.weights.tugas.toInt()}% • PTS ${data.weights.pts.toInt()}% • PAS ${data.weights.pas.toInt()}% • Sikap ${data.weights.sikap.toInt()}%',
+                'Rumus Bobot Sekolah: Tugas ${data.weights.tugas.toInt()}% • PTS ${data.weights.pts.toInt()}% • PAS ${data.weights.pas.toInt()}% • Sikap ${data.weights.sikap.toInt()}%\n'
+                'Keterangan Predikat: A = Sangat Baik (90-100)  |  B = Baik (80-89)  |  C = Cukup (70-79)  |  D = Kurang (<70)',
                 style: const TextStyle(
                   fontSize: 10.5,
                   height: 1.45,
@@ -539,14 +784,12 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
             ),
           ),
 
-          // Section B: Ketidakhadiran / Kehadiran
           _raporSectionHeader('B. KEHADIRAN SISWA'),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
             child: _buildAttendanceTable(data.attendanceSummary),
           ),
 
-          // Section C: Catatan Wali Kelas (jika ada)
           if (data.homeroomNotes.trim().isNotEmpty) ...[
             _raporSectionHeader('C. CATATAN WALI KELAS'),
             Padding(
@@ -725,7 +968,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                   ],
                 );
               }),
-              // Footer Rata-Rata
               DataRow(
                 color: WidgetStateProperty.all(const Color(0xFF1E293B)),
                 cells: [
@@ -952,259 +1194,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
               ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCbtTab() {
-    return RefreshIndicator(
-      onRefresh: _reloadCbt,
-      child: FutureBuilder<StudentCbtOverviewData>(
-        future: _cbtFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return _errorView(snapshot.error.toString(), _reloadCbt);
-          }
-
-          final data = snapshot.data!;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              if (data.availableExams.isNotEmpty) ...[
-                const Text(
-                  'Ujian CBT Aktif / Terjadwal',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ...data.availableExams.map(_buildAvailableExamCard),
-                const SizedBox(height: 16),
-              ],
-              const Text(
-                'Riwayat Hasil Ujian CBT',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (data.results.isEmpty)
-                _emptyCard(
-                  icon: Icons.quiz_outlined,
-                  title: 'Belum ada riwayat ujian CBT',
-                  subtitle: 'Hasil ujian CBT yang telah Anda selesaikan akan tampil di sini.',
-                )
-              else
-                ...data.results.map(_buildCbtResultCard),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildAvailableExamCard(CbtAvailableExam exam) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.28)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  exam.title,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  exam.hasActiveSession ? 'Sedang Berjalan' : exam.status.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${exam.subjectName} • ${exam.teacherName}',
-            style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Jadwal: ${exam.startTime} s/d ${exam.endTime}',
-            style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Durasi ${exam.durationMinutes} menit • Percobaan ${exam.attemptsUsed}/${exam.maxAttempts}',
-            style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCbtResultCard(CbtHistoryResult res) {
-    final badgeColor = res.isPassed ? AppTheme.accent : AppTheme.danger;
-    final minutes = (res.timeSpentSeconds / 60).floor();
-    final seconds = res.timeSpentSeconds % 60;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      res.examTitle,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${res.subjectName} • ${res.teacherName}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    res.finalScore.toStringAsFixed(1),
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: badgeColor,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      res.isPassed
-                          ? 'Lulus (${res.predicate})'
-                          : 'Belum Lulus (${res.predicate})',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: badgeColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _cbtStatChip('Benar', '${res.correctAnswers}', AppTheme.accent),
-              const SizedBox(width: 6),
-              _cbtStatChip('Salah', '${res.wrongAnswers}', AppTheme.danger),
-              const SizedBox(width: 6),
-              _cbtStatChip('Kosong', '${res.unanswered}', AppTheme.textSecondary),
-              const SizedBox(width: 6),
-              _cbtStatChip('Durasi', '${minutes}m ${seconds}d', AppTheme.primary),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                res.createdAt,
-                style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-              ),
-              if (res.gradeSynced)
-                const Text(
-                  'Tersinkron ke Rapor',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.accent,
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cbtStatChip(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          children: [
-            Text(
-              label,
-              style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
