@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Guru\AdditionalReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -17,10 +18,10 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
     Route::get('/jadwal', [App\Http\Controllers\Guru\DashboardController::class, 'jadwal'])->name('jadwal');
     Route::get('/kelas', [App\Http\Controllers\Guru\DashboardController::class, 'kelas'])->name('kelas');
     Route::get('/kelas/{classroom}/siswa', [App\Http\Controllers\Guru\DashboardController::class, 'siswaKelas'])->name('siswa-kelas');
-    
+
     // Tagihan Siswa (Wali Kelas)
     Route::get('/tagihan-siswa', [App\Http\Controllers\Guru\StudentBillingController::class, 'index'])->name('tagihan-siswa');
-    
+
     // Justifikasi Prestasi Siswa (Wali Kelas)
     Route::prefix('prestasi-siswa')->name('prestasi-siswa.')->group(function () {
         Route::get('/', [App\Http\Controllers\Guru\StudentAchievementController::class, 'index'])->name('index');
@@ -44,14 +45,14 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
     Route::get('/nilai', [App\Http\Controllers\Guru\DashboardController::class, 'nilai'])->name('nilai');
     Route::get('/nilai/details', [App\Http\Controllers\Guru\DashboardController::class, 'gradeDetails'])->name('nilai.details');
     Route::get('/nilai/print', [App\Http\Controllers\Guru\NilaiController::class, 'print'])->name('nilai.print');
-    
+
     // Nilai Input (Bulk Grade Entry)
     Route::get('/nilai/input', [App\Http\Controllers\Guru\NilaiController::class, 'inputForm'])->name('nilai.input');
     Route::post('/nilai/store-bulk', [App\Http\Controllers\Guru\NilaiController::class, 'storeBulk'])->name('nilai.store-bulk');
     Route::get('/nilai/summary', [App\Http\Controllers\Guru\NilaiController::class, 'summary'])->name('nilai.summary');
     Route::put('/nilai/{grade}', [App\Http\Controllers\Guru\NilaiController::class, 'update'])->name('nilai.update');
     Route::delete('/nilai/{grade}', [App\Http\Controllers\Guru\NilaiController::class, 'destroy'])->name('nilai.destroy');
-    
+
     Route::get('/absensi', [App\Http\Controllers\Guru\DashboardController::class, 'absensi'])->name('absensi');
     Route::get('/absensi/print', [App\Http\Controllers\Guru\DashboardController::class, 'printRekap'])->name('absensi.print');
     Route::get('/absensi/input', [App\Http\Controllers\Guru\AttendanceController::class, 'create'])->name('absensi.input');
@@ -73,6 +74,81 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
         Route::get('/{reportCard}/print', [App\Http\Controllers\Guru\ReportCardController::class, 'print'])->name('print');
         Route::post('/bulk-download', [App\Http\Controllers\Guru\ReportCardController::class, 'bulkDownload'])->name('bulkDownload');
     });
+
+
+    // Rapor Mata Pelajaran Tambahan (Wali Kelas)
+    Route::prefix('rapor-mapel-tambahan')
+        ->name('rapor-mapel-tambahan.')
+        ->group(function () {
+
+            Route::get(
+                '/',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'index']
+            )->name('index');
+
+            Route::post(
+                '/periode',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'storePeriod']
+            )->name('period.store');
+
+            Route::post(
+                '/{period}/subjects',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'storeSubject']
+            )->name('subjects.store');
+
+            Route::put(
+                '/{period}/subjects/{subject}',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'updateSubject']
+            )->name('subjects.update');
+
+            Route::get(
+                '/{period}/subjects/{subject}/nilai',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'editScores']
+            )->name('scores.edit');
+
+            Route::put(
+                '/{period}/subjects/{subject}/nilai',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'saveScores']
+            )->name('scores.update');
+
+            // Export Word Rapor Mapel Tambahan
+            Route::get(
+                '/{period}/export/word',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'exportClassWord']
+            )->name('export.class-word');
+
+            Route::get(
+                '/{period}/export/word/siswa/{student}',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'exportStudentWord']
+            )->name('export.student-word');
+
+            Route::patch(
+                '/{period}/finalize',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'finalize']
+            )->name('period.finalize');
+
+            Route::patch(
+                '/{period}/reopen',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'reopen']
+            )->name('period.reopen');
+
+            // Import Nilai Excel (Wali Kelas)
+            Route::get(
+                '/{period}/subjects/{subject}/import/template',
+                [AdditionalReportController::class, 'downloadScoreTemplate']
+            )->name('import.template');
+
+            Route::post(
+                '/{period}/subjects/{subject}/import/preview',
+                [AdditionalReportController::class, 'previewScoreImport']
+            )->name('import.preview');
+
+            Route::post(
+                '/{period}/subjects/{subject}/import/commit',
+                [AdditionalReportController::class, 'commitScoreImport']
+            )->name('import.commit');
+        });
+
 
     // CBT Routes (Guru)
     Route::prefix('cbt')->name('cbt.')->middleware('feature:guru_access_cbt')->group(function () {
@@ -239,7 +315,7 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
         Route::post('/games', [App\Http\Controllers\Guru\LmsGameController::class, 'store'])->name('games.store');
         Route::put('/games/{lms_game}', [App\Http\Controllers\Guru\LmsGameController::class, 'update'])->name('games.update');
         Route::delete('/games/{lms_game}', [App\Http\Controllers\Guru\LmsGameController::class, 'destroy'])->name('games.destroy');
-        
+
         // Live Game (Kahoot/Mentimeter Clone)
         Route::post('/games/{game}/live', [App\Http\Controllers\LmsLiveController::class, 'createRoom'])->name('games.live.create');
         Route::get('/live/{session}/host', [App\Http\Controllers\LmsLiveController::class, 'hostUI'])->name('live.host');
@@ -268,7 +344,7 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
         Route::get('/bimbingan/{project}', [App\Http\Controllers\Guru\FinalProjectTeacherController::class, 'bimbinganShow'])->name('bimbingan.show');
         Route::post('/bimbingan/{project}/review-log/{log}', [App\Http\Controllers\Guru\FinalProjectTeacherController::class, 'reviewLog'])->name('bimbingan.review-log');
         Route::post('/bimbingan/{project}/ready', [App\Http\Controllers\Guru\FinalProjectTeacherController::class, 'markReadyForExam'])->name('bimbingan.ready');
-        
+
         Route::get('/ujian', [App\Http\Controllers\Guru\FinalProjectTeacherController::class, 'ujianIndex'])->name('ujian.index');
         Route::post('/ujian/{project}/grade', [App\Http\Controllers\Guru\FinalProjectTeacherController::class, 'gradeProject'])->name('ujian.grade');
     });
@@ -341,4 +417,3 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
         Route::delete('/{extracurricular}', [App\Http\Controllers\Admin\ExtracurricularController::class, 'destroy'])->name('destroy');
     });
 });
-

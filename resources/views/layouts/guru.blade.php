@@ -322,6 +322,13 @@
         <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center text-white shadow-xs"><i class="fas fa-file-alt text-[10px]"></i></div>
         <span>Raport Akademik</span>
     </a>
+    @if($isWaliKelas)
+    <!-- Raport Mapel Tambahan (Wali Kelas) -->
+    <a href="{{ route('guru.rapor-mapel-tambahan.index') }}" class="menu-item flex items-center gap-3 px-3 py-2 rounded-xl text-sm {{ request()->routeIs('guru.rapor-mapel-tambahan.*') ? $ac : $nc }}">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-xs"><i class="fas fa-book-open text-[10px]"></i></div>
+        <span>Raport Mapel Tambahan</span>
+    </a>
+    @endif
     <a href="{{ route('guru.dna.index') }}" class="menu-item flex items-center gap-3 px-3 py-2 rounded-xl text-sm {{ request()->routeIs('guru.dna.*') ? $ac : $nc }}">
         <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-fuchsia-500 to-indigo-600 flex items-center justify-center text-white shadow-xs"><i class="fas fa-dna text-[10px]"></i></div>
         <span>DNA Akademik 360°</span>
