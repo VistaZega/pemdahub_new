@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\CbtExam;
 use App\Models\CbtExamResult;
 use App\Models\CbtExamSession;
@@ -129,7 +130,57 @@ class StudentAcademicMobileController extends Controller
 
         $finalScores = $subjectGrades->pluck('final_score')->filter(fn ($v) => $v !== null);
         $overallAverage = $finalScores->count() > 0 ? round($finalScores->avg(), 1) : null;
+        $overallPredicate = $overallAverage !== null
+            ? FinalGrade::scoreToPredicate($overallAverage, 75, $gradeLevel)
+            : null;
         $passedKkmCount = $subjectGrades->where('is_passed', true)->count();
+
+        $selectedSemester?->loadMissing('academicYear:id,year');
+
+        // Ringkasan kehadiran untuk semester terpilih (prioritaskan dari Rapor terbit jika ada)
+        $publishedForSemester = $selectedSemesterId
+            ? ReportCard::where('student_id', $student->id)
+                ->where('semester_id', $selectedSemesterId)
+                ->where('status', 'published')
+                ->first()
+            : null;
+
+        if ($publishedForSemester) {
+            $attendanceSummary = [
+                'total_days' => (int) ($publishedForSemester->total_days ?? 0),
+                'hadir' => (int) ($publishedForSemester->days_present ?? 0),
+                'sakit' => (int) ($publishedForSemester->days_sick ?? 0),
+                'izin' => (int) ($publishedForSemester->days_permission ?? 0),
+                'alpa' => (int) ($publishedForSemester->days_absent ?? 0),
+            ];
+            $homeroomNotes = (string) ($publishedForSemester->homeroom_teacher_notes ?? '');
+        } else {
+            $attQuery = Attendance::where('student_id', $student->id);
+            if ($selectedSemester?->start_date && $selectedSemester?->end_date) {
+                $attQuery->whereBetween('date', [
+                    $selectedSemester->start_date,
+                    $selectedSemester->end_date,
+                ]);
+            }
+            $counts = $attQuery
+                ->selectRaw('LOWER(status) as status_key, COUNT(*) as total')
+                ->groupBy('status_key')
+                ->pluck('total', 'status_key')
+                ->toArray();
+
+            $hadir = (int) (($counts['hadir'] ?? $counts['present'] ?? 0) + ($counts['terlambat'] ?? $counts['late'] ?? 0));
+            $sakit = (int) ($counts['sakit'] ?? $counts['sick'] ?? 0);
+            $izin = (int) ($counts['izin'] ?? $counts['permission'] ?? 0);
+            $alpa = (int) ($counts['alpa'] ?? $counts['alpha'] ?? $counts['absent'] ?? 0);
+            $attendanceSummary = [
+                'total_days' => $hadir + $sakit + $izin + $alpa,
+                'hadir' => $hadir,
+                'sakit' => $sakit,
+                'izin' => $izin,
+                'alpa' => $alpa,
+            ];
+            $homeroomNotes = '';
+        }
 
         $showReportCard = (bool) Setting::getValue('show_report_card', false);
         $reportCards = ReportCard::select('id', 'student_id', 'classroom_id', 'semester_id', 'academic_year_id', 'status', 'published_at')
@@ -156,6 +207,14 @@ class StudentAcademicMobileController extends Controller
             'success' => true,
             'data' => [
                 'selected_semester_id' => $selectedSemesterId,
+                'student_info' => [
+                    'full_name' => (string) ($student->full_name ?? '-'),
+                    'nisn' => (string) ($student->nisn ?? '-'),
+                    'school_name' => (string) ($student->school?->school_name ?? 'Perguruan Pembda'),
+                    'classroom_name' => (string) ($classroom?->class_name ?? '-'),
+                    'semester_name' => (string) ($selectedSemester?->semester_name ?? '-'),
+                    'academic_year' => (string) ($selectedSemester?->academicYear?->year ?? '-'),
+                ],
                 'semesters' => $semesters->map(fn ($s) => [
                     'id' => (int) $s->id,
                     'name' => (string) $s->semester_name,
@@ -171,9 +230,12 @@ class StudentAcademicMobileController extends Controller
                 'summary' => [
                     'total_subjects' => $subjectGrades->count(),
                     'overall_average' => $overallAverage,
+                    'overall_predicate' => $overallPredicate,
                     'passed_kkm_count' => $passedKkmCount,
                     'total_grades' => $grades->count(),
                 ],
+                'attendance_summary' => $attendanceSummary,
+                'homeroom_notes' => $homeroomNotes,
                 'subjects' => $subjectGrades,
                 'show_report_card' => $showReportCard,
                 'report_cards' => $reportCards,

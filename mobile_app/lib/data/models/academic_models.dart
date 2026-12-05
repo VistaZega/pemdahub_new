@@ -179,26 +179,89 @@ class ReportCardItem {
   }
 }
 
+class RaporStudentInfo {
+  final String fullName;
+  final String nisn;
+  final String schoolName;
+  final String classroomName;
+  final String semesterName;
+  final String academicYear;
+
+  const RaporStudentInfo({
+    required this.fullName,
+    required this.nisn,
+    required this.schoolName,
+    required this.classroomName,
+    required this.semesterName,
+    required this.academicYear,
+  });
+
+  factory RaporStudentInfo.fromJson(Map<String, dynamic> json) {
+    return RaporStudentInfo(
+      fullName: (json['full_name'] ?? '-').toString(),
+      nisn: (json['nisn'] ?? '-').toString(),
+      schoolName: (json['school_name'] ?? 'Perguruan Pembda').toString(),
+      classroomName: (json['classroom_name'] ?? '-').toString(),
+      semesterName: (json['semester_name'] ?? '-').toString(),
+      academicYear: (json['academic_year'] ?? '-').toString(),
+    );
+  }
+}
+
+class RaporAttendanceSummary {
+  final int totalDays;
+  final int hadir;
+  final int sakit;
+  final int izin;
+  final int alpa;
+
+  const RaporAttendanceSummary({
+    required this.totalDays,
+    required this.hadir,
+    required this.sakit,
+    required this.izin,
+    required this.alpa,
+  });
+
+  factory RaporAttendanceSummary.fromJson(Map<String, dynamic> json) {
+    return RaporAttendanceSummary(
+      totalDays: (json['total_days'] as num?)?.toInt() ?? 0,
+      hadir: (json['hadir'] as num?)?.toInt() ?? 0,
+      sakit: (json['sakit'] as num?)?.toInt() ?? 0,
+      izin: (json['izin'] as num?)?.toInt() ?? 0,
+      alpa: (json['alpa'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class StudentGradesData {
   final int? selectedSemesterId;
+  final RaporStudentInfo studentInfo;
   final List<SemesterOption> semesters;
   final GradeWeightsInfo weights;
   final int totalSubjects;
   final double? overallAverage;
+  final String? overallPredicate;
   final int passedKkmCount;
   final int totalGrades;
+  final RaporAttendanceSummary attendanceSummary;
+  final String homeroomNotes;
   final List<SubjectGradeSummary> subjects;
   final bool showReportCard;
   final List<ReportCardItem> reportCards;
 
   const StudentGradesData({
     this.selectedSemesterId,
+    required this.studentInfo,
     required this.semesters,
     required this.weights,
     required this.totalSubjects,
     this.overallAverage,
+    this.overallPredicate,
     required this.passedKkmCount,
     required this.totalGrades,
+    required this.attendanceSummary,
+    required this.homeroomNotes,
     required this.subjects,
     required this.showReportCard,
     required this.reportCards,
@@ -210,17 +273,23 @@ class StudentGradesData {
     final rawReports = (json['report_cards'] as List?) ?? const [];
     final summary = (json['summary'] as Map<String, dynamic>?) ?? {};
     final weightsJson = (json['weights'] as Map<String, dynamic>?) ?? {};
+    final studentInfoJson = (json['student_info'] as Map<String, dynamic>?) ?? {};
+    final attJson = (json['attendance_summary'] as Map<String, dynamic>?) ?? {};
 
     return StudentGradesData(
       selectedSemesterId: (json['selected_semester_id'] as num?)?.toInt(),
+      studentInfo: RaporStudentInfo.fromJson(studentInfoJson),
       semesters: rawSemesters
           .map((e) => SemesterOption.fromJson(e as Map<String, dynamic>))
           .toList(),
       weights: GradeWeightsInfo.fromJson(weightsJson),
       totalSubjects: (summary['total_subjects'] as num?)?.toInt() ?? 0,
       overallAverage: (summary['overall_average'] as num?)?.toDouble(),
+      overallPredicate: summary['overall_predicate']?.toString(),
       passedKkmCount: (summary['passed_kkm_count'] as num?)?.toInt() ?? 0,
       totalGrades: (summary['total_grades'] as num?)?.toInt() ?? 0,
+      attendanceSummary: RaporAttendanceSummary.fromJson(attJson),
+      homeroomNotes: (json['homeroom_notes'] ?? '').toString(),
       subjects: rawSubjects
           .map((e) => SubjectGradeSummary.fromJson(e as Map<String, dynamic>))
           .toList(),
