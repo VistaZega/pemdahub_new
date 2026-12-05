@@ -1,4 +1,3 @@
-
 @extends('layouts.guru')
 
 @section('title', 'Input Nilai Mapel Tambahan')
@@ -95,6 +94,27 @@
             </div>
         </div>
     </section>
+
+    {{-- EXCEL IMPORT --}}
+    @if($isEditable)
+        <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 md:p-6 space-y-4">
+            <div>
+                <h3 class="font-bold text-gray-800"><i class="fas fa-file-excel text-emerald-600 mr-2"></i>Import Nilai dari Excel</h3>
+                <p class="text-sm text-gray-500 mt-1">Unduh template, isi nilai dan deskripsi, lalu unggah untuk diperiksa sebelum disimpan.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <a href="{{ route('guru.rapor-mapel-tambahan.import.template', [$period, $subject]) }}" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-sm font-semibold">
+                    <i class="fas fa-download"></i> Download Template Excel
+                </a>
+                <form method="POST" enctype="multipart/form-data" action="{{ route('guru.rapor-mapel-tambahan.import.preview', [$period, $subject]) }}" class="flex flex-col sm:flex-row gap-2 flex-1">
+                    @csrf
+                    <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="block w-full text-sm text-gray-600 border border-gray-300 rounded-xl file:mr-3 file:py-3 file:px-4 file:border-0 file:bg-gray-100">
+                    <button type="submit" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"><i class="fas fa-eye"></i> Periksa Excel</button>
+                </form>
+            </div>
+            <p class="text-xs text-gray-500">Kolom wajib: NIS, NISN, Nama Siswa, Kelas, Nilai Akhir, Deskripsi Capaian Kompetensi. Identitas siswa harus sesuai dengan daftar kelas.</p>
+        </section>
+    @endif
 
     {{-- SUMMARY --}}
     @php

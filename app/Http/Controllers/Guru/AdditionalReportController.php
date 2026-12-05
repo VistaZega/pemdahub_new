@@ -11,6 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpWord\TemplateProcessor;
 use App\Models\Student;
+use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class AdditionalReportController extends Controller
 {
@@ -176,6 +180,263 @@ class AdditionalReportController extends Controller
             'scores',
             'isEditable'
         ));
+    }
+
+    /**
+     * Mengunduh template Excel yang sudah berisi identitas siswa pada kelas ini.
+     */
+    public function downloadScoreTemplate(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportSubject $subject,
+        AdditionalReportService $service
+    ) {
+        $service->authorizePeriod($request->user(), $period);
+        abort_unless((int) $subject->additional_report_period_id === (int) $period->id, 404);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Import Nilai');
+        $sheet->fromArray([
+            ['NIS', 'NISN', 'Nama Siswa', 'Kelas', 'Nilai Akhir', 'Deskripsi Capaian Kompetensi']
+        ], null, 'A1');
+
+        $className = $period->classroom->class_name ?? '';
+        $students = $service->getStudentsForPeriod($period);
+        $row = 2;
+        foreach ($students as $student) {
+            $sheet->fromArray([[
+                $student->nis,
+                $student->nisn,
+                $student->full_name,
+                $className,
+                null,
+                null,
+            ]], null, 'A' . $row++);
+        }
+
+        $sheet->getStyle('A1:F1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:F1')->getAlignment()->setWrapText(true);
+        foreach (['A' => 18, 'B' => 18, 'C' => 32, 'D' => 18, 'E' => 16, 'F' => 60] as $column => $width) {
+            $sheet->getColumnDimension($column)->setWidth($width);
+        }
+        $sheet->freezePane('A2');
+        $sheet->getStyle('E2:E' . max(2, $row - 1))->getNumberFormat()->setFormatCode('0.00');
+
+        $filename = 'Template-Nilai-' . \Illuminate\Support\Str::slug($subject->subject_name) . '.xlsx';
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /**
+     * Membaca Excel dan menampilkan pratinjau; belum menyimpan nilai.
+     */
+    public function previewScoreImport(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportSubject $subject,
+        AdditionalReportService $service
+    ) {
+        $service->authorizePeriod($request->user(), $period);
+        $service->assertEditable($period);
+        abort_unless((int) $subject->additional_report_period_id === (int) $period->id && $subject->is_active, 404);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ]);
+
+        $spreadsheet = IOFactory::load($request->file('file')->getRealPath());
+        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        $spreadsheet->disconnectWorksheets();
+
+        if (count($rows) < 2) {
+            return back()->withErrors(['file' => 'File Excel tidak memiliki baris data siswa.']);
+        }
+
+        $headers = array_map(fn ($value) => mb_strtolower(trim((string) $value)), array_shift($rows));
+        $required = [
+            'nis' => 'nis',
+            'nisn' => 'nisn',
+            'nama siswa' => 'name',
+            'kelas' => 'class',
+            'nilai akhir' => 'score',
+            'deskripsi capaian kompetensi' => 'description',
+        ];
+        $map = [];
+        foreach ($required as $header => $key) {
+            $index = array_search($header, $headers, true);
+            if ($index === false) {
+                return back()->withErrors(['file' => "Kolom wajib '{$header}' tidak ditemukan. Unduh template terbaru."]);
+            }
+            $map[$key] = $index;
+        }
+
+        $students = $service->getStudentsForPeriod($period);
+
+        // Gunakan groupBy, bukan keyBy, agar identitas ganda tidak diam-diam
+        // menunjuk ke siswa terakhir. NISN menjadi identitas utama.
+        $normalizeIdentity = static fn ($value) => trim((string) $value);
+        $byNis = $students
+            ->filter(fn ($student) => filled($student->nis))
+            ->groupBy(fn ($student) => $normalizeIdentity($student->nis));
+        $byNisn = $students
+            ->filter(fn ($student) => filled($student->nisn))
+            ->groupBy(fn ($student) => $normalizeIdentity($student->nisn));
+        $preview = [];
+        $seen = [];
+        $line = 1;
+
+        foreach ($rows as $cells) {
+            $line++;
+            $nis = trim((string) ($cells[$map['nis']] ?? ''));
+            $nisn = trim((string) ($cells[$map['nisn']] ?? ''));
+            $name = trim((string) ($cells[$map['name']] ?? ''));
+            $class = trim((string) ($cells[$map['class']] ?? ''));
+            $scoreRaw = trim((string) ($cells[$map['score']] ?? ''));
+            $description = trim((string) ($cells[$map['description']] ?? ''));
+
+            if ($nis === '' && $nisn === '' && $name === '' && $scoreRaw === '' && $description === '') {
+                continue;
+            }
+
+            $nisMatches = $nis !== '' ? $byNis->get($nis, collect()) : collect();
+            $nisnMatches = $nisn !== '' ? $byNisn->get($nisn, collect()) : collect();
+            $student = null;
+            $error = null;
+
+            // NISN diprioritaskan karena NIS pada sebagian data sekolah dapat
+            // terduplikasi. NIS tetap diperiksa sebagai validasi tambahan.
+            if ($nis === '' && $nisn === '') {
+                $error = 'NIS atau NISN wajib diisi.';
+            } elseif ($nisn !== '') {
+                if ($nisnMatches->isEmpty()) {
+                    $error = 'NISN tidak ditemukan pada daftar siswa kelas ini.';
+                } elseif ($nisnMatches->count() > 1) {
+                    $error = 'NISN terduplikasi pada data siswa. Periksa data induk siswa.';
+                } else {
+                    $student = $nisnMatches->first();
+
+                    if ($nis !== '' && $normalizeIdentity($student->nis) !== $nis) {
+                        $error = 'NIS tidak sesuai dengan siswa yang ditemukan melalui NISN.';
+                    }
+                }
+            } else {
+                if ($nisMatches->isEmpty()) {
+                    $error = 'NIS tidak ditemukan pada daftar siswa kelas ini.';
+                } elseif ($nisMatches->count() > 1) {
+                    $error = 'NIS terduplikasi. Isi NISN agar siswa dapat dikenali dengan tepat.';
+                } else {
+                    $student = $nisMatches->first();
+                }
+            }
+
+            if (!$error && $student) {
+                if (mb_strtolower(trim($student->full_name)) !== mb_strtolower($name)) {
+                    $error = 'Nama siswa tidak sesuai dengan NISN/NIS.';
+                } elseif ($class !== '' && mb_strtolower($class) !== mb_strtolower((string) $period->classroom->class_name)) {
+                    $error = 'Nama kelas tidak sesuai dengan periode yang dipilih.';
+                } elseif ($scoreRaw !== '' && (!is_numeric(str_replace(',', '.', $scoreRaw)) || (float) str_replace(',', '.', $scoreRaw) < 0 || (float) str_replace(',', '.', $scoreRaw) > 100)) {
+                    $error = 'Nilai harus berupa angka 0 sampai 100.';
+                } elseif ($scoreRaw === '' || $description === '') {
+                    $error = 'Nilai akhir dan deskripsi wajib diisi.';
+                } elseif (isset($seen[$student->id])) {
+                    $error = 'Siswa tercantum lebih dari satu kali.';
+                }
+            }
+
+            if ($student) {
+                $seen[$student->id] = true;
+            }
+
+            $preview[] = [
+                'line' => $line,
+                'student_id' => $error ? null : $student?->id,
+                'nis' => $nis,
+                'nisn' => $nisn,
+                'name' => $name,
+                'score' => $scoreRaw === '' ? null : (float) str_replace(',', '.', $scoreRaw),
+                'description' => $description,
+                'error' => $error,
+            ];
+        }
+
+        if (empty($preview)) {
+            return back()->withErrors(['file' => 'Tidak ada baris nilai yang dapat diproses.']);
+        }
+
+        $token = (string) \Illuminate\Support\Str::uuid();
+        session()->put('additional_report_import.' . $token, [
+            'period_id' => $period->id,
+            'subject_id' => $subject->id,
+            'filename' => $request->file('file')->getClientOriginalName(),
+            'rows' => $preview,
+        ]);
+
+        return view('guru.rapor_mapel_tambahan.import-preview', compact('period', 'subject', 'preview', 'token'));
+    }
+
+    /**
+     * Menyimpan hanya hasil pratinjau yang seluruh barisnya valid.
+     */
+    public function commitScoreImport(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportSubject $subject,
+        AdditionalReportService $service
+    ) {
+        $service->authorizePeriod($request->user(), $period);
+        $service->assertEditable($period);
+        $validated = $request->validate(['token' => ['required', 'uuid']]);
+        $key = 'additional_report_import.' . $validated['token'];
+        $batch = session()->get($key);
+
+        abort_unless(
+            $batch
+            && (int) $batch['period_id'] === (int) $period->id
+            && (int) $batch['subject_id'] === (int) $subject->id,
+            419,
+            'Pratinjau import sudah kedaluwarsa. Silakan unggah ulang file.'
+        );
+
+        $invalid = collect($batch['rows'])->whereNotNull('error');
+        if ($invalid->isNotEmpty()) {
+            return back()->withErrors(['import' => 'Masih ada ' . $invalid->count() . ' baris tidak valid. Perbaiki Excel lalu unggah ulang.']);
+        }
+
+        $rows = collect($batch['rows'])->map(fn ($row) => [
+            'student_id' => $row['student_id'],
+            'final_score' => $row['score'],
+            'competency_description' => $row['description'],
+        ])->all();
+
+        $batchId = DB::table('additional_report_import_batches')->insertGetId([
+            'additional_report_subject_id' => $subject->id,
+            'uploaded_by' => $request->user()->id,
+            'original_filename' => mb_substr($batch['filename'], 0, 255),
+            'file_sha256' => null,
+            'total_rows' => count($rows),
+            'valid_rows' => count($rows),
+            'invalid_rows' => 0,
+            'status' => 'imported',
+            'summary' => json_encode(['source' => 'excel', 'rows' => count($rows)]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $saved = $service->saveBulkScores($request->user(), $period, $subject, $rows);
+        AdditionalReportScore::query()
+            ->where('additional_report_subject_id', $subject->id)
+            ->whereIn('student_id', collect($rows)->pluck('student_id'))
+            ->update(['import_batch_id' => $batchId]);
+
+        session()->forget($key);
+
+        return redirect()->route('guru.rapor-mapel-tambahan.scores.edit', [$period, $subject])
+            ->with('success', "Import berhasil. {$saved} nilai siswa diperbarui.");
     }
 
     /**

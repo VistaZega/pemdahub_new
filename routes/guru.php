@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Guru\AdditionalReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -130,6 +131,22 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
                 '/{period}/reopen',
                 [App\Http\Controllers\Guru\AdditionalReportController::class, 'reopen']
             )->name('period.reopen');
+
+            // Import Nilai Excel (Wali Kelas)
+            Route::get(
+                '/{period}/subjects/{subject}/import/template',
+                [AdditionalReportController::class, 'downloadScoreTemplate']
+            )->name('import.template');
+
+            Route::post(
+                '/{period}/subjects/{subject}/import/preview',
+                [AdditionalReportController::class, 'previewScoreImport']
+            )->name('import.preview');
+
+            Route::post(
+                '/{period}/subjects/{subject}/import/commit',
+                [AdditionalReportController::class, 'commitScoreImport']
+            )->name('import.commit');
         });
 
 
