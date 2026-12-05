@@ -1055,7 +1055,7 @@ Adafruit_SH1106G display(128, 64, &Wire, -1);
 #define SAMPLE_COUNT    1024
 #define SAMPLE_DELAY_US 50
 
-float baseCalibrationOffset = 90.0f;
+float baseCalibrationOffset = 81.0f;
 volatile float serverOffset = ${calibOffset};
 volatile float limitQuiet   = ${threshYellow};
 volatile float limitNoisy   = ${threshRed};
@@ -1113,7 +1113,7 @@ float readSoundLevel() {
     sumSquares += centered * centered;
   }
   audioRMS = sqrt(sumSquares / SAMPLE_COUNT);
-  float dbFS = 33.0f * log10f((audioRMS / 2048.0f) + 0.000001f);
+  float dbFS = 24.0f * log10f((audioRMS / 2048.0f) + 0.000001f);
   return constrain(dbFS + baseCalibrationOffset + serverOffset, 0.0f, 100.0f);
 }
 
@@ -1266,9 +1266,11 @@ void setup() {
 }
 
 void loop() {
-  float raw = readSoundLevel();
-  smoothLevel = (smoothLevel * 0.65f) + (raw * 0.35f);
-  soundLevel = smoothLevel;
+  if (!buzzerState) {
+    float raw = readSoundLevel();
+    smoothLevel = (smoothLevel * 0.72f) + (raw * 0.28f);
+    soundLevel = smoothLevel;
+  }
   peakLevel = (soundLevel > peakLevel) ? soundLevel : peakLevel * 0.985f;
 
   classifyNoise(soundLevel);

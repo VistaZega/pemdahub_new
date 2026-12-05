@@ -81,7 +81,7 @@ Adafruit_SH1106G display(128, 64, &Wire, -1);
 #define SAMPLE_COUNT    1024
 #define SAMPLE_DELAY_US 50
 
-float baseCalibrationOffset = 90.0f; // Kalibrasi dasar ADC -> hening ~52 dB, ramai ~67 dB, keras ~88 dB
+float baseCalibrationOffset = 81.0f; // Kalibrasi dasar ADC -> hening ~53 dB, ramai ~65 dB, keras ~79 dB
 volatile float serverOffset = 0.0f;  // Offset tambahan dari dashboard PembdaHUB (OTA)
 
 volatile float limitQuiet   = 61.0f; // Batas TENANG (< 61 dB) -> RAMAI (>= 61 dB)
@@ -189,8 +189,8 @@ float readSoundLevel() {
 
   audioRMS = sqrt(sumSquares / SAMPLE_COUNT);
 
-  // Kompensasi AGC MAX9814: hening (~45 lama) -> ~52 dB, ramai -> ~67 dB, keras (~67 lama) -> ~88 dB
-  float dbFS = 33.0f * log10f((audioRMS / 2048.0f) + 0.000001f);
+  // Kurva tenang & stabil: hening ~53 dB, bicara ~65 dB, keras ~79 dB
+  float dbFS = 24.0f * log10f((audioRMS / 2048.0f) + 0.000001f);
   float level = dbFS + baseCalibrationOffset + serverOffset;
 
   return constrain(level, 0.0f, 100.0f);
@@ -527,12 +527,12 @@ void setup() {
 // LOOP UTAMA (CORE 1)
 // =====================================
 void loop() {
-  // Baca sensor
-  float raw = readSoundLevel();
-
-  // Smoothing pembacaan
-  smoothLevel = (smoothLevel * 0.65f) + (raw * 0.35f);
-  soundLevel = smoothLevel;
+  // Baca sensor (tahan pembacaan saat buzzer bunyi agar tidak memicu diri sendiri)
+  if (!buzzerState) {
+    float raw = readSoundLevel();
+    smoothLevel = (smoothLevel * 0.72f) + (raw * 0.28f);
+    soundLevel = smoothLevel;
+  }
 
   if (soundLevel > peakLevel) {
     peakLevel = soundLevel;
