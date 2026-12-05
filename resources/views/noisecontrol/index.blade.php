@@ -271,8 +271,8 @@
 
                         <!-- Visual Bar 3 Zona Simultan -->
                         @php
-                            $yVal = (int)($activeDevice->threshold_yellow ?? 50);
-                            $rVal = (int)($activeDevice->threshold_red ?? 63);
+                            $yVal = (int)($activeDevice->threshold_yellow ?? 61);
+                            $rVal = (int)($activeDevice->threshold_red ?? 76);
                             $gPct = max(10, min(80, (($yVal - 30) / 75) * 100));
                             $yPct = max(5, min(80 - $gPct + 10, (($rVal - $yVal) / 75) * 100));
                             $rPct = max(10, 100 - $gPct - $yPct);
@@ -603,15 +603,15 @@
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="text-[11px] text-emerald-700 block mb-1">Tenang (dB):</label>
-                        <input type="number" name="threshold_green" value="45" min="30" max="100" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-mono-code">
+                        <input type="number" name="threshold_green" value="60" min="30" max="100" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-mono-code">
                     </div>
                     <div>
                         <label class="text-[11px] text-amber-700 block mb-1">Ramai (dB):</label>
-                        <input type="number" name="threshold_yellow" value="50" min="30" max="100" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-mono-code">
+                        <input type="number" name="threshold_yellow" value="61" min="30" max="100" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-mono-code">
                     </div>
                     <div>
                         <label class="text-[11px] text-rose-700 block mb-1">Ribut (dB):</label>
-                        <input type="number" name="threshold_red" value="63" min="30" max="110" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-mono-code">
+                        <input type="number" name="threshold_red" value="76" min="30" max="110" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-mono-code">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -737,9 +737,9 @@
         const activeDeviceId = {{ $activeDevice ? $activeDevice->id : 'null' }};
         const isControlUnlocked = {{ $isUnlocked ? 'true' : 'false' }};
         const activeDeviceToken = "{{ $isUnlocked ? ($activeDevice->device_token ?? '') : '' }}";
-        let threshGreen = {{ $activeDevice->threshold_green ?? 45.0 }};
-        let threshYellow = {{ $activeDevice->threshold_yellow ?? 50.0 }};
-        let threshRed = {{ $activeDevice->threshold_red ?? 63.0 }};
+        let threshGreen = {{ $activeDevice->threshold_green ?? 60.0 }};
+        let threshYellow = {{ $activeDevice->threshold_yellow ?? 61.0 }};
+        let threshRed = {{ $activeDevice->threshold_red ?? 76.0 }};
         let calibOffset = {{ $activeDevice->calibration_offset ?? 0.0 }};
         let alertDelaySec = {{ $activeDevice->alert_delay_seconds ?? 30 }};
 
@@ -1055,11 +1055,11 @@ Adafruit_SH1106G display(128, 64, &Wire, -1);
 #define SAMPLE_COUNT    1024
 #define SAMPLE_DELAY_US 50
 
-float baseCalibrationOffset = 68.0f;
+float baseCalibrationOffset = 92.0f;
 volatile float serverOffset = ${calibOffset};
 volatile float limitQuiet   = ${threshYellow};
 volatile float limitNoisy   = ${threshRed};
-#define HYSTERESIS 3.0f
+#define HYSTERESIS 1.0f
 volatile int alertDelaySeconds = ${alertDelaySec};
 
 uint16_t micSamples[SAMPLE_COUNT];

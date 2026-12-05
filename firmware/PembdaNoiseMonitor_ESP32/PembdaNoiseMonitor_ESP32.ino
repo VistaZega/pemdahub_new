@@ -81,12 +81,12 @@ Adafruit_SH1106G display(128, 64, &Wire, -1);
 #define SAMPLE_COUNT    1024
 #define SAMPLE_DELAY_US 50
 
-float baseCalibrationOffset = 68.0f; // Kalibrasi dasar ADC -> skala 0..100
+float baseCalibrationOffset = 92.0f; // Kalibrasi dasar ADC -> rentang realistis ~40..100 dB
 volatile float serverOffset = 0.0f;  // Offset tambahan dari dashboard PembdaHUB (OTA)
 
-volatile float limitQuiet   = 50.0f; // Batas TENANG -> RAMAI (Sync OTA dengan threshold_yellow)
-volatile float limitNoisy   = 63.0f; // Batas RAMAI  -> RIBUT (Sync OTA dengan threshold_red)
-#define HYSTERESIS 3.0f
+volatile float limitQuiet   = 61.0f; // Batas TENANG (< 61 dB) -> RAMAI (>= 61 dB)
+volatile float limitNoisy   = 76.0f; // Batas RAMAI (61-75 dB) -> RIBUT (>= 76 dB)
+#define HYSTERESIS 1.0f
 
 volatile int alertDelaySeconds = 30; // Durasi RIBUT konstan sebelum kirim WA otomatis
 
