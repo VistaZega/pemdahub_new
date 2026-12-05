@@ -81,7 +81,7 @@ Adafruit_SH1106G display(128, 64, &Wire, -1);
 #define SAMPLE_COUNT    1024
 #define SAMPLE_DELAY_US 50
 
-float baseCalibrationOffset = 92.0f; // Kalibrasi dasar ADC -> rentang realistis ~40..100 dB
+float baseCalibrationOffset = 106.0f; // Kalibrasi dasar ADC -> hening ~50 dB, keras ~95-100 dB
 volatile float serverOffset = 0.0f;  // Offset tambahan dari dashboard PembdaHUB (OTA)
 
 volatile float limitQuiet   = 61.0f; // Batas TENANG (< 61 dB) -> RAMAI (>= 61 dB)
@@ -189,7 +189,8 @@ float readSoundLevel() {
 
   audioRMS = sqrt(sumSquares / SAMPLE_COUNT);
 
-  float dbFS = 20.0f * log10f((audioRMS / 2048.0f) + 0.000001f);
+  // Kompensasi AGC MAX9814: perlebar rentang dinamis agar hening ~50 dB dan keras mencapai ~95-100 dB
+  float dbFS = 28.0f * log10f((audioRMS / 2048.0f) + 0.000001f);
   float level = dbFS + baseCalibrationOffset + serverOffset;
 
   return constrain(level, 0.0f, 100.0f);
