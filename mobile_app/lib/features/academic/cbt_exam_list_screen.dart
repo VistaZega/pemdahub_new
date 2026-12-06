@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/subject_icon_bank.dart';
 import '../../data/models/academic_models.dart';
 import '../../data/services/academic_service.dart';
 
@@ -171,6 +172,14 @@ class _CbtExamListScreenState extends State<CbtExamListScreen> {
         children: [
           Row(
             children: [
+              SubjectIconBadge(
+                subjectName: exam.subjectName,
+                courseTitle: exam.title,
+                size: 36,
+                iconSize: 19,
+                radius: 10,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   exam.title,

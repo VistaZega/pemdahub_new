@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/subject_icon_bank.dart';
 import '../../data/models/academic_models.dart';
 import '../../data/services/academic_service.dart';
 
@@ -449,25 +450,6 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 24,
-                height: 24,
-                alignment: Alignment.center,
-                margin: const EdgeInsets.only(right: 8, top: 1),
-                decoration: BoxDecoration(
-                  color: AppTheme.surface,
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: AppTheme.cardBorder),
-                ),
-                child: Text(
-                  '$number',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -475,13 +457,37 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                     Wrap(
                       spacing: 5,
                       runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surface,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppTheme.cardBorder),
+                          ),
+                          child: Text(
+                            '#$number',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ),
+                        SubjectIconBadge(
+                          subjectName: item.subjectName,
+                          courseTitle: item.notes,
+                          size: 22,
+                          iconSize: 13,
+                          radius: 6,
+                        ),
                         _tagBadge(item.sourceLabel, sourceColor),
                         _tagBadge(item.gradeTypeLabel, AppTheme.textSecondary),
                         if (item.isRemedial) _tagBadge('Remedial', AppTheme.warning),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       item.subjectName,
                       style: const TextStyle(

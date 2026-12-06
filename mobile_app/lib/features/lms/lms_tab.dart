@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/subject_icon_bank.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 import 'lms_assignment_screen.dart';
@@ -237,9 +238,6 @@ class _LmsTabState extends State<LmsTab> {
     final progress = course.progressPercent.clamp(0, 100);
     final courseTitle =
         course.title.isNotEmpty ? course.title : course.subjectName;
-    final teacherInitial = course.teacherName.isNotEmpty
-        ? course.teacherName.trim()[0].toUpperCase()
-        : 'G';
 
     return Column(
       children: [
@@ -257,24 +255,12 @@ class _LmsTabState extends State<LmsTab> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
-                  backgroundImage: course.teacherAvatarUrl != null &&
-                          course.teacherAvatarUrl!.isNotEmpty
-                      ? NetworkImage(course.teacherAvatarUrl!)
-                      : null,
-                  child: (course.teacherAvatarUrl == null ||
-                          course.teacherAvatarUrl!.isEmpty)
-                      ? Text(
-                          teacherInitial,
-                          style: const TextStyle(
-                            color: AppTheme.primary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        )
-                      : null,
+                SubjectIconBadge(
+                  subjectName: course.subjectName,
+                  courseTitle: courseTitle,
+                  size: 46,
+                  iconSize: 24,
+                  radius: 13,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
