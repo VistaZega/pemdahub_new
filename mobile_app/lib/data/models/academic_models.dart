@@ -83,9 +83,9 @@ class GradeEntryItem {
       case 'tugas':
         return 'Tugas';
       case 'uts':
-        return 'PTS / UTS';
+        return 'STS';
       case 'uas':
-        return 'PAS / UAS';
+        return 'SAS';
       case 'sikap':
         return 'Sikap';
       default:
@@ -298,9 +298,9 @@ class GradeHistoryEntry {
       case 'tugas':
         return 'Tugas';
       case 'uts':
-        return 'PTS / UTS';
+        return 'STS';
       case 'uas':
-        return 'PAS / UAS';
+        return 'SAS';
       case 'sikap':
         return 'Sikap';
       default:

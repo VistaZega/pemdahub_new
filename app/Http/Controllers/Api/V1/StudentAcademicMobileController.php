@@ -204,7 +204,9 @@ class StudentAcademicMobileController extends Controller
             ])->values();
 
         // Sejarah seluruh nilai siswa (Tugas LMS, Quiz LMS, CBT, & Input Manual Guru)
-        $gradeHistory = $grades->map(function ($g) {
+        $gradeHistory = $grades
+            ->filter(fn ($g) => $g->score !== null)
+            ->map(function ($g) {
             $sourceKey = match ($g->lms_source_type) {
                 'cbt_exam' => 'cbt',
                 'quiz_attempt' => 'quiz',
@@ -241,6 +243,7 @@ class StudentAcademicMobileController extends Controller
         // Tambahkan hasil CBT yang belum tersinkron ke tabel grades agar sejarah nilai lengkap
         $syncedGradeIds = $grades->pluck('id')->all();
         $unsyncedCbt = CbtExamResult::where('student_id', $student->id)
+            ->whereNotNull('final_score')
             ->where(function ($q) use ($syncedGradeIds) {
                 $q->whereNull('synced_grade_id')
                     ->orWhere('grade_synced', false);
@@ -293,7 +296,7 @@ class StudentAcademicMobileController extends Controller
                 'student_info' => [
                     'full_name' => (string) ($student->full_name ?? '-'),
                     'nisn' => (string) ($student->nisn ?? '-'),
-                    'school_name' => (string) ($student->school?->school_name ?? 'Perguruan Pembda'),
+                    'school_name' => (string) ($student->school?->name ?? $student->school?->school_name ?? 'Perguruan Pembda'),
                     'classroom_name' => (string) ($classroom?->class_name ?? '-'),
                     'semester_name' => (string) ($selectedSemester?->semester_name ?? '-'),
                     'academic_year' => (string) ($selectedSemester?->academicYear?->year ?? '-'),

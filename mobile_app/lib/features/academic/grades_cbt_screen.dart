@@ -139,9 +139,9 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                 children: [
                   _miniScorePill('Tugas', sg.tugasAvg),
                   const SizedBox(width: 6),
-                  _miniScorePill('PTS', sg.utsAvg),
+                  _miniScorePill('STS', sg.utsAvg),
                   const SizedBox(width: 6),
-                  _miniScorePill('PAS', sg.uasAvg),
+                  _miniScorePill('SAS', sg.uasAvg),
                   const SizedBox(width: 6),
                   _miniScorePill('Sikap', sg.sikapAvg),
                 ],
@@ -302,65 +302,72 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
     );
   }
 
-  /// TAB 1: NILAI — Sejarah seluruh nilai yang diperoleh siswa (Tugas, Quiz, CBT, Manual Guru)
+  /// TAB 1: NILAI — Sejarah seluruh nilai yang diperoleh siswa (Tugas, Quiz, STS/SAS, Manual Guru)
   Widget _buildNilaiHistoryTab(StudentGradesData data) {
     final filters = <Map<String, String>>[
       {'key': 'all', 'label': 'Semua (${data.gradeHistory.length})'},
-      {'key': 'cbt', 'label': 'Ujian CBT'},
+      {'key': 'tugas', 'label': 'Tugas'},
       {'key': 'quiz', 'label': 'Quiz LMS'},
-      {'key': 'lms_tugas', 'label': 'Tugas LMS'},
+      {'key': 'uts', 'label': 'STS'},
+      {'key': 'uas', 'label': 'SAS'},
+      {'key': 'sikap', 'label': 'Sikap'},
       {'key': 'manual', 'label': 'Input Guru'},
-      {'key': 'uts', 'label': 'PTS / UTS'},
-      {'key': 'uas', 'label': 'PAS / UAS'},
     ];
 
     final filtered = data.gradeHistory.where((item) {
       if (_historyFilter == 'all') return true;
-      if (_historyFilter == 'uts' || _historyFilter == 'uas') {
+      if (_historyFilter == 'tugas' ||
+          _historyFilter == 'uts' ||
+          _historyFilter == 'uas' ||
+          _historyFilter == 'sikap') {
         return item.gradeType.toLowerCase() == _historyFilter;
       }
       return item.sourceKey == _historyFilter;
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
       children: [
         _buildSemesterChips(data),
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppTheme.cardBorder),
           ),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: AppTheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.history_edu_rounded, color: AppTheme.primary),
+                child: const Icon(
+                  Icons.history_edu_rounded,
+                  color: AppTheme.primary,
+                  size: 20,
+                ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Riwayat Perolehan Nilai',
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 1),
                     Text(
-                      'Menampilkan seluruh nilai dari Tugas, Quiz, Ujian CBT (UTS/UAS), dan input manual guru.',
+                      'No. 1 adalah penilaian paling terakhir diikuti/diperoleh siswa.',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 11,
                         color: AppTheme.textSecondary,
                       ),
                     ),
@@ -370,7 +377,7 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -381,11 +388,12 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                 child: FilterChip(
                   label: Text(f['label']!),
                   selected: selected,
+                  visualDensity: VisualDensity.compact,
                   onSelected: (_) => setState(() => _historyFilter = f['key']!),
                   selectedColor: AppTheme.primary.withValues(alpha: 0.14),
                   checkmarkColor: AppTheme.primary,
                   labelStyle: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected ? AppTheme.primary : AppTheme.textSecondary,
                   ),
@@ -394,20 +402,23 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
             }).toList(),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         if (filtered.isEmpty)
           _emptyCard(
             icon: Icons.fact_check_outlined,
             title: 'Belum ada riwayat nilai pada filter ini',
-            subtitle: 'Nilai dari tugas, quiz, ujian CBT, atau input guru akan muncul di sini.',
+            subtitle: 'Nilai dari tugas, quiz, STS/SAS, atau input guru akan muncul di sini.',
           )
         else
-          ...filtered.map(_buildHistoryCard),
+          ...filtered
+              .asMap()
+              .entries
+              .map((entry) => _buildHistoryCard(entry.value, entry.key + 1)),
       ],
     );
   }
 
-  Widget _buildHistoryCard(GradeHistoryEntry item) {
+  Widget _buildHistoryCard(GradeHistoryEntry item, int number) {
     final scoreColor = item.isPassed ? AppTheme.accent : AppTheme.danger;
     final Color sourceColor;
     switch (item.sourceKey) {
@@ -425,11 +436,11 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(11),
         border: Border.all(color: AppTheme.cardBorder),
       ),
       child: Column(
@@ -438,49 +449,70 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                margin: const EdgeInsets.only(right: 8, top: 1),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: AppTheme.cardBorder),
+                ),
+                child: Text(
+                  '$number',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
+                      spacing: 5,
+                      runSpacing: 3,
                       children: [
                         _tagBadge(item.sourceLabel, sourceColor),
                         _tagBadge(item.gradeTypeLabel, AppTheme.textSecondary),
                         if (item.isRemedial) _tagBadge('Remedial', AppTheme.warning),
                       ],
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 4),
                     Text(
                       item.subjectName,
                       style: const TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       item.notes.isNotEmpty
                           ? item.notes
                           : 'Penilaian ${item.gradeTypeLabel}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 11.5,
                         color: AppTheme.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
                     item.score.toStringAsFixed(1),
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 19,
                       fontWeight: FontWeight.w800,
                       color: scoreColor,
                     ),
@@ -488,7 +520,7 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                   Text(
                     'KKM ${item.kkm}',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       color: AppTheme.textSecondary,
                     ),
                   ),
@@ -497,27 +529,40 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
             ],
           ),
           if (item.cbtCorrect != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Hasil CBT: Benar ${item.cbtCorrect} • Salah ${item.cbtWrong ?? 0} • Kosong ${item.cbtUnanswered ?? 0}${item.cbtPredicate != null ? ' • Predikat ${item.cbtPredicate}' : ''}',
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textSecondary,
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Benar: ${item.cbtCorrect}  •  Salah: ${item.cbtWrong ?? 0}  •  Kosong: ${item.cbtUnanswered ?? 0}${item.cbtPredicate != null ? '  •  Predikat: ${item.cbtPredicate}' : ''}',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
               ),
             ),
           ],
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                item.teacherName,
-                style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+              Expanded(
+                child: Text(
+                  item.teacherName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 item.date,
-                style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
               ),
             ],
           ),
@@ -773,7 +818,7 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
                 border: Border.all(color: AppTheme.cardBorder),
               ),
               child: Text(
-                'Rumus Bobot Sekolah: Tugas ${data.weights.tugas.toInt()}% • PTS ${data.weights.pts.toInt()}% • PAS ${data.weights.pas.toInt()}% • Sikap ${data.weights.sikap.toInt()}%\n'
+                'Rumus Bobot Sekolah: Tugas ${data.weights.tugas.toInt()}% • STS ${data.weights.pts.toInt()}% • SAS ${data.weights.pas.toInt()}% • Sikap ${data.weights.sikap.toInt()}%\n'
                 'Keterangan Predikat: A = Sangat Baik (90-100)  |  B = Baik (80-89)  |  C = Cukup (70-79)  |  D = Kurang (<70)',
                 style: const TextStyle(
                   fontSize: 10.5,
@@ -902,8 +947,8 @@ class _GradesCbtScreenState extends State<GradesCbtScreen>
               DataColumn(label: _Th('No')),
               DataColumn(label: _Th('Mata Pelajaran')),
               DataColumn(label: _Th('Tugas'), numeric: true),
-              DataColumn(label: _Th('PTS'), numeric: true),
-              DataColumn(label: _Th('PAS'), numeric: true),
+              DataColumn(label: _Th('STS'), numeric: true),
+              DataColumn(label: _Th('SAS'), numeric: true),
               DataColumn(label: _Th('Sikap'), numeric: true),
               DataColumn(label: _Th('Akhir'), numeric: true),
               DataColumn(label: _Th('Pred')),
