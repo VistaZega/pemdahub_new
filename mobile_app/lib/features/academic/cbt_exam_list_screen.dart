@@ -30,7 +30,7 @@ class _CbtExamListScreenState extends State<CbtExamListScreen> {
   }
 
   Future<void> _openCbtPortal(int examId) async {
-    final baseOrigin = AppConfig.apiBaseUrl.replaceFirst('/api/v1', '');
+    final baseOrigin = AppConfig.baseUrl.replaceFirst('/api/v1', '');
     final uri = Uri.tryParse('$baseOrigin/siswa/cbt/$examId');
     if (uri == null) return;
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
