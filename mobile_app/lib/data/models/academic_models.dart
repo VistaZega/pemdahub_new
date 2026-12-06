@@ -83,9 +83,9 @@ class GradeEntryItem {
       case 'tugas':
         return 'Tugas';
       case 'uts':
-        return 'PTS / UTS';
+        return 'STS';
       case 'uas':
-        return 'PAS / UAS';
+        return 'SAS';
       case 'sikap':
         return 'Sikap';
       default:
@@ -179,26 +179,168 @@ class ReportCardItem {
   }
 }
 
+class RaporStudentInfo {
+  final String fullName;
+  final String nisn;
+  final String schoolName;
+  final String classroomName;
+  final String semesterName;
+  final String academicYear;
+
+  const RaporStudentInfo({
+    required this.fullName,
+    required this.nisn,
+    required this.schoolName,
+    required this.classroomName,
+    required this.semesterName,
+    required this.academicYear,
+  });
+
+  factory RaporStudentInfo.fromJson(Map<String, dynamic> json) {
+    return RaporStudentInfo(
+      fullName: (json['full_name'] ?? '-').toString(),
+      nisn: (json['nisn'] ?? '-').toString(),
+      schoolName: (json['school_name'] ?? 'Perguruan Pembda').toString(),
+      classroomName: (json['classroom_name'] ?? '-').toString(),
+      semesterName: (json['semester_name'] ?? '-').toString(),
+      academicYear: (json['academic_year'] ?? '-').toString(),
+    );
+  }
+}
+
+class RaporAttendanceSummary {
+  final int totalDays;
+  final int hadir;
+  final int sakit;
+  final int izin;
+  final int alpa;
+
+  const RaporAttendanceSummary({
+    required this.totalDays,
+    required this.hadir,
+    required this.sakit,
+    required this.izin,
+    required this.alpa,
+  });
+
+  factory RaporAttendanceSummary.fromJson(Map<String, dynamic> json) {
+    return RaporAttendanceSummary(
+      totalDays: (json['total_days'] as num?)?.toInt() ?? 0,
+      hadir: (json['hadir'] as num?)?.toInt() ?? 0,
+      sakit: (json['sakit'] as num?)?.toInt() ?? 0,
+      izin: (json['izin'] as num?)?.toInt() ?? 0,
+      alpa: (json['alpa'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class GradeHistoryEntry {
+  final String id;
+  final String subjectName;
+  final int kkm;
+  final String gradeType;
+  final String sourceKey;
+  final String sourceLabel;
+  final double score;
+  final bool isPassed;
+  final String notes;
+  final bool isRemedial;
+  final String teacherName;
+  final String date;
+  final int? cbtCorrect;
+  final int? cbtWrong;
+  final int? cbtUnanswered;
+  final String? cbtPredicate;
+
+  const GradeHistoryEntry({
+    required this.id,
+    required this.subjectName,
+    required this.kkm,
+    required this.gradeType,
+    required this.sourceKey,
+    required this.sourceLabel,
+    required this.score,
+    required this.isPassed,
+    required this.notes,
+    required this.isRemedial,
+    required this.teacherName,
+    required this.date,
+    this.cbtCorrect,
+    this.cbtWrong,
+    this.cbtUnanswered,
+    this.cbtPredicate,
+  });
+
+  factory GradeHistoryEntry.fromJson(Map<String, dynamic> json) {
+    final cbt = json['cbt_detail'] as Map<String, dynamic>?;
+    return GradeHistoryEntry(
+      id: (json['id'] ?? '').toString(),
+      subjectName: (json['subject_name'] ?? '-').toString(),
+      kkm: (json['kkm'] as num?)?.toInt() ?? 75,
+      gradeType: (json['grade_type'] ?? '').toString(),
+      sourceKey: (json['source_key'] ?? 'manual').toString(),
+      sourceLabel: (json['source_label'] ?? 'Input Guru').toString(),
+      score: (json['score'] as num?)?.toDouble() ?? 0,
+      isPassed: json['is_passed'] == true,
+      notes: (json['notes'] ?? '').toString(),
+      isRemedial: json['is_remedial'] == true,
+      teacherName: (json['teacher_name'] ?? '-').toString(),
+      date: (json['date'] ?? '-').toString(),
+      cbtCorrect: (cbt?['correct'] as num?)?.toInt(),
+      cbtWrong: (cbt?['wrong'] as num?)?.toInt(),
+      cbtUnanswered: (cbt?['unanswered'] as num?)?.toInt(),
+      cbtPredicate: cbt?['predicate']?.toString(),
+    );
+  }
+
+  String get gradeTypeLabel {
+    switch (gradeType.toLowerCase()) {
+      case 'tugas':
+        return 'Tugas';
+      case 'uts':
+        return 'STS';
+      case 'uas':
+        return 'SAS';
+      case 'sikap':
+        return 'Sikap';
+      default:
+        return gradeType.toUpperCase();
+    }
+  }
+}
+
 class StudentGradesData {
   final int? selectedSemesterId;
+  final String generatedAt;
+  final RaporStudentInfo studentInfo;
   final List<SemesterOption> semesters;
   final GradeWeightsInfo weights;
   final int totalSubjects;
   final double? overallAverage;
+  final String? overallPredicate;
   final int passedKkmCount;
   final int totalGrades;
+  final RaporAttendanceSummary attendanceSummary;
+  final String homeroomNotes;
+  final List<GradeHistoryEntry> gradeHistory;
   final List<SubjectGradeSummary> subjects;
   final bool showReportCard;
   final List<ReportCardItem> reportCards;
 
   const StudentGradesData({
     this.selectedSemesterId,
+    required this.generatedAt,
+    required this.studentInfo,
     required this.semesters,
     required this.weights,
     required this.totalSubjects,
     this.overallAverage,
+    this.overallPredicate,
     required this.passedKkmCount,
     required this.totalGrades,
+    required this.attendanceSummary,
+    required this.homeroomNotes,
+    required this.gradeHistory,
     required this.subjects,
     required this.showReportCard,
     required this.reportCards,
@@ -208,19 +350,30 @@ class StudentGradesData {
     final rawSemesters = (json['semesters'] as List?) ?? const [];
     final rawSubjects = (json['subjects'] as List?) ?? const [];
     final rawReports = (json['report_cards'] as List?) ?? const [];
+    final rawHistory = (json['grade_history'] as List?) ?? const [];
     final summary = (json['summary'] as Map<String, dynamic>?) ?? {};
     final weightsJson = (json['weights'] as Map<String, dynamic>?) ?? {};
+    final studentInfoJson = (json['student_info'] as Map<String, dynamic>?) ?? {};
+    final attJson = (json['attendance_summary'] as Map<String, dynamic>?) ?? {};
 
     return StudentGradesData(
       selectedSemesterId: (json['selected_semester_id'] as num?)?.toInt(),
+      generatedAt: (json['generated_at'] ?? '').toString(),
+      studentInfo: RaporStudentInfo.fromJson(studentInfoJson),
       semesters: rawSemesters
           .map((e) => SemesterOption.fromJson(e as Map<String, dynamic>))
           .toList(),
       weights: GradeWeightsInfo.fromJson(weightsJson),
       totalSubjects: (summary['total_subjects'] as num?)?.toInt() ?? 0,
       overallAverage: (summary['overall_average'] as num?)?.toDouble(),
+      overallPredicate: summary['overall_predicate']?.toString(),
       passedKkmCount: (summary['passed_kkm_count'] as num?)?.toInt() ?? 0,
       totalGrades: (summary['total_grades'] as num?)?.toInt() ?? 0,
+      attendanceSummary: RaporAttendanceSummary.fromJson(attJson),
+      homeroomNotes: (json['homeroom_notes'] ?? '').toString(),
+      gradeHistory: rawHistory
+          .map((e) => GradeHistoryEntry.fromJson(e as Map<String, dynamic>))
+          .toList(),
       subjects: rawSubjects
           .map((e) => SubjectGradeSummary.fromJson(e as Map<String, dynamic>))
           .toList(),

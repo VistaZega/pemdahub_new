@@ -4,6 +4,7 @@ import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 import 'lms_assignment_screen.dart';
 import 'lms_material_reader_screen.dart';
+import 'lms_meeting_screen.dart';
 import 'lms_quiz_player_screen.dart';
 
 class LmsCourseDetailScreen extends StatefulWidget {
@@ -132,12 +133,83 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
           }
 
           final detail = snapshot.data!;
-          return TabBarView(
-            controller: _tabController,
+          final courseTitle = detail.course.title.isNotEmpty
+              ? detail.course.title
+              : detail.course.subjectName;
+          return Column(
             children: [
-              _buildModulesAndMaterialsList(detail),
-              _buildAssignmentsList(detail.assignments),
-              _buildQuizzesList(detail.quizzes),
+              if (detail.course.meetingActive)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFDC2626), Color(0xFFE11D48)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.videocam_rounded, color: Colors.white),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'PembdaTEMU Sedang Live',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            Text(
+                              'Guru sedang mengajar secara langsung.',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFFDC2626),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        onPressed: () async {
+                          await Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => LmsMeetingScreen(
+                                courseId: detail.course.id,
+                                courseTitle: courseTitle,
+                              ),
+                            ),
+                          );
+                          _refresh();
+                        },
+                        child: const Text(
+                          'Gabung',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildModulesAndMaterialsList(detail),
+                    _buildAssignmentsList(detail.assignments),
+                    _buildQuizzesList(detail.quizzes),
+                  ],
+                ),
+              ),
             ],
           );
         },

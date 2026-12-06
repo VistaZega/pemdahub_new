@@ -259,8 +259,16 @@ if ($fetchStatus === 0) {
         @chmod("{$deployDir}/maintenance-cloudflare.html", 0666);
     }
 
+    // Catat commit sebelum & target sesudah agar tidak mengulang checkout folder bermasalah
+    $beforeSha = trim((string) @shell_exec("git -C " . escapeshellarg($root) . " rev-parse HEAD 2>/dev/null"));
+    $afterSha  = trim((string) @shell_exec("git -C " . escapeshellarg($root) . " rev-parse origin/main 2>/dev/null"));
+    $diffOutput = '';
+    if ($beforeSha !== '' && $afterSha !== '' && $beforeSha !== $afterSha) {
+        $diffOutput = (string) @shell_exec("git -C " . escapeshellarg($root) . " diff --name-only " . escapeshellarg($beforeSha) . " " . escapeshellarg($afterSha) . " 2>/dev/null");
+    }
+    $changedFiles = array_values(array_filter(array_map('trim', explode("\n", $diffOutput))));
+
     // Majukan HEAD ke origin/main dan terapkan seluruh update direktori utama aplikasi Laravel
-    // (Melewati file firmware lama milik root agar selalu bersih dan menampilkan status Hijau / Berhasil)
     @shell_exec("git -C {$root} reset --soft origin/main 2>/dev/null");
     @shell_exec("git -C {$root} checkout -f origin/main -- firmware/update_firmware 2>/dev/null");
 
@@ -270,124 +278,91 @@ if ($fetchStatus === 0) {
     );
 
     if ($resetStatus !== 0) {
-        $fetchStatus = 1; // Pemicu untuk fallback direct sync jika gagal
+        if ($beforeSha !== '' && $beforeSha === $afterSha) {
+            echo "<div class='notice-box'><span class='ok'>✔ Commit server sudah sama dengan GitHub (origin/main). Melewati fallback unduhan penuh agar cepat.</span></div>";
+        } elseif (!empty($changedFiles)) {
+            $failedChanged = [];
+            foreach ($changedFiles as $cf) {
+                if (str_starts_with($cf, 'mobile_app/')) {
+                    continue;
+                }
+                @exec("git -C " . escapeshellarg($root) . " checkout -f origin/main -- " . escapeshellarg($cf) . " 2>/dev/null", $outLines, $cfCode);
+                if ($cfCode !== 0) {
+                    $failedChanged[] = $cf;
+                }
+            }
+            if (empty($failedChanged)) {
+                echo "<div class='notice-box'><span class='ok'>✔ Seluruh " . count($changedFiles) . " file yang berubah berhasil diterapkan via selective checkout.</span></div>";
+            } else {
+                $fallbackFiles = $failedChanged;
+                $fetchStatus = 1;
+            }
+        } else {
+            $fetchStatus = 1; // Pemicu untuk fallback direct sync jika gagal
+        }
     }
 }
 
 if ($fetchStatus !== 0) {
     echo "<h2>▶ 5. Menerapkan Update Kode (Fallback Direct Sync Cerdas via GitHub API)</h2><pre>";
     echo "<span class='info'>Menjalankan sinkronisasi langsung file terbaru dari GitHub (branch main)...</span>\n";
-    
-    $fallbackFiles = [
-        'public/git_pull_now.php',
-        'public/fix_git_perm.php',
-        'resources/views/mobile/absensi/index.blade.php',
-        'resources/views/mobile/dashboard.blade.php',
-        // CBT SPP Tuition Compliance & Dispensations (2026-09-17)
-        'app/Http/Controllers/Guru/CbtDispensationController.php',
-        'app/Models/CbtExamDispensation.php',
-        'app/Services/CbtTuitionComplianceService.php',
-        'database/migrations/2026_09_17_150000_add_tuition_compliance_and_dispensations_to_cbt.php',
-        'database/migrations/2026_09_19_053500_ensure_cbt_exams_default_tuition_compliance_false.php',
-        'resources/views/guru/cbt/dispensations/index.blade.php',
-        'app/Http/Controllers/Admin/CbtManagementController.php',
-        'app/Http/Controllers/Mobile/MobileStudentController.php',
-        'app/Http/Controllers/Siswa/CbtController.php',
-        'app/Http/Requests/Cbt/StoreCbtExamRequest.php',
-        'app/Models/AcademicYear.php',
-        'app/Models/CbtExam.php',
-        'app/Models/Student.php',
-        'app/Services/CbtService.php',
-        'resources/views/admin/cbt/exams/create.blade.php',
-        'resources/views/admin/cbt/exams/edit.blade.php',
-        'resources/views/guru/cbt/exams/create.blade.php',
-        'resources/views/guru/cbt/exams/edit.blade.php',
-        'resources/views/guru/cbt/exams/show.blade.php',
-        'resources/views/guru/tagihan/index.blade.php',
-        'resources/views/layouts/guru.blade.php',
-        'resources/views/mobile/student/cbt.blade.php',
-        'resources/views/siswa/cbt/index.blade.php',
-        'resources/views/siswa/cbt/show.blade.php',
-        'routes/guru.php',
-        // WhatsApp Anti-Ban & Pacing Updates (2026-09-17)
-        'app/Services/ExecutiveReportService.php',
-        'app/Services/WhatsAppService.php',
-        'app/Contracts/WhatsAppServiceInterface.php',
-        'app/Services/NotificationService.php',
-        'app/Http/Controllers/Yayasan/InvitationController.php',
-        'app/Http/Controllers/Admin/PSBNotificationController.php',
-        'app/Console/Commands/SendWaExecutiveDigest.php',
-        'app/Console/Commands/CloseSurveyAndNotify.php',
-        'config/whatsapp-templates.php',
-        'routes/console.php',
-        'public/check_phone_data.php',
-        'public/git_pull_now.php',
-        'public/pull_raw.php',
-        // Recent core controllers, models & migrations
-        'database/migrations/2026_09_16_070000_create_devices_table.php',
-        'database/migrations/2026_09_16_070001_add_status_to_academic_years_table.php',
-        'app/Models/Device.php',
-        'app/Models/AcademicYear.php',
-        'resources/views/guru/cbt/exams/results.blade.php',
-        'app/Http/Controllers/PublicDisplayController.php',
-        'app/Http/Controllers/Admin/UnifiedAttendanceController.php',
-        'app/Http/Controllers/Admin/DashboardController.php',
-        'app/Http/Controllers/Mobile/MobileDashboardController.php',
-        'app/Repositories/AttendanceRepository.php',
-        'app/Services/AttendanceStatisticsService.php',
-    ];
-    
-    // Deteksi file yang berubah di GitHub API secara otomatis (10 commit terakhir)
-    if (!empty($githubToken)) {
-        echo "<span class='info'>Memeriksa GitHub Commits API untuk mendeteksi perubahan file terbaru...</span>\n";
-        $commitsApiUrl = "https://api.github.com/repos/VistaZega/pemdahub_new/commits?per_page=10";
-        $ch = curl_init($commitsApiUrl);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_USERAGENT, 'PembdaHUB-Deploy');
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            "Authorization: token {$githubToken}",
-            "Accept: application/vnd.github.v3+json"
-        ]);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-        $res = curl_exec($ch);
-        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
-        if ($code === 200 && !empty($res)) {
-            $commits = json_decode($res, true);
-            if (is_array($commits)) {
-                $dynamicList = [];
-                foreach ($commits as $c) {
-                    if (empty($c['sha'])) continue;
-                    $detailUrl = "https://api.github.com/repos/VistaZega/pemdahub_new/commits/" . $c['sha'];
-                    $ch2 = curl_init($detailUrl);
-                    curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
-                    curl_setopt($ch2, CURLOPT_USERAGENT, 'PembdaHUB-Deploy');
-                    curl_setopt($ch2, CURLOPT_HTTPHEADER, [
-                        "Authorization: token {$githubToken}",
-                        "Accept: application/vnd.github.v3+json"
-                    ]);
-                    curl_setopt($ch2, CURLOPT_SSL_VERIFYPEER, false);
-                    curl_setopt($ch2, CURLOPT_TIMEOUT, 15);
-                    $res2 = curl_exec($ch2);
-                    curl_close($ch2);
+    if (empty($fallbackFiles)) {
+        $fallbackFiles = ['public/git_pull_now.php'];
+        // Deteksi file yang berubah di GitHub API secara otomatis (3 commit terakhir)
+        if (!empty($githubToken)) {
+            echo "<span class='info'>Memeriksa GitHub Commits API untuk mendeteksi perubahan file terbaru...</span>\n";
+            $commitsApiUrl = "https://api.github.com/repos/VistaZega/pemdahub_new/commits?per_page=3";
+            $ch = curl_init($commitsApiUrl);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_USERAGENT, 'PembdaHUB-Deploy');
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                "Authorization: token {$githubToken}",
+                "Accept: application/vnd.github.v3+json"
+            ]);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+            $res = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
 
-                    if (!empty($res2)) {
-                        $detailData = json_decode($res2, true);
-                        if (isset($detailData['files']) && is_array($detailData['files'])) {
-                            foreach ($detailData['files'] as $df) {
-                                if (isset($df['filename']) && ($df['status'] ?? '') !== 'removed') {
-                                    $dynamicList[] = $df['filename'];
+            if ($code === 200 && !empty($res)) {
+                $commits = json_decode($res, true);
+                if (is_array($commits)) {
+                    $dynamicList = [];
+                    foreach ($commits as $c) {
+                        if (empty($c['sha'])) continue;
+                        $detailUrl = "https://api.github.com/repos/VistaZega/pemdahub_new/commits/" . $c['sha'];
+                        $ch2 = curl_init($detailUrl);
+                        curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
+                        curl_setopt($ch2, CURLOPT_USERAGENT, 'PembdaHUB-Deploy');
+                        curl_setopt($ch2, CURLOPT_HTTPHEADER, [
+                            "Authorization: token {$githubToken}",
+                            "Accept: application/vnd.github.v3+json"
+                        ]);
+                        curl_setopt($ch2, CURLOPT_SSL_VERIFYPEER, false);
+                        curl_setopt($ch2, CURLOPT_CONNECTTIMEOUT, 5);
+                        curl_setopt($ch2, CURLOPT_TIMEOUT, 10);
+                        $res2 = curl_exec($ch2);
+                        curl_close($ch2);
+
+                        if (!empty($res2)) {
+                            $detailData = json_decode($res2, true);
+                            if (isset($detailData['files']) && is_array($detailData['files'])) {
+                                foreach ($detailData['files'] as $df) {
+                                    if (isset($df['filename']) && ($df['status'] ?? '') !== 'removed' && !str_starts_with($df['filename'], 'mobile_app/')) {
+                                        $dynamicList[] = $df['filename'];
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                if (!empty($dynamicList)) {
-                    $dynamicList = array_unique($dynamicList);
-                    echo "<span class='ok'>✔ Berhasil mendeteksi " . count($dynamicList) . " file dari riwayat commit GitHub terbaru.</span>\n";
-                    $fallbackFiles = array_values(array_unique(array_merge($dynamicList, $fallbackFiles)));
+                    if (!empty($dynamicList)) {
+                        $dynamicList = array_unique($dynamicList);
+                        echo "<span class='ok'>✔ Berhasil mendeteksi " . count($dynamicList) . " file dari riwayat commit GitHub terbaru.</span>\n";
+                        $fallbackFiles = array_values(array_unique(array_merge($dynamicList, $fallbackFiles)));
+                    }
                 }
             }
         }
@@ -401,6 +376,8 @@ if ($fetchStatus !== 0) {
         curl_setopt($ch, CURLOPT_USERAGENT, 'PembdaHUB-Deploy');
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
         if (!empty($githubToken)) {
             curl_setopt($ch, CURLOPT_HTTPHEADER, ["Authorization: token {$githubToken}"]);
         }

@@ -56,4 +56,37 @@ class LmsService {
     final message = (response['message'] as String?) ?? 'Kuis selesai.';
     return LmsQuizResult.fromJson(data, message);
   }
+
+  static Future<LmsMeetingJoinData> joinMeeting(int courseId) async {
+    final response =
+        await ApiClient.post('/student/lms/courses/$courseId/meeting/join');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return LmsMeetingJoinData.fromJson(data);
+  }
+
+  static Future<Map<String, dynamic>> leaveMeeting(int courseId) async {
+    final response =
+        await ApiClient.post('/student/lms/courses/$courseId/meeting/leave');
+    return (response['data'] as Map<String, dynamic>?) ?? {};
+  }
+
+  static Future<LmsMeetingSyncState> syncMeeting(
+    int courseId, {
+    bool? raiseHand,
+    String? mood,
+    String? action,
+    String? text,
+  }) async {
+    final response = await ApiClient.post(
+      '/student/lms/courses/$courseId/meeting/sync',
+      body: {
+        if (raiseHand != null) 'raise_hand': raiseHand,
+        if (mood != null) 'mood': mood,
+        if (action != null) 'action': action,
+        if (text != null) 'text': text,
+      },
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return LmsMeetingSyncState.fromJson(data);
+  }
 }

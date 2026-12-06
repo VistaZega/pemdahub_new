@@ -10,6 +10,7 @@ class LmsCourseItem {
   final int materialsCount;
   final int assignmentsCount;
   final String? description;
+  final bool meetingActive;
 
   const LmsCourseItem({
     required this.id,
@@ -23,6 +24,7 @@ class LmsCourseItem {
     this.materialsCount = 0,
     this.assignmentsCount = 0,
     this.description,
+    this.meetingActive = false,
   });
 
   factory LmsCourseItem.fromJson(Map<String, dynamic> json) {
@@ -38,6 +40,7 @@ class LmsCourseItem {
       materialsCount: (json['materials_count'] as num?)?.toInt() ?? 0,
       assignmentsCount: (json['assignments_count'] as num?)?.toInt() ?? 0,
       description: json['description'] as String?,
+      meetingActive: json['meeting_active'] == true,
     );
   }
 }
@@ -492,6 +495,139 @@ class LmsCourseDetail {
       quizzes: rawQuizzes
           .map((e) => LmsQuizItem.fromJson(e as Map<String, dynamic>))
           .toList(),
+    );
+  }
+}
+
+class LmsMeetingAttendee {
+  final int userId;
+  final String name;
+  final String role;
+  final bool raiseHand;
+  final String mood;
+  final String moodLabel;
+  final String moodIcon;
+
+  const LmsMeetingAttendee({
+    required this.userId,
+    required this.name,
+    required this.role,
+    required this.raiseHand,
+    required this.mood,
+    required this.moodLabel,
+    required this.moodIcon,
+  });
+
+  factory LmsMeetingAttendee.fromJson(Map<String, dynamic> json) {
+    return LmsMeetingAttendee(
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? '-').toString(),
+      role: (json['role'] ?? 'siswa').toString(),
+      raiseHand: json['raise_hand'] == true,
+      mood: (json['mood'] ?? 'semangat').toString(),
+      moodLabel: (json['mood_label'] ?? 'Semangat').toString(),
+      moodIcon: (json['mood_icon'] ?? '🔥').toString(),
+    );
+  }
+}
+
+class LmsMeetingChat {
+  final String id;
+  final int senderId;
+  final String senderName;
+  final String senderRole;
+  final String text;
+  final String time;
+  final bool isPrivate;
+
+  const LmsMeetingChat({
+    required this.id,
+    required this.senderId,
+    required this.senderName,
+    required this.senderRole,
+    required this.text,
+    required this.time,
+    required this.isPrivate,
+  });
+
+  factory LmsMeetingChat.fromJson(Map<String, dynamic> json) {
+    return LmsMeetingChat(
+      id: (json['id'] ?? '').toString(),
+      senderId: (json['sender_id'] as num?)?.toInt() ?? 0,
+      senderName: (json['sender_name'] ?? '-').toString(),
+      senderRole: (json['sender_role'] ?? 'siswa').toString(),
+      text: (json['text'] ?? '').toString(),
+      time: (json['time'] ?? '').toString(),
+      isPrivate: json['is_private'] == true,
+    );
+  }
+}
+
+class LmsMeetingSyncState {
+  final bool isActive;
+  final List<LmsMeetingAttendee> attendees;
+  final List<LmsMeetingChat> chats;
+
+  const LmsMeetingSyncState({
+    required this.isActive,
+    required this.attendees,
+    required this.chats,
+  });
+
+  factory LmsMeetingSyncState.fromJson(Map<String, dynamic> json) {
+    final rawAttendees = (json['attendees'] as List?) ?? const [];
+    final rawChats = (json['chats'] as List?) ?? const [];
+    return LmsMeetingSyncState(
+      isActive: json['is_active'] != false,
+      attendees: rawAttendees
+          .map((e) => LmsMeetingAttendee.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      chats: rawChats
+          .map((e) => LmsMeetingChat.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class LmsMeetingJoinData {
+  final int courseId;
+  final String courseTitle;
+  final String teacherName;
+  final int teacherUserId;
+  final String agoraAppId;
+  final String agoraChannel;
+  final String agoraToken;
+  final int agoraUid;
+  final String studentName;
+  final LmsMeetingSyncState state;
+
+  const LmsMeetingJoinData({
+    required this.courseId,
+    required this.courseTitle,
+    required this.teacherName,
+    required this.teacherUserId,
+    required this.agoraAppId,
+    required this.agoraChannel,
+    required this.agoraToken,
+    required this.agoraUid,
+    required this.studentName,
+    required this.state,
+  });
+
+  factory LmsMeetingJoinData.fromJson(Map<String, dynamic> json) {
+    return LmsMeetingJoinData(
+      courseId: (json['course_id'] as num?)?.toInt() ?? 0,
+      courseTitle: (json['course_title'] ?? 'PembdaTEMU').toString(),
+      teacherName: (json['teacher_name'] ?? 'Guru').toString(),
+      teacherUserId: (json['teacher_user_id'] as num?)?.toInt() ?? 0,
+      agoraAppId: (json['agora_app_id'] ?? '').toString(),
+      agoraChannel: (json['agora_channel'] ?? '').toString(),
+      agoraToken: (json['agora_token'] ?? '').toString(),
+      agoraUid: (json['agora_uid'] as num?)?.toInt() ?? 0,
+      studentName: (json['student_name'] ?? 'Siswa').toString(),
+      state: LmsMeetingSyncState.fromJson(
+        (json['state'] as Map<String, dynamic>?) ?? {},
+      ),
     );
   }
 }

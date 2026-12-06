@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/subject_icon_bank.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/student_service.dart';
 
@@ -135,7 +136,14 @@ class _ScheduleTabState extends State<ScheduleTab> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 14),
+                              const SizedBox(width: 12),
+                              SubjectIconBadge(
+                                subjectName: item.subjectName,
+                                size: 38,
+                                iconSize: 20,
+                                radius: 10,
+                              ),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
