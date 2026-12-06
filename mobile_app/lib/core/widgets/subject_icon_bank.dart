@@ -127,7 +127,7 @@ class SubjectIconBank {
       color: Color(0xFF16A34A),
       keywords: ['biologi', 'biology', 'genetika', 'ekosistem', 'anatomi', 'sel'],
       variants: [
-        SubjectIconVariant(subTopic: 'Sel & Genetika', icon: Icons.genetics_rounded, keywords: ['sel', 'genetika', 'dna', 'biologi']),
+        SubjectIconVariant(subTopic: 'Sel & Genetika', icon: Icons.biotech_outlined, keywords: ['sel', 'genetika', 'dna', 'biologi']),
         SubjectIconVariant(subTopic: 'Ekosistem & Tumbuhan', icon: Icons.eco_rounded, keywords: ['ekosistem', 'tumbuhan', 'botani', 'lingkungan']),
         SubjectIconVariant(subTopic: 'Anatomi & Kesehatan', icon: Icons.favorite_rounded, keywords: ['anatomi', 'organ', 'fisiologi', 'pencernaan']),
         SubjectIconVariant(subTopic: 'Mikroorganisme', icon: Icons.coronavirus_rounded, keywords: ['mikro', 'bakteri', 'virus', 'jamur']),
