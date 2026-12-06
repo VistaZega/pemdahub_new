@@ -8,13 +8,17 @@ use App\Models\LmsCourse;
 use App\Models\LmsEnrollment;
 use App\Models\LmsMaterial;
 use App\Models\LmsMaterialProgress;
+use App\Models\LmsMeetingAttendance;
 use App\Models\LmsModule;
 use App\Models\LmsQuiz;
 use App\Models\LmsQuizAnswer;
 use App\Models\LmsQuizAttempt;
 use App\Models\LmsSubmission;
+use App\Models\ReputationLog;
 use App\Models\Student;
+use App\Services\AgoraTokenService;
 use App\Services\LmsEnrollmentService;
+use App\Services\LmsMeetingSyncService;
 use App\Services\LmsProgressService;
 use App\Services\PjjEmergencyService;
 use App\Services\VocationalMajorFilterService;
@@ -97,6 +101,7 @@ class StudentLmsMobileController extends Controller
                 'modules_count' => (int) ($course->modules_count ?? 0),
                 'materials_count' => (int) ($course->materials_count ?? 0),
                 'assignments_count' => (int) ($course->assignments_count ?? 0),
+                'meeting_active' => (bool) $course->meeting_active,
             ];
         })->values();
 
@@ -282,6 +287,7 @@ class StudentLmsMobileController extends Controller
                     'subject_name' => (string) ($course->subject?->subject_name ?? $course->subject?->name ?? $courseTitle),
                     'teacher_name' => (string) ($course->teacher?->user?->name ?? $course->teacher?->full_name ?? $course->teacher?->name ?? '-'),
                     'description' => trim(strip_tags((string) ($course->description ?? ''))),
+                    'meeting_active' => (bool) $course->meeting_active,
                 ],
                 'modules' => $modules,
                 'materials' => $materialsCollection,
@@ -881,6 +887,200 @@ class StudentLmsMobileController extends Controller
                 'files' => $submittedFiles,
             ] : null,
         ];
+    }
+
+    /**
+     * Gabung sesi live PembdaTEMU (Agora RTC + catat kehadiran).
+     */
+    public function joinMeeting(Request $request, LmsCourse $course): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+
+        if (!$this->isEnrolled($student, $course)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak terdaftar di kursus ini.',
+            ], 403);
+        }
+
+        if (!$course->meeting_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi PembdaTEMU untuk kelas ini sedang tidak aktif.',
+            ], 422);
+        }
+
+        $sessionId = cache()->get('lms_meeting_session_' . $course->id);
+        if ($sessionId) {
+            $attendance = LmsMeetingAttendance::where('session_id', $sessionId)
+                ->where('student_id', $student->id)
+                ->first();
+
+            if (!$attendance) {
+                LmsMeetingAttendance::create([
+                    'session_id' => $sessionId,
+                    'course_id'  => $course->id,
+                    'student_id' => $student->id,
+                    'joined_at'  => now(),
+                ]);
+            } elseif ($attendance->left_at !== null) {
+                $attendance->update(['left_at' => null]);
+            }
+        }
+
+        $course->loadMissing(['subject', 'teacher.user']);
+        $userId = (int) $request->user()->id;
+        $studentName = (string) ($student->full_name ?? $request->user()->name ?? 'Siswa');
+        $agoraChannel = AgoraTokenService::generateChannelName($course->id);
+        $agoraToken = AgoraTokenService::buildToken($agoraChannel, $userId, AgoraTokenService::ROLE_SUBSCRIBER);
+        $agoraAppId = (string) config('services.agora.app_id', '');
+
+        LmsMeetingSyncService::syncUser(
+            $course->id,
+            $userId,
+            $studentName,
+            'siswa',
+            $student->id
+        );
+        $state = LmsMeetingSyncService::getState($course->id, $userId);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'course_id' => (int) $course->id,
+                'course_title' => (string) ($course->course_name ?: $course->name ?: $course->subject?->name ?: 'PembdaTEMU'),
+                'teacher_name' => (string) ($course->teacher?->user?->name ?? $course->teacher?->full_name ?? 'Guru'),
+                'teacher_user_id' => (int) ($course->teacher?->user_id ?? 0),
+                'agora_app_id' => $agoraAppId,
+                'agora_channel' => $agoraChannel,
+                'agora_token' => $agoraToken,
+                'agora_uid' => $userId,
+                'student_name' => $studentName,
+                'state' => $state,
+            ],
+        ]);
+    }
+
+    /**
+     * Tinggalkan sesi PembdaTEMU — catat durasi kehadiran & poin reputasi.
+     */
+    public function leaveMeeting(Request $request, LmsCourse $course): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+
+        $sessionId = cache()->get('lms_meeting_session_' . $course->id);
+        $pointsAwarded = 0;
+        $durationLabel = '';
+
+        if ($sessionId) {
+            $attendance = LmsMeetingAttendance::where('session_id', $sessionId)
+                ->where('student_id', $student->id)
+                ->whereNull('left_at')
+                ->first();
+
+            if ($attendance) {
+                $attendance->recordLeave();
+                $durationLabel = (string) ($attendance->duration_label ?? '');
+
+                $studentUserId = $student->user_id ?? $request->user()->id;
+                if ($attendance->duration_seconds >= 300 && $studentUserId) {
+                    ReputationLog::log(
+                        $studentUserId,
+                        25,
+                        'lms_meeting_attendance',
+                        "Kehadiran KBM Live PembdaTEMU: {$course->course_name} ({$durationLabel})",
+                        $attendance
+                    );
+                    $pointsAwarded = 25;
+                }
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'points_awarded' => $pointsAwarded,
+                'duration_label' => $durationLabel,
+            ],
+        ]);
+    }
+
+    /**
+     * Heartbeat & interaksi real-time PembdaTEMU (Angkat Tangan, Mood, Chat).
+     */
+    public function syncMeeting(Request $request, LmsCourse $course): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student || !$this->isEnrolled($student, $course)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $userId = (int) $request->user()->id;
+        $studentName = (string) ($student->full_name ?? $request->user()->name ?? 'Siswa');
+        $action = $request->input('action');
+        $extra = [];
+
+        if ($request->has('raise_hand')) {
+            $extra['raise_hand'] = $request->boolean('raise_hand');
+        }
+        if ($request->filled('mood')) {
+            $extra['mood'] = (string) $request->input('mood');
+        }
+
+        LmsMeetingSyncService::syncUser(
+            $course->id,
+            $userId,
+            $studentName,
+            'siswa',
+            $student->id,
+            $extra
+        );
+
+        if ($action === 'send_chat') {
+            $text = trim((string) $request->input('text', ''));
+            if ($text !== '') {
+                LmsMeetingSyncService::sendChat(
+                    $course->id,
+                    $userId,
+                    $studentName,
+                    'siswa',
+                    $request->input('recipient_id', 'all'),
+                    (string) $request->input('recipient_name', 'Semua Orang'),
+                    $text
+                );
+            }
+        } elseif ($action === 'vote_poll') {
+            LmsMeetingSyncService::votePoll($course->id, $userId, (int) $request->input('option_index', 0));
+        } elseif ($action === 'ask_question') {
+            $text = trim((string) $request->input('text', ''));
+            if ($text !== '') {
+                LmsMeetingSyncService::askQuestion($course->id, $userId, $studentName, 'siswa', $text);
+            }
+        } elseif ($action === 'upvote_qa') {
+            $questionId = (string) $request->input('question_id', '');
+            if ($questionId !== '') {
+                LmsMeetingSyncService::upvoteQuestion($course->id, $questionId, $userId);
+            }
+        } elseif ($action === 'submit_quiz_answer') {
+            LmsMeetingSyncService::submitQuizAnswer($course->id, $userId, $studentName, (int) $request->input('answer_index', 0));
+        }
+
+        $state = LmsMeetingSyncService::getState($course->id, $userId);
+        $state['is_active'] = (bool) ($course->meeting_active && cache()->has('lms_meeting_session_' . $course->id));
+
+        return response()->json([
+            'success' => true,
+            'data' => $state,
+        ]);
     }
 
     protected function studentNotFoundResponse(): JsonResponse

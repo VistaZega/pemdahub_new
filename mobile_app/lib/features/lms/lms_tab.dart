@@ -346,6 +346,11 @@ class _LmsTabState extends State<LmsTab> {
                             '${course.assignmentsCount} Tugas',
                             AppTheme.warning,
                           ),
+                          if (course.meetingActive)
+                            _countChip(
+                              '🔴 PembdaTEMU Live',
+                              AppTheme.danger,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 10),
