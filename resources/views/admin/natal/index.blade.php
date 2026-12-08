@@ -217,6 +217,16 @@
         </div>
     @endif
 
+    @if(!\App\Services\NatalAttendanceService::isActualEventDay($eventDate))
+        <div style="padding: 0.85rem 1.15rem; border-radius: 0.85rem; background: #fffbeb; border: 1.5px solid #f59e0b; color: #92400e; font-size: 0.82rem; font-weight: 700; display: flex; align-items: flex-start; gap: 0.6rem;">
+            <span style="font-size: 1.1rem;">🧪</span>
+            <span>
+                <strong>Mode Simulasi Pra-Acara ({{ now()->translatedFormat('d F Y') }}):</strong>
+                Foto &amp; uji coba yang masuk sebelum Tanggal Acara Resmi (<strong>{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('d F Y') }}</strong>) hanya disimpan di Galeri Natal &amp; <strong>TIDAK dicatat ke Absensi Utama PembdaHUB</strong> (<code>attendances</code> / <code>employee_attendances</code>) agar data KBM harian siswa &amp; guru tetap bersih.
+            </span>
+        </div>
+    @endif
+
     {{-- STATS ROW (FULL WIDTH & RINGKAS) --}}
     <div class="space-y-3.5">
         <div class="natal-kpi-grid">

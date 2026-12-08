@@ -176,28 +176,33 @@
             </div>
 
             {{-- Quick Action Buttons --}}
+            @php
+                $isNatalEventDay = \App\Services\NatalAttendanceService::isActualEventDay();
+            @endphp
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; flex-shrink: 0;">
                 @if(!empty($isNatalActive))
                     @if(!empty($myNatalCheckin))
                     <a href="{{ route('natal.index', ['tab' => 'kartu']) }}"
                        style="padding: 0.65rem 1.05rem; border-radius: 0.85rem; background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #ffffff; border: 1px solid #fde047; font-size: 0.96rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);">
                         <i class="fas fa-check-circle" style="color: #fde047;"></i>
-                        <span>Hadir Natal &bull; Lihat &amp; Share Kartu</span>
+                        <span>{{ $isNatalEventDay ? 'Hadir Natal • Lihat & Share Kartu' : 'Uji Coba Natal • Lihat Kartu' }}</span>
                     </a>
                     @else
                     <a href="{{ route('natal.index') }}"
                        style="padding: 0.65rem 1.05rem; border-radius: 0.85rem; background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); color: #ffffff; border: 1px solid #fde047; font-size: 0.96rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 16px rgba(220, 38, 38, 0.45);">
                         <span>🎄</span>
-                        <span>Absen Natal &amp; Photo Studio</span>
+                        <span>{{ $isNatalEventDay ? 'Absen Natal & Snap Hadir' : 'Uji Coba Snap Hadir Natal' }}</span>
                     </a>
                     @endif
-                @elseif(!$todayAttendance || !$todayAttendance->time_out)
+                @endif
+
+                @if((empty($isNatalActive) || !$isNatalEventDay) && (!$todayAttendance || !$todayAttendance->time_out))
                 <a href="{{ route('siswa.absensi') }}"
                    style="padding: 0.65rem 1.05rem; border-radius: 0.85rem; background: #ea580c; color: #ffffff; border: 1px solid #fb923c; font-size: 0.98rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);">
                     <i class="fas fa-fingerprint"></i>
                     <span>{{ !$todayAttendance ? 'Absen Masuk' : 'Absen Pulang (Masuk ' . date('H:i', strtotime($todayAttendance->time_in)) . ')' }}</span>
                 </a>
-                @else
+                @elseif(empty($isNatalActive) || !$isNatalEventDay)
                 <span style="padding: 0.6rem 0.95rem; border-radius: 0.85rem; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 1.08rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
                     <i class="fas fa-check-circle"></i> Presensi Lengkap
                 </span>
@@ -231,13 +236,17 @@
             </div>
             <div>
                 <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; background: #fbbf24; color: #1c1917; font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem;">
-                    Perayaan Natal Keluarga Besar Pembda Nias 2026 &bull; Bebas GPS &amp; Jam Masuk
+                    Perayaan Natal Keluarga Besar Pembda Nias 2026 &bull; {{ $isNatalEventDay ? 'Bebas GPS & Jam Masuk' : '🧪 Mode Uji Coba Pra-Acara' }}
                 </span>
                 <div style="font-size: 1.05rem; font-weight: 900; color: #ffffff;">
-                    {{ !empty($myNatalCheckin) ? 'Kehadiran Natal Kamu Sudah Tercatat! Lihat & Share Kartu Natalmu' : 'Yuk Absen Natal di Photo Studio & Ikuti Doorprize!' }}
+                    {{ !empty($myNatalCheckin) ? ($isNatalEventDay ? 'Kehadiran Natal Kamu Sudah Tercatat! Lihat & Share Kartu Natalmu' : 'Kartu Uji Coba Natal Kamu Tersimpan! (Simulasi)') : ($isNatalEventDay ? 'Yuk Absen Natal di Snap Hadir & Ikuti Doorprize!' : 'Yuk Uji Coba Fitur Snap Hadir Natal!') }}
                 </div>
                 <div style="font-size: 0.85rem; color: #fef3c7;">
-                    Ambil foto sendiri atau bareng grup, tulis ucapan Natal terbaik, dan bagikan ke WA, FB, IG, atau TikTok.
+                    @if($isNatalEventDay)
+                        Ambil foto sendiri atau bareng grup, tulis ucapan Natal terbaik, dan bagikan ke WA, FB, IG, atau TikTok.
+                    @else
+                        <strong>Catatan:</strong> Simulasi sebelum {{ \Carbon\Carbon::parse(\App\Models\NatalCheckin::getEventDate())->translatedFormat('d F Y') }} <strong>tidak dicatat di Absensi Utama PembdaHUB</strong> (tetap lakukan absensi masuk sekolah seperti biasa).
+                    @endif
                 </div>
             </div>
         </div>

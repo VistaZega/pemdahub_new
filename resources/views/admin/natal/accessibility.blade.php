@@ -134,6 +134,9 @@
                 <input type="checkbox" name="natal_event_test_mode" value="1" {{ $isTestMode ? 'checked' : '' }} class="mt-0.5 rounded">
                 <span>Aktifkan <strong>Test Mode</strong> (Tampilkan tombol Natal di dashboard siswa &amp; guru sekarang untuk uji coba)</span>
             </label>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-900 leading-relaxed">
+                🛡️ <strong>Aman Untuk Simulasi:</strong> Selama tanggal hari ini belum sama dengan <em>Tanggal Acara Resmi</em>, seluruh tes/uji coba siswa &amp; guru hanya masuk ke Galeri Natal dan <strong>TIDAK dicatat ke Absensi Utama PembdaHUB</strong>.
+            </div>
             <button type="submit"
                     class="w-full py-2.5 px-4 rounded-xl text-xs font-black text-white shadow-sm"
                     style="background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);">

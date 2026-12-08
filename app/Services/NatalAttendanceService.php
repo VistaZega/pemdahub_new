@@ -19,6 +19,15 @@ class NatalAttendanceService
     public function __construct(protected NatalDoorprizeService $doorprizeService)
     {
     }
+
+    /**
+     * Check whether today is the official Natal event day (only on the actual event day
+     * should check-ins sync into PembdaHUB's main attendances / employee_attendances tables).
+     */
+    public static function isActualEventDay(?string $eventDate = null): bool
+    {
+        return now()->format('Y-m-d') === ($eventDate ?? NatalCheckin::getEventDate());
+    }
     /**
      * Launch (create) a new Natal check-in with raw & rendered photos, group members,
      * and auto-sync to main PembdaHUB attendance tables (attendances / employee_attendances).
@@ -55,6 +64,8 @@ class NatalAttendanceService
             count($resolvedMembers)
         );
 
+        $syncToMainAttendance = self::isActualEventDay($eventDate);
+
         return DB::transaction(function () use (
             $eventDate,
             $eventYear,
@@ -68,7 +79,8 @@ class NatalAttendanceService
             $scores,
             $primarySchoolId,
             $data,
-            $actor
+            $actor,
+            $syncToMainAttendance
         ) {
             $payload = [
                 'event_year' => $eventYear,
@@ -111,7 +123,9 @@ class NatalAttendanceService
                 }
                 NatalCheckinMember::create($mPayload);
 
-                $this->syncMainAttendance($member, $eventDate, $nowTime, $renderedPhotoPath, $actor);
+                if ($syncToMainAttendance) {
+                    $this->syncMainAttendance($member, $eventDate, $nowTime, $renderedPhotoPath, $actor);
+                }
             }
 
             return $checkin->load('members', 'school');
@@ -147,6 +161,7 @@ class NatalAttendanceService
         }
 
         $resolvedMembers = isset($data['members']) ? $this->resolveMembers($data['members']) : null;
+        $syncToMainAttendance = self::isActualEventDay($eventDate);
 
         return DB::transaction(function () use (
             $checkin,
@@ -157,7 +172,8 @@ class NatalAttendanceService
             $eventDate,
             $eventYear,
             $nowTime,
-            $actor
+            $actor,
+            $syncToMainAttendance
         ) {
             $greetingText = isset($data['greeting_message']) ? trim((string) $data['greeting_message']) : $checkin->greeting_message;
             $frameVal = $data['frame_style'] ?? $checkin->frame_style;
@@ -216,7 +232,9 @@ class NatalAttendanceService
                     }
                     NatalCheckinMember::create($mPayload);
 
-                    $this->syncMainAttendance($member, $eventDate, $nowTime, $renderedPhotoPath, $actor);
+                    if ($syncToMainAttendance) {
+                        $this->syncMainAttendance($member, $eventDate, $nowTime, $renderedPhotoPath, $actor);
+                    }
                 }
             }
 
@@ -329,7 +347,7 @@ class NatalAttendanceService
 
     /**
      * Auto-sync check-in to PembdaHUB's main attendances / employee_attendances table.
-     * Always uses updateOrCreate; frees GPS & time constraints (status = 'hadir').
+     * ONLY executes on the official event date; pre-event testing is strictly isolated from daily attendance.
      */
     protected function syncMainAttendance(
         array $member,
@@ -338,10 +356,10 @@ class NatalAttendanceService
         ?string $photoPath,
         ?User $actor
     ): void {
-        // Sync to actual event date when today == eventDate, or today's date during test mode
-        $syncDate = (now()->format('Y-m-d') === $eventDate)
-            ? $eventDate
-            : now()->format('Y-m-d');
+        if (!self::isActualEventDay($eventDate)) {
+            return;
+        }
+        $syncDate = $eventDate;
 
         if ($member['member_type'] === 'student' && !empty($member['student_id'])) {
             $existing = Attendance::where('student_id', $member['student_id'])

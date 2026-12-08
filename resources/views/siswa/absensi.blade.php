@@ -7,10 +7,11 @@
         $isPjjStudent = isset($student) && $student ? \App\Services\PjjEmergencyService::isPjjActiveForStudent($student) : false;
         $pjjConfig = \App\Services\PjjEmergencyService::getPjjConfig();
         $isNatalEventActive = \App\Models\NatalCheckin::isEventActiveForDashboard(Auth::user());
+        $isNatalEventDay = \App\Services\NatalAttendanceService::isActualEventDay();
     @endphp
 
     @if($isNatalEventActive)
-        <!-- Banner Khusus Absensi Perayaan Natal Pembda 2026 [v20261208r4] -->
+        <!-- Banner Khusus Absensi Perayaan Natal Pembda 2026 [v20261209r5] -->
         <div class="p-4 md:p-5 rounded-2xl shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4"
              style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
             <div class="flex items-center gap-3.5">
@@ -19,11 +20,17 @@
                 </div>
                 <div>
                     <div style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.65rem; border-radius: 9999px; background: #fbbf24; color: #1c1917; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">
-                        Perayaan Natal Keluarga Besar Pembda Nias 2026
+                        {{ $isNatalEventDay ? 'Perayaan Natal Keluarga Besar Pembda Nias 2026' : '🧪 Mode Uji Coba Pra-Acara Natal 2026' }}
                     </div>
-                    <h3 style="font-size: 1rem; font-weight: 900; color: #ffffff; line-height: 1.25;">Absensi Hari Ini Menggunakan Photo Studio Natal!</h3>
+                    <h3 style="font-size: 1rem; font-weight: 900; color: #ffffff; line-height: 1.25;">
+                        {{ $isNatalEventDay ? 'Absensi Hari Ini Menggunakan Snap Hadir Natal!' : 'Uji Coba Snap Hadir Natal (Tidak Dicatat ke Absensi Utama)' }}
+                    </h3>
                     <p style="font-size: 0.78rem; color: #fef3c7; margin-top: 0.2rem;">
-                        Bebas jarak GPS &amp; bebas jam masuk. Ambil foto (mandiri atau grup), tulis ucapan Selamat Natal, ikuti Doorprize, dan bagikan ke WA/IG/FB/TikTok!
+                        @if($isNatalEventDay)
+                            Bebas jarak GPS &amp; bebas jam masuk. Ambil foto (mandiri atau grup), tulis ucapan Selamat Natal, ikuti Doorprize, dan bagikan ke WA/IG/FB/TikTok!
+                        @else
+                            Simulasi sebelum <strong>{{ \Carbon\Carbon::parse(\App\Models\NatalCheckin::getEventDate())->translatedFormat('d F Y') }}</strong> hanya masuk ke Galeri Natal &amp; <strong>TIDAK dicatat di Absensi Utama PembdaHUB</strong>. Tetap lakukan absensi sekolah harian di bawah.
+                        @endif
                     </p>
                 </div>
             </div>

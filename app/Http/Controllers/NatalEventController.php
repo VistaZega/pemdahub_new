@@ -28,6 +28,7 @@ class NatalEventController extends Controller
         $canAccessPortal = NatalCheckin::canAccessNatalPortal($user);
         $canSubmit = NatalCheckin::canSubmitCheckin($user);
         $isTestMode = NatalCheckin::isTestMode();
+        $isEventDay = NatalAttendanceService::isActualEventDay($eventDate);
 
         // 3 active schools only (SMP, SMA, SMK) per PembdaHUB rules
         $schools = School::schoolsOnly()->orderBy('name')->get();
@@ -156,6 +157,7 @@ class NatalEventController extends Controller
             'canAccessPortal',
             'canSubmit',
             'isTestMode',
+            'isEventDay',
             'likedIds',
             'greetingLikedIds',
             'initialTab',
@@ -312,15 +314,21 @@ class NatalEventController extends Controller
             $actor = Auth::user();
             $replaceable = $this->findReplaceableCheckin($actor, $validated['members']);
 
+            $isEventDay = NatalAttendanceService::isActualEventDay();
+
             if ($replaceable) {
                 // Aturan "1 orang = 1 foto aktif": foto baru MENIMPA foto lama (tidak menambah galeri)
                 $checkin = $service->updateCheckin($replaceable, $validated, $actor);
                 $checkin->update(['checked_in_at' => now()]);
                 $this->cleanupExtraStudentCheckins($actor, $checkin->id, $service);
-                $message = 'Foto Natal kamu berhasil diganti! Foto lama otomatis dihapus dari galeri.';
+                $message = $isEventDay
+                    ? 'Foto Natal kamu berhasil diganti! Foto lama otomatis dihapus dari galeri.'
+                    : 'Uji coba diperbarui! (Mode Pra-Acara: Tidak dicatat ke Absensi Utama PembdaHUB).';
             } else {
                 $checkin = $service->launchCheckin($validated, $actor);
-                $message = 'Puji Tuhan! Absensi Natal berhasil dicatat & Foto telah di-Launch!';
+                $message = $isEventDay
+                    ? 'Puji Tuhan! Absensi Natal berhasil dicatat & Foto telah di-Launch!'
+                    : 'Simulasi Uji Coba berhasil! Foto masuk Galeri Natal (Absensi utama PembdaHUB baru dicatat pada Hari-H ' . NatalCheckin::getEventDate() . ').';
             }
             NatalDoorprizeService::clearCaches(NatalCheckin::getEventYear());
 

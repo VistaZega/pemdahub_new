@@ -134,7 +134,8 @@
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
                 <div><strong>📌 Catatan Penting:</strong></div>
                 <ul class="list-disc pl-5 space-y-1">
-                    <li>Setiap peserta yang mengunggah/mengambil foto dan menekan tombol <strong>LAUNCH FOTO &amp; ABSEN HADIR</strong> otomatis tercatat <strong>HADIR</strong> di rekap absensi sekolah &amp; kepegawaian.</li>
+                    <li>Setiap peserta yang mengunggah/mengambil foto dan menekan tombol <strong>LAUNCH FOTO &amp; ABSEN HADIR</strong> tepat pada Tanggal Acara Resmi otomatis tercatat <strong>HADIR</strong> di rekap absensi sekolah &amp; kepegawaian.</li>
+                    <li><strong>Mode Uji Coba Pra-Acara:</strong> Jika fitur diaktifkan untuk pengetesan/simulasi sebelum Tanggal Acara Resmi (<strong>{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('d F Y') }}</strong>), kiriman foto hanya masuk ke Galeri Natal &amp; <strong>TIDAK dicatat ke Absensi Utama PembdaHUB</strong> agar absensi KBM harian tetap bersih.</li>
                     <li><strong>Aturan 1 Orang = 1 Foto Pribadi:</strong> Jika siswa mengulangi foto pribadi, foto pribadi sebelumnya otomatis diganti oleh foto terbaru agar galeri tetap rapi. Namun siswa tetap boleh ikut dalam <strong>Foto Grup</strong>.</li>
                 </ul>
             </div>

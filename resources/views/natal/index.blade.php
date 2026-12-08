@@ -185,6 +185,13 @@
                 <i class="fas fa-calendar-alt text-amber-400"></i>
                 <span>Acara resmi: <strong>{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('d F Y') }}</strong>. Mode preview aktif.</span>
             </div>
+        @elseif(empty($isEventDay))
+            <div class="glass-card rounded-xl p-2.5 border-amber-400/60 bg-amber-950/60 text-amber-100 text-[11px] flex items-start gap-2">
+                <span class="text-sm shrink-0">🧪</span>
+                <span>
+                    <strong>Mode Uji Coba Pra-Acara:</strong> Foto yang dikirim sebelum tanggal <strong>{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('d F Y') }}</strong> hanya masuk ke Galeri Natal untuk pengetesan dan <strong>TIDAK dicatat di Absensi Utama PembdaHUB</strong>.
+                </span>
+            </div>
         @endif
 
         <div id="toastBox" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[92%] px-4 py-3 rounded-2xl shadow-2xl border text-xs font-bold flex items-center gap-2.5"></div>
@@ -587,7 +594,7 @@
                         <button type="button" id="launchBtn" onclick="launchNatalPhoto()"
                                 class="w-full py-3 px-4 rounded-xl christmas-btn text-white font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 border border-amber-300/45 disabled:opacity-50">
                             <i class="fas fa-rocket text-amber-300"></i>
-                            <span id="launchBtnText">LAUNCH FOTO &amp; ABSEN HADIR</span>
+                            <span id="launchBtnText">{{ !empty($isEventDay) ? 'LAUNCH FOTO & ABSEN HADIR' : 'LAUNCH FOTO UJI COBA (GALERI)' }}</span>
                         </button>
                     </div>
                 </div>
@@ -610,9 +617,15 @@
             <div id="myCardContent" class="{{ $myCheckin ? '' : 'hidden' }} space-y-3">
                 <div class="glass-card rounded-3xl p-4 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1.5">
-                            <i class="fas fa-check-circle"></i> Tercatat Hadir di PembdaHUB
-                        </span>
+                        @if(!empty($isEventDay))
+                            <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1.5">
+                                <i class="fas fa-check-circle"></i> Tercatat Hadir di PembdaHUB
+                            </span>
+                        @else
+                            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-extrabold inline-flex items-center gap-1.5">
+                                <i class="fas fa-flask"></i> Mode Uji Coba (Tidak Masuk Absensi Utama)
+                            </span>
+                        @endif
                         <span id="myCardTime" class="text-[11px] font-bold text-slate-300">
                             {{ $myCheckin?->checked_in_at?->format('H:i') }} WIB
                         </span>
@@ -835,6 +848,8 @@
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
         const LOGO_URL = @js(asset('images/logo-yayasan.png'));
         const CURRENT_PARTICIPANT = @js($currentParticipant);
+        const IS_EVENT_DAY = @js(!empty($isEventDay));
+        const DEFAULT_LAUNCH_TEXT = IS_EVENT_DAY ? 'LAUNCH FOTO & ABSEN HADIR' : 'LAUNCH FOTO UJI COBA (GALERI)';
         const INITIAL_TAB = @js($initialTab);
         const INITIAL_MODE = @js($initialMode);
         const ROUTES = {
@@ -2164,7 +2179,7 @@
                 showToast(err.message || 'Gagal menghubungi server.', 'error');
             } finally {
                 btn.disabled = false;
-                btnText.textContent = 'LAUNCH FOTO & ABSEN HADIR';
+                btnText.textContent = DEFAULT_LAUNCH_TEXT;
             }
         }
 
@@ -2231,14 +2246,14 @@
         function cancelEditMode() {
             editingCheckinId = null;
             document.getElementById('editBanner').classList.add('hidden');
-            document.getElementById('launchBtnText').textContent = 'LAUNCH FOTO & ABSEN HADIR';
+            document.getElementById('launchBtnText').textContent = DEFAULT_LAUNCH_TEXT;
             switchTab('kartu');
         }
 
         function startNewGroupPhoto() {
             editingCheckinId = null;
             document.getElementById('editBanner').classList.add('hidden');
-            document.getElementById('launchBtnText').textContent = 'LAUNCH FOTO & ABSEN HADIR';
+            document.getElementById('launchBtnText').textContent = DEFAULT_LAUNCH_TEXT;
             clearSelectedPhoto();
             setCheckinMode('grup');
             selectedMembers = activeParticipant ? [activeParticipant] : [];

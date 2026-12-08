@@ -139,6 +139,9 @@
     @include('components.osis-campaign-widget', ['variant' => 'teacher', 'campaign' => $osisCampaign ?? null])
 
     {{-- 2. STRIP PRESENSI NATAL (SMART SWITCH 17 DES 2026) ATAU PRESENSI MANDIRI GPS --}}
+    @php
+        $isNatalEventDay = \App\Services\NatalAttendanceService::isActualEventDay();
+    @endphp
     @if(!empty($isNatalActive))
     <div class="gd-card p-4 sm:p-5 shadow-lg" style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -151,20 +154,30 @@
                         <span style="padding: 0.15rem 0.55rem; border-radius: 0.45rem; font-size: 11px; font-weight: 800; background: #fbbf24; color: #1c1917;">
                             Presensi Perayaan Natal 2026
                         </span>
-                        <span style="padding: 0.15rem 0.55rem; border-radius: 0.45rem; font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.16); color: #fef08a;">
-                            Bebas Radius GPS &amp; Bebas Jam Masuk
-                        </span>
+                        @if($isNatalEventDay)
+                            <span style="padding: 0.15rem 0.55rem; border-radius: 0.45rem; font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.16); color: #fef08a;">
+                                Bebas Radius GPS &amp; Bebas Jam Masuk
+                            </span>
+                        @else
+                            <span style="padding: 0.15rem 0.55rem; border-radius: 0.45rem; font-size: 11px; font-weight: 800; background: rgba(251, 191, 36, 0.28); color: #fef08a; border: 1px solid #fbbf24;">
+                                🧪 Uji Coba Pra-Acara (Tidak Masuk Absensi Utama)
+                            </span>
+                        @endif
                         @if(!empty($myNatalCheckin))
                             <span style="padding: 0.15rem 0.55rem; border-radius: 0.45rem; font-size: 11px; font-weight: 800; background: rgba(16, 185, 129, 0.28); color: #a7f3d0; border: 1px solid #34d399;">
-                                <i class="fas fa-check-circle mr-1"></i>Sudah Absen Hadir
+                                <i class="fas fa-check-circle mr-1"></i>{{ $isNatalEventDay ? 'Sudah Absen Hadir' : 'Simulasi Tersimpan' }}
                             </span>
                         @endif
                     </div>
                     <h3 style="font-weight: 900; color: #ffffff; font-size: 1rem;">
-                        {{ !empty($myNatalCheckin) ? 'Terima Kasih! Kehadiran Natal Anda Sudah Tercatat' : 'Absen Kehadiran Perayaan Natal Keluarga Besar Pembda Nias' }}
+                        {{ !empty($myNatalCheckin) ? ($isNatalEventDay ? 'Terima Kasih! Kehadiran Natal Anda Sudah Tercatat' : 'Foto Uji Coba Natal Anda Tersimpan') : ($isNatalEventDay ? 'Absen Kehadiran Perayaan Natal Keluarga Besar Pembda Nias' : 'Uji Coba Snap Hadir & Absensi Natal 2026') }}
                     </h3>
                     <p style="font-size: 0.82rem; color: #fef3c7; margin-top: 0.2rem;">
-                        Unggah foto Natal, kirim ucapan, bagikan ke media sosial, atau bantu absenkan rombongan siswa di lapangan.
+                        @if($isNatalEventDay)
+                            Unggah foto Natal, kirim ucapan, bagikan ke media sosial, atau bantu absenkan rombongan siswa di lapangan.
+                        @else
+                            <strong>Catatan:</strong> Pengisian sebelum hari H ({{ \Carbon\Carbon::parse(\App\Models\NatalCheckin::getEventDate())->translatedFormat('d F Y') }}) <strong>tidak dicatat ke Absensi Utama PembdaHUB</strong>. Gunakan kartu presensi harian di bawah untuk absensi KBM normal.
+                        @endif
                     </p>
                 </div>
             </div>
@@ -195,7 +208,8 @@
             </div>
         </div>
     </div>
-    @elseif(empty($todayAttendance) || $isNotCheckedOut)
+    @endif
+    @if((empty($isNatalActive) || !$isNatalEventDay) && (empty($todayAttendance) || $isNotCheckedOut))
     <div class="gd-card p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border-emerald-200">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
