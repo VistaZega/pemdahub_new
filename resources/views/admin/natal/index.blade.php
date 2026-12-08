@@ -140,6 +140,26 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+    .natal-curation-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+    @media (min-width: 640px) {
+        .natal-curation-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .natal-curation-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1360px) {
+        .natal-curation-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
 </style>
 
 <div class="natal-admin-wrap space-y-6">
@@ -366,8 +386,9 @@
         </div>
     </div>
 
-    {{-- FILTER BAR --}}
+    {{-- FILTER BAR + SMART VIEW SWITCH (RINGAN UNTUK 1.500+ SISWA) --}}
     <form method="GET" class="natal-filter-bar flex flex-wrap items-center gap-2.5">
+        <input type="hidden" name="view" id="viewModeInput" value="{{ $viewMode }}">
         <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama siswa/guru atau kata ucapan..."
                style="flex: 1; min-width: 180px; padding: 0.55rem 0.85rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; color: #0f172a; background: #ffffff;">
         <select name="school_id" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
@@ -405,88 +426,206 @@
         <button type="submit" class="natal-btn-crimson px-5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
             <i class="fas fa-filter"></i><span>Filter</span>
         </button>
+
+        {{-- MODE TAMPILAN PINTAR (TABEL CEPAT TANPA BEBAN FOTO vs GRID 12/HAL) --}}
+        <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 ml-auto">
+            <a href="{{ request()->fullUrlWithQuery(['view' => 'table', 'page' => 1]) }}"
+               class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition inline-flex items-center gap-1.5"
+               style="{{ $viewMode === 'table' ? 'background:#1e293b;color:#ffffff;' : 'color:#475569;' }}">
+                <i class="fas fa-list"></i><span>Tabel Cepat (30/hal)</span>
+            </a>
+            <a href="{{ request()->fullUrlWithQuery(['view' => 'grid', 'page' => 1]) }}"
+               class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition inline-flex items-center gap-1.5"
+               style="{{ $viewMode === 'grid' ? 'background:#991b1b;color:#ffffff;' : 'color:#475569;' }}">
+                <i class="fas fa-th-large"></i><span>Grid Foto (12/hal)</span>
+            </a>
+        </div>
     </form>
 
-    {{-- CURATION GRID --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        @forelse($checkins as $item)
-            <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col"
-                 style="border: {{ $item->winner_category ? '2px solid #f59e0b' : '1px solid #cbd5e1' }};">
-                <div class="relative" style="background: #0f172a;">
-                    <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" class="w-full h-72 object-contain">
-                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold"
-                          style="background: rgba(15, 23, 42, 0.85); color: #fef08a; border: 1px solid rgba(251, 191, 36, 0.5);">
-                        {{ $item->checkin_type === 'grup' ? '👥 Grup (' . $item->members->count() . ' orang)' : '🎄 Pribadi (' . ($item->participant_type === 'guru' ? 'Guru' : 'Siswa') . ($item->participant_gender === 'P' ? ' • Putri/Wanita' : ($item->participant_gender === 'L' ? ' • Putra/Pria' : '')) . ')' }}
-                    </span>
-                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold"
-                          style="background: #be123c; color: #ffffff;">
-                        ❤️ {{ $item->likes_count }} &bull; 💌 {{ $item->greeting_likes_count ?? 0 }}
-                    </span>
-                </div>
+    @if(method_exists($checkins, 'total'))
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-600 font-semibold">
+            <span>
+                Menampilkan <strong>{{ $checkins->firstItem() ?? 0 }}–{{ $checkins->lastItem() ?? 0 }}</strong> dari <strong>{{ $checkins->total() }}</strong> data absensi masuk
+                @if($viewMode === 'table')
+                    &bull; <span style="color: #15803d;">⚡ Mode Hemat Memori Aktif (foto dimuat hanya saat diklik)</span>
+                @else
+                    &bull; <span style="color: #b45309;">🖼️ Mode Grid Ringan (12 foto lazy-load per halaman)</span>
+                @endif
+            </span>
+        </div>
+    @endif
 
-                <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
-                    <div class="space-y-1.5">
-                        <div class="text-sm font-extrabold" style="color: #0f172a;">{{ $item->display_names }}</div>
-                        <div class="text-[11px] font-bold" style="color: #475569;">
-                            {{ $item->school?->name ?? 'Yayasan Perguruan Pembda' }} &bull; {{ $item->checked_in_at?->format('H:i') }} WIB
-                            @if($item->pose_tag) &bull; <span style="color: #991b1b;">{{ $item->pose_tag }}</span> @endif
-                        </div>
-                        <div class="flex flex-wrap gap-1.5 text-[10px] font-extrabold">
-                            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">🤖 Foto: {{ $item->system_photo_score ?? 0 }}/100</span>
-                            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">🤖 Pesan: {{ $item->system_greeting_score ?? 0 }}/100</span>
-                        </div>
-                        @if($item->system_analysis_note)
-                            <div style="font-size: 10px; color: #475569;">{{ $item->system_analysis_note }}</div>
-                        @endif
-                        <p class="text-xs p-2.5 rounded-xl italic" style="color: #1e293b; background: #fffdf8; border: 1px solid #fde68a;">
-                            "{{ $item->greeting_message }}"
-                        </p>
-                        @if($item->members->count() > 1)
-                            <div class="flex flex-wrap gap-1 pt-1">
-                                @foreach($item->members as $m)
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold" style="background: #f1f5f9; color: #334155;">{{ $m->member_name }}</span>
-                                @endforeach
+    @if($viewMode === 'table')
+        {{-- MODE TABEL CEPAT (ZERO BULK PHOTO LOAD — CEPAT UNTUK 1.500+ SISWA) --}}
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black tracking-wider">
+                            <th class="py-3 px-3.5">Peserta &amp; Unit</th>
+                            <th class="py-3 px-3">Kategori</th>
+                            <th class="py-3 px-3">Ucapan</th>
+                            <th class="py-3 px-3">Voting &amp; Skor</th>
+                            <th class="py-3 px-3">Foto</th>
+                            <th class="py-3 px-3.5 text-right">Kurasi &amp; Pemenang</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($checkins as $item)
+                            <tr class="hover:bg-amber-50/40 transition {{ $item->winner_category ? 'bg-amber-50/60' : '' }}">
+                                <td class="py-2.5 px-3.5 max-w-[230px]">
+                                    <div class="font-extrabold text-slate-900 truncate" title="{{ $item->display_names }}">{{ $item->display_names }}</div>
+                                    <div class="text-[10px] text-slate-500 font-semibold truncate">
+                                        {{ $item->school?->name ?? 'Yayasan Pembda' }} &bull; {{ $item->checked_in_at?->format('H:i') }} WIB
+                                    </div>
+                                </td>
+                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold {{ $item->checkin_type === 'grup' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-800' }}">
+                                        {{ $item->checkin_type === 'grup' ? '👥 Grup (' . $item->members->count() . ')' : ($item->participant_type === 'guru' ? '👩‍🏫 Guru' : '🧑‍🎓 Siswa') . ($item->participant_gender ? ' (' . $item->participant_gender . ')' : '') }}
+                                    </span>
+                                </td>
+                                <td class="py-2.5 px-3 max-w-[240px]">
+                                    <div class="text-[11px] text-slate-700 italic truncate" title="{{ $item->greeting_message }}">"{{ $item->greeting_message }}"</div>
+                                </td>
+                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                    <div class="text-[11px] font-extrabold text-rose-700">❤️ {{ $item->likes_count }} &bull; 💌 {{ $item->greeting_likes_count ?? 0 }}</div>
+                                    <div class="text-[10px] font-bold text-emerald-700">🤖 F:{{ $item->system_photo_score ?? 0 }} | P:{{ $item->system_greeting_score ?? 0 }}</div>
+                                </td>
+                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                    <button type="button"
+                                            onclick="openAdminPhotoModal(@js($item->rendered_photo_url), @js($item->display_names), @js($item->school?->name ?? 'Yayasan Pembda'), @js($item->greeting_message))"
+                                            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-extrabold inline-flex items-center gap-1">
+                                        <i class="fas fa-eye"></i><span>Lihat</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 px-3.5 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button type="button" onclick="toggleNomination({{ $item->id }}, this)"
+                                                class="py-1.5 px-2.5 rounded-lg text-[10px] font-extrabold transition"
+                                                style="{{ $item->is_nominated ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;' : 'background: #f8fafc; border: 1px solid #cbd5e1; color: #334155;' }}">
+                                            {{ $item->is_nominated ? '⭐ Nominasi' : '☆ Nominasi' }}
+                                        </button>
+                                        <select onchange="setWinner({{ $item->id }}, this.value, this)"
+                                                class="px-2 py-1.5 rounded-lg text-[10px] font-extrabold max-w-[175px]"
+                                                style="{{ $item->winner_category ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;' : 'background: #ffffff; border: 1px solid #cbd5e1; color: #1e293b;' }}">
+                                            <option value="">-- Pemenang --</option>
+                                            @foreach(\App\Models\NatalCheckin::WINNER_CATEGORIES as $catKey => $catLabel)
+                                                <option value="{{ $catKey }}" {{ $item->winner_category === $catKey ? 'selected' : '' }}>🏆 {{ $catLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                        <form action="{{ route('admin.natal.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus foto ini dari galeri?')" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="py-1.5 px-2 rounded-lg text-[10px] font-bold"
+                                                    style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3;" title="Hapus">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="py-10 text-center text-slate-500 font-bold">
+                                    Belum ada data absensi Natal yang cocok dengan filter.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @else
+        {{-- MODE GRID RINGAN (12 FOTO LAZY-LOAD PER HALAMAN) --}}
+        <div class="natal-curation-grid">
+            @forelse($checkins as $item)
+                <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col"
+                     style="border: {{ $item->winner_category ? '2px solid #f59e0b' : '1px solid #cbd5e1' }};">
+                    <div class="relative cursor-pointer" style="background: #0f172a;"
+                         onclick="openAdminPhotoModal(@js($item->rendered_photo_url), @js($item->display_names), @js($item->school?->name ?? 'Yayasan Pembda'), @js($item->greeting_message))">
+                        <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" loading="lazy" decoding="async" class="w-full h-48 object-contain">
+                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg text-[10px] font-extrabold"
+                              style="background: rgba(15, 23, 42, 0.88); color: #fef08a; border: 1px solid rgba(251, 191, 36, 0.5);">
+                            {{ $item->checkin_type === 'grup' ? '👥 Grup (' . $item->members->count() . ')' : '🎄 Pribadi (' . ($item->participant_type === 'guru' ? 'Guru' : 'Siswa') . ($item->participant_gender ? ' • ' . $item->participant_gender : '') . ')' }}
+                        </span>
+                        <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg text-[10px] font-extrabold"
+                              style="background: #be123c; color: #ffffff;">
+                            ❤️ {{ $item->likes_count }} &bull; 💌 {{ $item->greeting_likes_count ?? 0 }}
+                        </span>
+                    </div>
+
+                    <div class="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
+                        <div class="space-y-1">
+                            <div class="text-xs font-extrabold truncate" style="color: #0f172a;" title="{{ $item->display_names }}">{{ $item->display_names }}</div>
+                            <div class="text-[10px] font-bold truncate" style="color: #475569;">
+                                {{ $item->school?->name ?? 'Yayasan Perguruan Pembda' }} &bull; {{ $item->checked_in_at?->format('H:i') }} WIB
                             </div>
-                        @endif
-                    </div>
-
-                    {{-- JURY / DOORPRIZE CONTROLS --}}
-                    <div class="space-y-2 pt-3 border-t border-slate-100">
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="toggleNomination({{ $item->id }}, this)"
-                                    class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition"
-                                    style="{{ $item->is_nominated ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;' : 'background: #f8fafc; border: 1px solid #cbd5e1; color: #334155;' }}">
-                                {{ $item->is_nominated ? '⭐ Masuk Nominasi' : '☆ Tandai Nominasi' }}
-                            </button>
-                            <form action="{{ route('admin.natal.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus foto ini dari galeri?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="py-2 px-3 rounded-xl text-xs font-bold"
-                                        style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3;" title="Hapus">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
+                            <div class="flex flex-wrap gap-1 text-[9.5px] font-extrabold">
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">🤖 Foto: {{ $item->system_photo_score ?? 0 }}/100</span>
+                                <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">🤖 Pesan: {{ $item->system_greeting_score ?? 0 }}/100</span>
+                            </div>
+                            <p class="text-[11px] p-2 rounded-xl italic line-clamp-2" style="color: #1e293b; background: #fffdf8; border: 1px solid #fde68a;">
+                                "{{ $item->greeting_message }}"
+                            </p>
                         </div>
 
-                        <select onchange="setWinner({{ $item->id }}, this.value, this)"
-                                class="w-full px-3 py-2 rounded-xl text-xs font-extrabold"
-                                style="{{ $item->winner_category ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;' : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;' }}">
-                            <option value="">-- Tetapkan Pemenang Doorprize --</option>
-                            @foreach(\App\Models\NatalCheckin::WINNER_CATEGORIES as $catKey => $catLabel)
-                                <option value="{{ $catKey }}" {{ $item->winner_category === $catKey ? 'selected' : '' }}>🏆 {{ $catLabel }}</option>
-                            @endforeach
-                        </select>
+                        {{-- JURY / DOORPRIZE CONTROLS --}}
+                        <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="toggleNomination({{ $item->id }}, this)"
+                                        class="flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition"
+                                        style="{{ $item->is_nominated ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;' : 'background: #f8fafc; border: 1px solid #cbd5e1; color: #334155;' }}">
+                                    {{ $item->is_nominated ? '⭐ Masuk Nominasi' : '☆ Tandai Nominasi' }}
+                                </button>
+                                <form action="{{ route('admin.natal.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus foto ini dari galeri?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="py-1.5 px-2.5 rounded-xl text-[11px] font-bold"
+                                            style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3;" title="Hapus">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <select onchange="setWinner({{ $item->id }}, this.value, this)"
+                                    class="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold"
+                                    style="{{ $item->winner_category ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;' : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;' }}">
+                                <option value="">-- Tetapkan Pemenang --</option>
+                                @foreach(\App\Models\NatalCheckin::WINNER_CATEGORIES as $catKey => $catLabel)
+                                    <option value="{{ $catKey }}" {{ $item->winner_category === $catKey ? 'selected' : '' }}>🏆 {{ $catLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
                 </div>
+            @empty
+                <div class="col-span-full rounded-2xl p-10 text-center space-y-2"
+                     style="background: #fffdf8; border: 1.5px dashed #fcd34d; color: #78350f;">
+                    <div style="font-size: 2rem;">🎄</div>
+                    <div style="font-size: 0.9rem; font-weight: 800; color: #7f1d1d;">Belum ada foto &amp; ucapan Natal yang masuk</div>
+                    <div style="font-size: 0.78rem; color: #64748b;">Aktifkan <strong>Test Mode</strong> lalu klik <strong>Buka Halaman /natal</strong> untuk mencoba mengunggah foto pertama.</div>
+                </div>
+            @endforelse
+        </div>
+    @endif
+
+    {{-- ON-DEMAND LIGHTBOX MODAL (HANYA LOAD FOTO SAAT ADMIN KLIK "LIHAT") --}}
+    <div id="adminOnDemandModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeAdminPhotoModal()">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-amber-300">
+            <div class="px-4 py-3 flex items-center justify-between bg-slate-900 text-white">
+                <div class="min-w-0">
+                    <div id="amName" class="text-sm font-black truncate"></div>
+                    <div id="amSchool" class="text-[11px] text-amber-300 truncate"></div>
+                </div>
+                <button type="button" onclick="closeAdminPhotoModal()" class="w-8 h-8 rounded-full bg-white/15 text-white font-bold">&times;</button>
             </div>
-        @empty
-            <div class="col-span-full rounded-2xl p-10 text-center space-y-2"
-                 style="background: #fffdf8; border: 1.5px dashed #fcd34d; color: #78350f;">
-                <div style="font-size: 2rem;">🎄</div>
-                <div style="font-size: 0.9rem; font-weight: 800; color: #7f1d1d;">Belum ada foto &amp; ucapan Natal yang masuk</div>
-                <div style="font-size: 0.78rem; color: #64748b;">Aktifkan <strong>Test Mode</strong> lalu klik <strong>Buka Halaman /natal</strong> untuk mencoba mengunggah foto pertama.</div>
+            <div class="p-3 bg-slate-950 text-center">
+                <img id="amImage" src="" alt="Foto Natal" class="max-h-[58vh] mx-auto rounded-xl object-contain">
             </div>
-        @endforelse
+            <div class="p-3.5 bg-amber-50 border-t border-amber-200">
+                <p id="amGreeting" class="text-xs italic text-slate-800"></p>
+            </div>
+        </div>
     </div>
 
     <div>
@@ -530,6 +669,19 @@
                 ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;'
                 : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;';
         }
+    }
+
+    function openAdminPhotoModal(url, name, school, greeting) {
+        document.getElementById('amImage').src = url || '';
+        document.getElementById('amName').textContent = name || '';
+        document.getElementById('amSchool').textContent = school || '';
+        document.getElementById('amGreeting').textContent = greeting ? `"${greeting}"` : '—';
+        document.getElementById('adminOnDemandModal').classList.remove('hidden');
+    }
+
+    function closeAdminPhotoModal() {
+        document.getElementById('adminOnDemandModal').classList.add('hidden');
+        document.getElementById('amImage').src = '';
     }
 </script>
 @endsection

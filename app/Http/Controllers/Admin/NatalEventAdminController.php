@@ -13,6 +13,7 @@ use App\Services\NatalAttendanceService;
 use App\Services\NatalDoorprizeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class NatalEventAdminController extends Controller
@@ -60,7 +61,57 @@ class NatalEventAdminController extends Controller
             'total_winners' => 0,
         ];
 
+        $viewMode = 'grid';
+
         if (Schema::hasTable('natal_checkins')) {
+            $cachedSummary = Cache::remember("natal_admin_stats_{$eventYear}", 30, function () use ($eventYear, $schools) {
+                $totalPhotos = NatalCheckin::where('event_year', $eventYear)->count();
+                $totalStudents = NatalCheckinMember::where('event_year', $eventYear)
+                    ->where('member_type', 'student')
+                    ->distinct('student_id')
+                    ->count('student_id');
+                $totalEmployees = NatalCheckinMember::where('event_year', $eventYear)
+                    ->where('member_type', 'employee')
+                    ->distinct('employee_id')
+                    ->count('employee_id');
+                $totalNominated = NatalCheckin::where('event_year', $eventYear)->where('is_nominated', true)->count();
+                $totalWinners = NatalCheckin::where('event_year', $eventYear)->whereNotNull('winner_category')->count();
+
+                $perSchoolCounts = NatalCheckinMember::where('event_year', $eventYear)
+                    ->where('member_type', 'student')
+                    ->selectRaw('school_id, COUNT(DISTINCT student_id) as cnt')
+                    ->groupBy('school_id')
+                    ->pluck('cnt', 'school_id');
+
+                $breakdown = [];
+                foreach ($schools as $sch) {
+                    $breakdown[] = [
+                        'name' => $sch->name,
+                        'students' => (int) ($perSchoolCounts[$sch->id] ?? 0),
+                    ];
+                }
+
+                return [
+                    'stats' => [
+                        'total_photos' => $totalPhotos,
+                        'total_students' => $totalStudents,
+                        'total_employees' => $totalEmployees,
+                        'total_nominated' => $totalNominated,
+                        'total_winners' => $totalWinners,
+                    ],
+                    'schoolBreakdown' => $breakdown,
+                ];
+            });
+
+            $stats = $cachedSummary['stats'];
+            $schoolBreakdown = $cachedSummary['schoolBreakdown'];
+
+            // Smart auto-switch: at 100+ photos default to zero-image fast table mode (30/page) unless grid requested
+            $requestedView = $request->query('view');
+            $viewMode = in_array($requestedView, ['grid', 'table'], true)
+                ? $requestedView
+                : ($stats['total_photos'] >= 100 ? 'table' : 'grid');
+
             $leaderboards = $doorprizeService->getLeaderboards($eventYear);
 
             $query = NatalCheckin::with(['members', 'school'])
@@ -102,30 +153,8 @@ class NatalEventAdminController extends Controller
                 $query->latest('checked_in_at');
             }
 
-            $checkins = $query->paginate(24)->withQueryString();
-
-            $stats['total_photos'] = NatalCheckin::where('event_year', $eventYear)->count();
-            $stats['total_students'] = NatalCheckinMember::where('event_year', $eventYear)
-                ->where('member_type', 'student')
-                ->distinct('student_id')
-                ->count('student_id');
-            $stats['total_employees'] = NatalCheckinMember::where('event_year', $eventYear)
-                ->where('member_type', 'employee')
-                ->distinct('employee_id')
-                ->count('employee_id');
-            $stats['total_nominated'] = NatalCheckin::where('event_year', $eventYear)->where('is_nominated', true)->count();
-            $stats['total_winners'] = NatalCheckin::where('event_year', $eventYear)->whereNotNull('winner_category')->count();
-
-            foreach ($schools as $sch) {
-                $schoolBreakdown[] = [
-                    'name' => $sch->name,
-                    'students' => NatalCheckinMember::where('event_year', $eventYear)
-                        ->where('member_type', 'student')
-                        ->where('school_id', $sch->id)
-                        ->distinct('student_id')
-                        ->count('student_id'),
-                ];
-            }
+            $perPage = $viewMode === 'table' ? 30 : 12;
+            $checkins = $query->paginate($perPage)->withQueryString();
         }
 
         return view('admin.natal.index', compact(
@@ -136,6 +165,7 @@ class NatalEventAdminController extends Controller
             'accessMode',
             'committeeCount',
             'isCoreAdmin',
+            'viewMode',
             'schools',
             'schoolBreakdown',
             'leaderboards',
@@ -243,6 +273,7 @@ class NatalEventAdminController extends Controller
     {
         $this->authorizeAdmin();
         $checkin->update(['is_nominated' => !$checkin->is_nominated]);
+        NatalDoorprizeService::clearCaches((int) $checkin->event_year);
 
         return response()->json([
             'success' => true,
@@ -255,6 +286,7 @@ class NatalEventAdminController extends Controller
         $this->authorizeAdmin();
         $eventYear = NatalCheckin::getEventYear();
         $locked = $doorprizeService->computeAndLockWinners($eventYear);
+        NatalDoorprizeService::clearCaches($eventYear);
 
         return back()->with('success', 'Sistem berhasil menghitung & mengunci ' . count($locked) . ' pemenang otomatis (Like Terbanyak & Analisa Sistem)! Silakan cek di Layar Proyektor Panggung.');
     }
@@ -273,6 +305,7 @@ class NatalEventAdminController extends Controller
             'award_badge' => $badge,
             'is_nominated' => $category ? true : $checkin->is_nominated,
         ]);
+        NatalDoorprizeService::clearCaches((int) $checkin->event_year);
 
         return response()->json([
             'success' => true,
@@ -284,7 +317,9 @@ class NatalEventAdminController extends Controller
     public function destroy(NatalCheckin $checkin, NatalAttendanceService $service)
     {
         $this->authorizeAdmin();
+        $year = (int) $checkin->event_year;
         $service->deleteCheckin($checkin);
+        NatalDoorprizeService::clearCaches($year);
         return back()->with('success', 'Foto Natal berhasil dihapus dari galeri.');
     }
 

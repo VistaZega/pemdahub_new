@@ -9,6 +9,7 @@ use App\Models\NatalCheckinMember;
 use App\Models\School;
 use App\Models\Student;
 use App\Services\NatalAttendanceService;
+use App\Services\NatalDoorprizeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -321,7 +322,7 @@ class NatalEventController extends Controller
                 $checkin = $service->launchCheckin($validated, $actor);
                 $message = 'Puji Tuhan! Absensi Natal berhasil dicatat & Foto telah di-Launch!';
             }
-            Cache::forget('natal_stats_' . NatalCheckin::getEventYear());
+            NatalDoorprizeService::clearCaches(NatalCheckin::getEventYear());
 
             // Save checkin ID in session so guest/quick-checkin users can also edit/view their card
             $ownedIds = session('natal_owned_checkin_ids', []);
@@ -369,6 +370,7 @@ class NatalEventController extends Controller
 
         try {
             $updated = $service->updateCheckin($checkin, $validated, Auth::user());
+            NatalDoorprizeService::clearCaches((int) $checkin->event_year);
 
             return response()->json([
                 'success' => true,
@@ -396,7 +398,7 @@ class NatalEventController extends Controller
         }
 
         $service->deleteCheckin($checkin);
-        Cache::forget('natal_stats_' . $checkin->event_year);
+        NatalDoorprizeService::clearCaches((int) $checkin->event_year);
 
         return response()->json([
             'success' => true,
@@ -427,6 +429,7 @@ class NatalEventController extends Controller
                 $liked = true;
             }
             session(['natal_greeting_liked_ids' => $likedIds]);
+            Cache::forget('natal_leaderboards_' . $checkin->event_year);
             $fresh = $checkin->fresh();
 
             return response()->json([
@@ -453,6 +456,7 @@ class NatalEventController extends Controller
         }
 
         session(['natal_liked_ids' => $likedIds]);
+        Cache::forget('natal_leaderboards_' . $checkin->event_year);
         $fresh = $checkin->fresh();
 
         return response()->json([

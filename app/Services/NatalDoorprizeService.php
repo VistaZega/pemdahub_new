@@ -6,11 +6,19 @@ use App\Models\Employee;
 use App\Models\NatalCheckin;
 use App\Models\NatalCheckinMember;
 use App\Models\Student;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class NatalDoorprizeService
 {
+    public static function clearCaches(int $eventYear): void
+    {
+        Cache::forget("natal_stats_{$eventYear}");
+        Cache::forget("natal_admin_stats_{$eventYear}");
+        Cache::forget("natal_leaderboards_{$eventYear}");
+        Cache::forget("natal_backfill_ok_{$eventYear}");
+    }
     /**
      * Quick template greetings from Photo Box (used to reward original/personalized writing).
      */
@@ -148,6 +156,9 @@ class NatalDoorprizeService
         if (!Schema::hasColumn('natal_checkins', 'system_photo_score')) {
             return;
         }
+        if (Cache::get("natal_backfill_ok_{$eventYear}")) {
+            return;
+        }
 
         $rows = NatalCheckin::with('members')
             ->where('event_year', $eventYear)
@@ -156,7 +167,13 @@ class NatalDoorprizeService
                   ->orWhere('system_greeting_score', 0)
                   ->orWhere('system_photo_score', 0);
             })
+            ->limit(100)
             ->get();
+
+        if ($rows->isEmpty()) {
+            Cache::put("natal_backfill_ok_{$eventYear}", true, 300);
+            return;
+        }
 
         foreach ($rows as $row) {
             $genders = [];
@@ -204,6 +221,13 @@ class NatalDoorprizeService
             return ['like' => [], 'system' => []];
         }
 
+        return Cache::remember("natal_leaderboards_{$eventYear}", 20, function () use ($eventYear) {
+            return $this->computeLeaderboards($eventYear);
+        });
+    }
+
+    protected function computeLeaderboards(int $eventYear): array
+    {
         $this->backfillMissingMetadata($eventYear);
 
         $slots = [
@@ -326,7 +350,8 @@ class NatalDoorprizeService
      */
     public function computeAndLockWinners(int $eventYear): array
     {
-        $boards = $this->getLeaderboards($eventYear);
+        self::clearCaches($eventYear);
+        $boards = $this->computeLeaderboards($eventYear);
         $usedIds = [];
         $locked = [];
 
