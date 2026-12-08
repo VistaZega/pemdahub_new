@@ -115,6 +115,68 @@
             grid-template-columns: repeat(4, minmax(0, 1fr));
         }
     }
+    /* FESTIVE DOORPRIZE PANITIA STAGE */
+    .natal-doorprize-stage {
+        position: relative;
+        overflow: hidden;
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        background:
+            radial-gradient(circle at 18% 12%, rgba(251, 191, 36, 0.2) 0%, transparent 40%),
+            radial-gradient(circle at 85% 88%, rgba(34, 197, 94, 0.25) 0%, transparent 45%),
+            linear-gradient(155deg, #450a0a 0%, #881317 44%, #0f3f24 100%);
+        border: 2.5px solid #fbbf24;
+        box-shadow: 0 18px 38px rgba(69, 10, 10, 0.35), inset 0 0 0 1px rgba(254, 240, 138, 0.25);
+        color: #ffffff;
+    }
+    .natal-doorprize-cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.15rem;
+        position: relative;
+        z-index: 5;
+    }
+    @media (min-width: 1024px) {
+        .natal-doorprize-cols {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .natal-cat-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.7rem;
+    }
+    @media (min-width: 640px) {
+        .natal-cat-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .natal-award-card {
+        background: linear-gradient(180deg, #ffffff 0%, #fffdf7 100%);
+        border-radius: 1rem;
+        padding: 0.75rem;
+        border: 1.5px solid rgba(251, 191, 36, 0.75);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+        color: #0f172a;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .natal-award-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.26);
+    }
+    .natal-award-card.is-locked {
+        border: 2px solid #f59e0b;
+        background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 10px 22px rgba(0, 0, 0, 0.25);
+    }
+    @keyframes twinkleNatal {
+        0%, 100% { opacity: 0.35; transform: scale(0.92); }
+        50% { opacity: 1; transform: scale(1.1); }
+    }
+    .natal-twinkle { animation: twinkleNatal 2.4s ease-in-out infinite; }
 </style>
 
 <div class="natal-admin-wrap space-y-6">
@@ -229,46 +291,156 @@
         </div>
     </div>
 
-    {{-- PANEL PEMENANG OTOMATIS (LIKE TERBANYAK + ANALISA SISTEM) --}}
-    <div class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #d97706;">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-                <h2 style="font-size: 1.05rem; font-weight: 900; color: #7f1d1d;">
-                    🤖 Penentuan Pemenang Otomatis (Tanpa Cek 1.500 Foto Manual)
-                </h2>
-                <p style="font-size: 0.78rem; color: #475569; margin-top: 0.15rem;">
-                    Sistem otomatis meranking <strong>❤️ Like Terbanyak</strong> (Like Foto vs Like Ucapan terpisah) dan <strong>🤖 Analisa Sistem</strong> (kualitas &amp; orisinalitas) untuk kategori Siswa Putra/Putri, Guru/Staf Pria/Wanita, Foto Grup, dan Pesan Natal Terbaik.
-                </p>
+    {{-- DASHBOARD DOORPRIZE PANITIA BERNUANSA NATAL MERIAH --}}
+    <div class="natal-doorprize-stage space-y-5">
+        {{-- Dekorasi Garland Cemara, Lampu Natal & Bola Emas/Merah --}}
+        <svg viewBox="0 0 1200 68" class="w-full pointer-events-none" style="position: absolute; top: 0; left: 0; z-index: 2; opacity: 0.92;" aria-hidden="true">
+            <path d="M-10,4 Q150,48 300,8 Q450,48 600,8 Q750,48 900,8 Q1050,48 1210,4 L1210,-10 L-10,-10 Z" fill="#052e16"/>
+            <path d="M0,10 Q150,52 300,12 Q450,52 600,12 Q750,52 900,12 Q1050,52 1200,10" fill="none" stroke="#fde047" stroke-width="1.6" stroke-dasharray="4 4"/>
+            <circle cx="80" cy="28" r="5" fill="#fef08a" class="natal-twinkle"/>
+            <circle cx="150" cy="36" r="6" fill="#f87171"/>
+            <circle cx="220" cy="27" r="5" fill="#86efac" class="natal-twinkle"/>
+            <circle cx="380" cy="29" r="5" fill="#fef08a"/>
+            <circle cx="450" cy="36" r="6" fill="#fbbf24" class="natal-twinkle"/>
+            <circle cx="520" cy="28" r="5" fill="#f87171"/>
+            <circle cx="680" cy="28" r="5" fill="#86efac" class="natal-twinkle"/>
+            <circle cx="750" cy="36" r="6" fill="#f87171"/>
+            <circle cx="820" cy="28" r="5" fill="#fef08a"/>
+            <circle cx="980" cy="28" r="5" fill="#fbbf24" class="natal-twinkle"/>
+            <circle cx="1050" cy="36" r="6" fill="#86efac"/>
+            <circle cx="1120" cy="28" r="5" fill="#f87171" class="natal-twinkle"/>
+        </svg>
+
+        {{-- Header Panggung Doorprize --}}
+        <div class="relative z-10 pt-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-3.5">
+                <div style="width: 3.4rem; height: 3.4rem; border-radius: 1rem; background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); color: #450a0a; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; box-shadow: 0 6px 18px rgba(251, 191, 36, 0.45); flex-shrink: 0;">
+                    🏆
+                </div>
+                <div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.2rem;">
+                        <span style="padding: 0.15rem 0.6rem; border-radius: 9999px; background: rgba(254, 240, 138, 0.22); border: 1px solid rgba(253, 224, 71, 0.65); color: #fef08a; font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;">
+                            🎄 Panggung Doorprize Natal {{ $eventYear }}
+                        </span>
+                        <span style="padding: 0.15rem 0.6rem; border-radius: 9999px; background: {{ $stats['total_winners'] > 0 ? 'rgba(16, 185, 129, 0.28)' : 'rgba(245, 158, 11, 0.25)' }}; border: 1px solid {{ $stats['total_winners'] > 0 ? '#34d399' : '#fbbf24' }}; color: #ffffff; font-size: 10px; font-weight: 800;">
+                            {{ $stats['total_winners'] > 0 ? '🔒 ' . $stats['total_winners'] . ' Pemenang Terkunci' : '⏳ Live Klasemen Sementara' }}
+                        </span>
+                    </div>
+                    <h2 style="font-size: 1.2rem; font-weight: 900; color: #ffffff; text-shadow: 0 2px 6px rgba(0,0,0,0.35);">
+                        Dashboard Pemenang Otomatis — 12 Kategori Natal
+                    </h2>
+                    <p style="font-size: 0.78rem; color: #fef3c7; margin-top: 0.15rem;">
+                        Memisahkan <strong>❤️ Vote Pengunjung (Like Foto vs Like Ucapan &gt; 0)</strong> dan <strong>🤖 Juri Sistem (Kualitas Karya &amp; Orisinalitas)</strong> secara adil tanpa memeriksa foto satu per satu.
+                    </p>
+                </div>
             </div>
-            <form action="{{ route('admin.natal.auto-winners') }}" method="POST"
-                  onsubmit="return confirm('Hitung ulang dan kunci semua pemenang otomatis untuk metode Like Terbanyak & Analisa Sistem sekarang?')" class="shrink-0">
-                @csrf
-                <button type="submit" class="natal-btn-gold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
-                    <i class="fas fa-wand-magic-sparkles"></i>
-                    <span>Hitung &amp; Kunci Pemenang Otomatis</span>
-                </button>
-            </form>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="{{ route('natal.panggung') }}" target="_blank"
+                   class="natal-btn-pine px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                    <i class="fas fa-tv" style="color: #fde047;"></i>
+                    <span>Proyektor Panggung</span>
+                </a>
+                <form action="{{ route('admin.natal.auto-winners') }}" method="POST"
+                      onsubmit="return confirm('Hitung ulang dan kunci pemenang otomatis untuk semua kategori (Like Terbanyak > 0 & Analisa Sistem) sekarang?')">
+                    @csrf
+                    <button type="submit" class="natal-btn-gold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                        <i class="fas fa-wand-magic-sparkles"></i>
+                        <span>{{ $stats['total_winners'] > 0 ? 'Hitung Ulang & Kunci Pemenang' : 'Hitung & Kunci Pemenang Otomatis' }}</span>
+                    </button>
+                </form>
+            </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {{-- METODE 1: LIKE TERBANYAK --}}
-            <div class="rounded-xl p-3.5 space-y-2.5" style="background: #fff1f2; border: 1px solid #fecdd3;">
-                <div style="font-size: 0.82rem; font-weight: 900; color: #9f1239;">❤️ Metode 1: Klasemen Like Terbanyak</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {{-- 2 PANEL METODE BERDAMPINGAN --}}
+        <div class="natal-doorprize-cols">
+            {{-- KOLOM 1: METODE 1 — LIKE TERBANYAK --}}
+            <div style="background: rgba(127, 29, 29, 0.58); backdrop-filter: blur(8px); border: 1.5px solid rgba(254, 205, 211, 0.45); border-radius: 1.2rem; padding: 1rem;" class="space-y-3">
+                <div class="flex items-center justify-between gap-2 pb-2" style="border-bottom: 1px solid rgba(254, 240, 138, 0.25);">
+                    <div>
+                        <div style="font-size: 0.92rem; font-weight: 900; color: #fef08a;">❤️ Metode 1: Juara Favorit (Like Terbanyak)</div>
+                        <div style="font-size: 11px; color: #fecdd3;">Hanya peserta dengan minimal <strong>1 Like (&gt; 0)</strong> yang masuk klasemen juara like</div>
+                    </div>
+                    <span style="padding: 0.2rem 0.6rem; border-radius: 9999px; background: #be123c; color: #ffffff; font-size: 10px; font-weight: 900; border: 1px solid #fda4af;">
+                        6 Kategori
+                    </span>
+                </div>
+
+                <div class="natal-cat-grid">
                     @foreach($leaderboards['like'] ?? [] as $slot)
-                        @php $top = $slot['items']->first(); $col = $slot['metric_col']; @endphp
-                        <div class="bg-white rounded-xl p-2.5 border border-rose-200 flex items-center gap-2.5">
+                        @php
+                            $locked = $slot['locked_winner'] ?? null;
+                            $top = $locked ?: $slot['items']->first();
+                            $col = $slot['metric_col'];
+                            $isGreetingCat = ($slot['target'] ?? 'photo') === 'greeting';
+                            $runners = $slot['items']->filter(fn($r) => !$top || $r->id !== $top->id)->take(2);
+                        @endphp
+                        <div class="natal-award-card {{ $locked ? 'is-locked' : '' }}">
+                            <div class="flex items-center justify-between gap-1.5 pb-1.5" style="border-bottom: 1px dashed #fed7aa;">
+                                <span style="font-size: 11px; font-weight: 900; color: #9f1239;">
+                                    {{ $slot['icon'] ?? '🎁' }} {{ $slot['short_tag'] ?? $slot['title'] }}
+                                </span>
+                                <span style="font-size: 9.5px; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3;">
+                                    {{ $slot['total_count'] ?? 0 }} Peserta
+                                </span>
+                            </div>
+
                             @if($top)
-                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900">
-                                <div class="min-w-0 flex-1">
-                                    <div style="font-size: 10px; font-weight: 800; color: #be123c;">{{ $slot['title'] }}</div>
-                                    <div style="font-size: 11px; font-weight: 800; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
-                                    <div style="font-size: 10px; font-weight: 700; color: #475569;">{{ $slot['metric_label'] }}: <strong style="color: #be123c;">{{ $top->$col ?? 0 }}</strong></div>
+                                <div class="flex items-start gap-2.5">
+                                    <button type="button"
+                                            onclick="openAdminPhotoPreview(@js($top->rendered_photo_url), @js($top->display_names), @js($slot['title']), @js($top->greeting_message))"
+                                            class="shrink-0 group relative" title="Klik perbesar foto">
+                                        <img src="{{ $top->rendered_photo_url }}" alt="Foto"
+                                             style="width: 58px; height: 58px; border-radius: 0.75rem; object-fit: cover; border: 2px solid {{ $locked ? '#f59e0b' : '#fda4af' }}; background: #0f172a;">
+                                    </button>
+                                    <div class="min-w-0 flex-1 space-y-0.5">
+                                        <div>
+                                            @if($locked)
+                                                <span style="display: inline-block; font-size: 9px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 9999px; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;">
+                                                    🏆 PEMENANG TERKUNCI
+                                                </span>
+                                            @else
+                                                <span style="display: inline-block; font-size: 9px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 9999px; background: #ffe4e6; color: #be123c;">
+                                                    🔥 KANDIDAT #1 LIVE
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div style="font-size: 11.5px; font-weight: 900; color: #0f172a;" class="truncate" title="{{ $top->display_names }}">
+                                            {{ $top->display_names }}
+                                        </div>
+                                        <div style="font-size: 10px; font-weight: 700; color: #64748b;" class="truncate">
+                                            {{ $top->school?->name ?? 'Yayasan Pembda' }}
+                                        </div>
+                                        <div class="flex items-center gap-1.5 pt-0.5">
+                                            <span style="font-size: 10.5px; font-weight: 900; padding: 0.15rem 0.5rem; border-radius: 0.45rem; background: {{ $isGreetingCat ? '#fef3c7' : '#ffe4e6' }}; color: {{ $isGreetingCat ? '#b45309' : '#be123c' }};">
+                                                {{ $isGreetingCat ? '💌' : '❤️' }} {{ $top->$col ?? 0 }} {{ $slot['metric_label'] }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                @if($isGreetingCat && $top->greeting_message)
+                                    <div style="font-size: 10px; color: #475569; background: #fffbeb; border: 1px solid #fde68a; border-radius: 0.5rem; padding: 0.3rem 0.45rem;" class="italic line-clamp-2">
+                                        "{{ \Illuminate\Support\Str::limit($top->greeting_message, 85) }}"
+                                    </div>
+                                @endif
+                                @if($runners->isNotEmpty())
+                                    <div style="font-size: 9.5px; color: #64748b; border-top: 1px solid #f1f5f9; padding-top: 0.3rem;" class="truncate">
+                                        @foreach($runners as $idx => $rn)
+                                            <span class="mr-1.5"><strong>#{{ $loop->iteration + 1 }}</strong> {{ explode(' ', trim($rn->display_names))[0] }} ({{ $isGreetingCat ? '💌' : '❤️' }}{{ $rn->$col ?? 0 }})</span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @elseif(($slot['total_count'] ?? 0) > 0)
+                                <div class="py-3 text-center space-y-1">
+                                    <div style="font-size: 18px;">🗳️</div>
+                                    <div style="font-size: 10.5px; font-weight: 800; color: #9f1239;">Menunggu Voting Like</div>
+                                    <div style="font-size: 9.5px; color: #64748b;">Sudah ada {{ $slot['total_count'] }} peserta, namun belum ada yang memberi like (&gt; 0).</div>
                                 </div>
                             @else
-                                <div class="min-w-0 flex-1">
-                                    <div style="font-size: 10px; font-weight: 800; color: #be123c;">{{ $slot['title'] }}</div>
-                                    <div style="font-size: 10px; color: #94a3b8;">Belum ada peserta</div>
+                                <div class="py-3 text-center space-y-1">
+                                    <div style="font-size: 18px;">🎄</div>
+                                    <div style="font-size: 10.5px; font-weight: 800; color: #94a3b8;">Belum Ada Peserta</div>
+                                    <div style="font-size: 9.5px; color: #94a3b8;">Menunggu peserta kategori ini mengunggah foto.</div>
                                 </div>
                             @endif
                         </div>
@@ -276,29 +448,116 @@
                 </div>
             </div>
 
-            {{-- METODE 2: ANALISA SISTEM --}}
-            <div class="rounded-xl p-3.5 space-y-2.5" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
-                <div style="font-size: 0.82rem; font-weight: 900; color: #14532d;">🤖 Metode 2: Klasemen Analisa Sistem</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {{-- KOLOM 2: METODE 2 — ANALISA SISTEM --}}
+            <div style="background: rgba(20, 83, 45, 0.6); backdrop-filter: blur(8px); border: 1.5px solid rgba(134, 239, 172, 0.45); border-radius: 1.2rem; padding: 1rem;" class="space-y-3">
+                <div class="flex items-center justify-between gap-2 pb-2" style="border-bottom: 1px solid rgba(254, 240, 138, 0.25);">
+                    <div>
+                        <div style="font-size: 0.92rem; font-weight: 900; color: #fef08a;">🤖 Metode 2: Pilihan Juri Sistem (Analisa AI)</div>
+                        <div style="font-size: 11px; color: #bbf7d0;">Menilai frame, filter, pose, kekompakan &amp; orisinalitas pesan (Skor 0–100)</div>
+                    </div>
+                    <span style="padding: 0.2rem 0.6rem; border-radius: 9999px; background: #15803d; color: #ffffff; font-size: 10px; font-weight: 900; border: 1px solid #86efac;">
+                        6 Kategori
+                    </span>
+                </div>
+
+                <div class="natal-cat-grid">
                     @foreach($leaderboards['system'] ?? [] as $slot)
-                        @php $top = $slot['items']->first(); $col = $slot['metric_col']; @endphp
-                        <div class="bg-white rounded-xl p-2.5 border border-emerald-200 flex items-center gap-2.5">
+                        @php
+                            $locked = $slot['locked_winner'] ?? null;
+                            $top = $locked ?: $slot['items']->first();
+                            $col = $slot['metric_col'];
+                            $scoreVal = $top ? (int) ($top->$col ?? 0) : 0;
+                            $isGreetingCat = ($slot['target'] ?? 'photo') === 'greeting';
+                            $runners = $slot['items']->filter(fn($r) => !$top || $r->id !== $top->id)->take(2);
+                        @endphp
+                        <div class="natal-award-card {{ $locked ? 'is-locked' : '' }}">
+                            <div class="flex items-center justify-between gap-1.5 pb-1.5" style="border-bottom: 1px dashed #bbf7d0;">
+                                <span style="font-size: 11px; font-weight: 900; color: #14532d;">
+                                    {{ $slot['icon'] ?? '🤖' }} {{ $slot['short_tag'] ?? $slot['title'] }}
+                                </span>
+                                <span style="font-size: 9.5px; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;">
+                                    {{ $slot['total_count'] ?? 0 }} Peserta
+                                </span>
+                            </div>
+
                             @if($top)
-                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900">
-                                <div class="min-w-0 flex-1">
-                                    <div style="font-size: 10px; font-weight: 800; color: #15803d;">{{ $slot['title'] }}</div>
-                                    <div style="font-size: 11px; font-weight: 800; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
-                                    <div style="font-size: 10px; font-weight: 700; color: #475569;">{{ $slot['metric_label'] }}: <strong style="color: #15803d;">{{ $top->$col ?? 0 }}/100</strong></div>
+                                <div class="flex items-start gap-2.5">
+                                    <button type="button"
+                                            onclick="openAdminPhotoPreview(@js($top->rendered_photo_url), @js($top->display_names), @js($slot['title']), @js($top->greeting_message))"
+                                            class="shrink-0 relative" title="Klik perbesar foto">
+                                        <img src="{{ $top->rendered_photo_url }}" alt="Foto"
+                                             style="width: 58px; height: 58px; border-radius: 0.75rem; object-fit: cover; border: 2px solid {{ $locked ? '#f59e0b' : '#4ade80' }}; background: #0f172a;">
+                                    </button>
+                                    <div class="min-w-0 flex-1 space-y-0.5">
+                                        <div>
+                                            @if($locked)
+                                                <span style="display: inline-block; font-size: 9px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 9999px; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;">
+                                                    🏆 PEMENANG TERKUNCI
+                                                </span>
+                                            @else
+                                                <span style="display: inline-block; font-size: 9px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 9999px; background: #dcfce7; color: #166534;">
+                                                    ⭐ SKOR TERTINGGI
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div style="font-size: 11.5px; font-weight: 900; color: #0f172a;" class="truncate" title="{{ $top->display_names }}">
+                                            {{ $top->display_names }}
+                                        </div>
+                                        <div style="font-size: 10px; font-weight: 700; color: #64748b;" class="truncate">
+                                            {{ $top->school?->name ?? 'Yayasan Pembda' }}
+                                        </div>
+                                        <div class="pt-0.5 space-y-1">
+                                            <div class="flex items-center justify-between text-[10px] font-black" style="color: #15803d;">
+                                                <span>{{ $slot['metric_label'] }}</span>
+                                                <span>{{ $scoreVal }}/100</span>
+                                            </div>
+                                            <div style="width: 100%; height: 6px; border-radius: 9999px; background: #dcfce7; overflow: hidden;">
+                                                <div style="width: {{ max(5, min(100, $scoreVal)) }}%; height: 100%; background: linear-gradient(90deg, #16a34a, #f59e0b);"></div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
+                                @if($top->system_analysis_note)
+                                    <div style="font-size: 9.5px; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem; padding: 0.25rem 0.45rem;" class="truncate" title="{{ $top->system_analysis_note }}">
+                                        ✨ {{ $top->system_analysis_note }}
+                                    </div>
+                                @endif
+                                @if($runners->isNotEmpty())
+                                    <div style="font-size: 9.5px; color: #64748b; border-top: 1px solid #f1f5f9; padding-top: 0.3rem;" class="truncate">
+                                        @foreach($runners as $rn)
+                                            <span class="mr-1.5"><strong>#{{ $loop->iteration + 1 }}</strong> {{ explode(' ', trim($rn->display_names))[0] }} ({{ $rn->$col ?? 0 }})</span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             @else
-                                <div class="min-w-0 flex-1">
-                                    <div style="font-size: 10px; font-weight: 800; color: #15803d;">{{ $slot['title'] }}</div>
-                                    <div style="font-size: 10px; color: #94a3b8;">Belum ada peserta</div>
+                                <div class="py-3 text-center space-y-1">
+                                    <div style="font-size: 18px;">🎄</div>
+                                    <div style="font-size: 10.5px; font-weight: 800; color: #94a3b8;">Belum Ada Peserta</div>
+                                    <div style="font-size: 9.5px; color: #94a3b8;">Menunggu peserta kategori ini mengunggah foto.</div>
                                 </div>
                             @endif
                         </div>
                     @endforeach
                 </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- QUICK MODAL PREVIEW FOTO PEMENANG DI ADMIN --}}
+    <div id="adminPreviewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeAdminPhotoPreview()">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border-2 border-amber-400">
+            <div class="px-4 py-3 flex items-center justify-between text-white" style="background: linear-gradient(135deg, #7f1d1d 0%, #14532d 100%);">
+                <div class="min-w-0">
+                    <div id="apCategory" class="text-[10px] font-black text-amber-300 uppercase"></div>
+                    <div id="apName" class="text-sm font-black truncate"></div>
+                </div>
+                <button type="button" onclick="closeAdminPhotoPreview()" class="w-8 h-8 rounded-full bg-white/15 text-white font-bold">&times;</button>
+            </div>
+            <div class="p-4 space-y-3 bg-slate-950 text-center">
+                <img id="apImage" src="" alt="Preview Foto" class="max-h-[56vh] mx-auto rounded-xl object-contain">
+            </div>
+            <div class="p-4 bg-amber-50 border-t border-amber-200">
+                <p id="apGreeting" class="text-xs italic text-slate-800 leading-relaxed"></p>
             </div>
         </div>
     </div>
@@ -467,6 +726,18 @@
                 ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;'
                 : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;';
         }
+    }
+
+    function openAdminPhotoPreview(url, name, category, greeting) {
+        document.getElementById('apImage').src = url || '';
+        document.getElementById('apName').textContent = name || '';
+        document.getElementById('apCategory').textContent = category || '';
+        document.getElementById('apGreeting').textContent = greeting ? `"${greeting}"` : '—';
+        document.getElementById('adminPreviewModal').classList.remove('hidden');
+    }
+
+    function closeAdminPhotoPreview() {
+        document.getElementById('adminPreviewModal').classList.add('hidden');
     }
 </script>
 @endsection

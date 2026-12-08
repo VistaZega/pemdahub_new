@@ -209,31 +209,43 @@ class NatalDoorprizeService
         $slots = [
             'foto_pribadi_siswa_l' => [
                 'title' => 'Foto Pribadi • Siswa Putra',
+                'short_tag' => 'Siswa Putra',
+                'icon' => '🧑‍🎓',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'mandiri')->where('participant_type', 'siswa')->where('participant_gender', 'L'),
             ],
             'foto_pribadi_siswa_p' => [
                 'title' => 'Foto Pribadi • Siswa Putri',
+                'short_tag' => 'Siswa Putri',
+                'icon' => '👩‍🎓',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'mandiri')->where('participant_type', 'siswa')->where('participant_gender', 'P'),
             ],
             'foto_pribadi_guru_l' => [
                 'title' => 'Foto Pribadi • Guru/Staf Pria',
+                'short_tag' => 'Guru / Staf Pria',
+                'icon' => '👨‍🏫',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'mandiri')->where('participant_type', 'guru')->where('participant_gender', 'L'),
             ],
             'foto_pribadi_guru_p' => [
                 'title' => 'Foto Pribadi • Guru/Staf Wanita',
+                'short_tag' => 'Guru / Staf Wanita',
+                'icon' => '👩‍🏫',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'mandiri')->where('participant_type', 'guru')->where('participant_gender', 'P'),
             ],
             'foto_grup' => [
                 'title' => 'Foto Grup Terbaik (Semua Unit)',
+                'short_tag' => 'Foto Grup',
+                'icon' => '👨‍👩‍👧‍👦',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'grup'),
             ],
             'pesan_terbaik' => [
                 'title' => 'Pesan / Ucapan Natal Terbaik',
+                'short_tag' => 'Pesan Terbaik',
+                'icon' => '💌',
                 'target' => 'greeting',
                 'scope' => fn ($q) => $q,
             ],
@@ -246,36 +258,59 @@ class NatalDoorprizeService
             $base = NatalCheckin::with(['members', 'school'])->where('event_year', $eventYear);
             ($cfg['scope'])($base);
 
+            $totalCount = (clone $base)->count();
             $likeCol = $cfg['target'] === 'greeting' ? 'greeting_likes_count' : 'likes_count';
             $sysCol = $cfg['target'] === 'greeting' ? 'system_greeting_score' : 'system_photo_score';
 
+            // Most Likes board ONLY ranks submissions that actually received at least 1 like (> 0)
             $topLike = (clone $base)
+                ->where($likeCol, '>', 0)
                 ->orderByDesc($likeCol)
                 ->orderByDesc($sysCol)
                 ->orderBy('checked_in_at')
-                ->limit(3)
+                ->limit(5)
                 ->get();
 
             $topSystem = (clone $base)
                 ->orderByDesc($sysCol)
                 ->orderByDesc($likeCol)
                 ->orderBy('checked_in_at')
-                ->limit(3)
+                ->limit(5)
                 ->get();
+
+            $lockedLike = NatalCheckin::with(['members', 'school'])
+                ->where('event_year', $eventYear)
+                ->where('winner_category', $key . '_like')
+                ->first();
+
+            $lockedSystem = NatalCheckin::with(['members', 'school'])
+                ->where('event_year', $eventYear)
+                ->where('winner_category', $key . '_system')
+                ->first();
 
             $likeBoard[$key] = [
                 'key' => $key . '_like',
                 'title' => $cfg['title'],
+                'short_tag' => $cfg['short_tag'],
+                'icon' => $cfg['icon'],
+                'target' => $cfg['target'],
                 'metric_label' => $cfg['target'] === 'greeting' ? 'Like Ucapan' : 'Like Foto',
                 'metric_col' => $likeCol,
+                'total_count' => $totalCount,
+                'locked_winner' => $lockedLike,
                 'items' => $topLike,
             ];
 
             $systemBoard[$key] = [
                 'key' => $key . '_system',
                 'title' => $cfg['title'],
-                'metric_label' => $cfg['target'] === 'greeting' ? 'Skor Pesan Sistem' : 'Skor Foto Sistem',
+                'short_tag' => $cfg['short_tag'],
+                'icon' => $cfg['icon'],
+                'target' => $cfg['target'],
+                'metric_label' => $cfg['target'] === 'greeting' ? 'Skor Pesan' : 'Skor Foto',
                 'metric_col' => $sysCol,
+                'total_count' => $totalCount,
+                'locked_winner' => $lockedSystem,
                 'items' => $topSystem,
             ];
         }
@@ -302,10 +337,11 @@ class NatalDoorprizeService
                 'award_badge' => null,
             ]);
 
-            // 1. Lock Most Likes Winners first
+            // 1. Lock Most Likes Winners first (only entries with > 0 likes qualify!)
             foreach ($boards['like'] as $slotKey => $slot) {
-                $candidate = $slot['items']->first(fn ($item) => !in_array($item->id, $usedIds, true))
-                    ?? $slot['items']->first();
+                $col = $slot['metric_col'];
+                $candidate = $slot['items']->first(fn ($item) => (int) ($item->$col ?? 0) > 0 && !in_array($item->id, $usedIds, true))
+                    ?? $slot['items']->first(fn ($item) => (int) ($item->$col ?? 0) > 0);
 
                 if (!$candidate) {
                     continue;
