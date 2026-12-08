@@ -177,13 +177,52 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="openPhotoPicker('cameraInput')"
+                    <button type="button" onclick="openLiveCamera()"
                             class="christmas-btn py-3 px-3 rounded-2xl text-xs font-extrabold text-white flex items-center justify-center gap-2">
-                        <i class="fas fa-camera text-sm"></i><span>Kamera HP</span>
+                        <i class="fas fa-camera text-sm"></i><span>Kamera Live</span>
                     </button>
                     <button type="button" onclick="openPhotoPicker('galleryInput')"
                             class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center gap-2">
                         <i class="fas fa-images text-sm"></i><span>Galeri HP</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- LIVE IN-BROWSER PHOTO BOX CAMERA (ZERO ANDROID LOW-MEMORY CRASH!) --}}
+            <div id="liveCameraWrap" class="hidden glass-card rounded-3xl p-2.5 space-y-2.5 shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>Kamera Photo Box Live
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="flipLiveCamera()"
+                                class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white flex items-center gap-1">
+                            <i class="fas fa-camera-rotate text-amber-300"></i><span>Depan/Belakang</span>
+                        </button>
+                        <button type="button" onclick="closeLiveCamera()"
+                                class="px-2.5 py-1 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-500/30 text-[11px] font-bold">
+                            <i class="fas fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="relative mx-auto rounded-2xl overflow-hidden bg-black border border-amber-400/50 flex items-center justify-center" style="max-height: 52vh;">
+                    <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-auto max-h-[52vh] object-cover block"></video>
+                    <img id="liveCameraFrameOverlay" src="" alt="" class="hidden absolute inset-0 w-full h-full object-fill pointer-events-none">
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 items-center">
+                    <button type="button" onclick="openPhotoPicker('galleryInput')"
+                            class="py-2.5 px-2 rounded-xl bg-white/10 text-white text-[11px] font-bold flex items-center justify-center gap-1">
+                        <i class="fas fa-images text-amber-300"></i><span>Galeri</span>
+                    </button>
+                    <button type="button" onclick="captureLivePhoto()"
+                            class="py-3 px-3 rounded-2xl christmas-btn text-white text-xs font-black flex items-center justify-center gap-1.5 border-2 border-amber-300 shadow-xl">
+                        <i class="fas fa-camera text-sm"></i><span>JEPRET!</span>
+                    </button>
+                    <button type="button" onclick="flipLiveCamera()"
+                            class="py-2.5 px-2 rounded-xl bg-white/10 text-white text-[11px] font-bold flex items-center justify-center gap-1">
+                        <i class="fas fa-rotate text-amber-300"></i><span>Putar Cam</span>
                     </button>
                 </div>
             </div>
@@ -200,7 +239,7 @@
                             <button type="button" onclick="setRatio('16:9')" class="ratio-pill-169 px-2 py-0.5 rounded text-slate-300">16:9</button>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button type="button" onclick="openPhotoPicker('cameraInput')" title="Foto Ulang Kamera"
+                            <button type="button" onclick="openLiveCamera()" title="Foto Ulang Kamera Live"
                                     class="px-2 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold flex items-center gap-1">
                                 <i class="fas fa-camera-rotate"></i><span class="hidden sm:inline">Retake</span>
                             </button>
@@ -772,6 +811,10 @@
         }
 
         function switchTab(tab) {
+            if (tab !== 'studio') {
+                stopLiveCameraStream();
+                document.getElementById('liveCameraWrap')?.classList.add('hidden');
+            }
             ['studio', 'kartu', 'galeri'].forEach(t => {
                 document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('tabBtn-' + t);
@@ -781,7 +824,118 @@
             if (tab === 'galeri') refreshGallery(true);
         }
 
-        // ====== MEMORY-SAFE PHOTO PICKER & OVERWRITE ======
+        // ====== LIVE IN-BROWSER CAMERA (ELIMINATES ANDROID LOW-MEMORY CRASH ON RETAKE) ======
+        let liveCameraStream = null;
+        let currentFacingMode = 'user'; // 'user' (depan) | 'environment' (belakang)
+
+        function stopLiveCameraStream() {
+            if (liveCameraStream) {
+                liveCameraStream.getTracks().forEach(t => t.stop());
+                liveCameraStream = null;
+            }
+            const video = document.getElementById('liveCameraVideo');
+            if (video) video.srcObject = null;
+        }
+
+        async function openLiveCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                openPhotoPicker('cameraInput');
+                return;
+            }
+            stopLiveCameraStream();
+
+            const isLandscape = editorState.ratio === '16:9';
+            const constraints = {
+                video: {
+                    facingMode: { ideal: currentFacingMode },
+                    width: { ideal: isLandscape ? 1280 : 960 },
+                    height: { ideal: isLandscape ? 720 : 1280 },
+                },
+                audio: false,
+            };
+
+            try {
+                liveCameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                const video = document.getElementById('liveCameraVideo');
+                video.srcObject = liveCameraStream;
+                video.style.transform = currentFacingMode === 'user' ? 'scaleX(-1)' : 'none';
+
+                // Show active artistic Christmas frame live on top of camera viewfinder!
+                const overlay = document.getElementById('liveCameraFrameOverlay');
+                const def = FRAMES.find(x => x.id === editorState.frame);
+                if (overlay && def && def.img) {
+                    overlay.src = `${FRAME_BASE_URL}/${def.img}`;
+                    overlay.classList.remove('hidden');
+                } else if (overlay) {
+                    overlay.classList.add('hidden');
+                }
+
+                document.getElementById('photoEmptyState').classList.add('hidden');
+                document.getElementById('canvasPreviewWrap').classList.add('hidden');
+                document.getElementById('liveCameraWrap').classList.remove('hidden');
+            } catch (err) {
+                console.warn('Live camera unavailable, falling back to native input:', err);
+                showToast('Izin kamera browser ditolak, membuka kamera perangkat...', 'error');
+                openPhotoPicker('cameraInput');
+            }
+        }
+
+        function flipLiveCamera() {
+            currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+            openLiveCamera();
+        }
+
+        function closeLiveCamera() {
+            stopLiveCameraStream();
+            document.getElementById('liveCameraWrap').classList.add('hidden');
+            if (rawImageObj) {
+                document.getElementById('canvasPreviewWrap').classList.remove('hidden');
+            } else {
+                document.getElementById('photoEmptyState').classList.remove('hidden');
+            }
+        }
+
+        function captureLivePhoto() {
+            const video = document.getElementById('liveCameraVideo');
+            if (!video || !video.videoWidth || !video.videoHeight) {
+                showToast('Kamera sedang memuat, coba sesaat lagi...', 'error');
+                return;
+            }
+
+            // Capture directly from live video frame — overwrites any previous photo instantly with ZERO OS memory crash!
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const tmp = document.createElement('canvas');
+            tmp.width = vw;
+            tmp.height = vh;
+            const tctx = tmp.getContext('2d');
+            if (currentFacingMode === 'user') {
+                tctx.translate(vw, 0);
+                tctx.scale(-1, 1);
+            }
+            tctx.drawImage(video, 0, 0, vw, vh);
+            const capturedDataUrl = tmp.toDataURL('image/jpeg', 0.84);
+            tmp.width = 1;
+            tmp.height = 1;
+
+            stopLiveCameraStream();
+            document.getElementById('liveCameraWrap').classList.add('hidden');
+
+            // Replace old photo cleanly
+            releasePhotoMemory();
+            rawImageDataUrl = capturedDataUrl;
+            const cleanImg = new Image();
+            cleanImg.onload = () => {
+                rawImageObj = cleanImg;
+                document.getElementById('photoEmptyState').classList.add('hidden');
+                document.getElementById('canvasPreviewWrap').classList.remove('hidden');
+                resetPhotoPosition();
+                showToast('Foto berhasil dijepret! Geser panah ◀ ▶ untuk ganti hiasan.');
+            };
+            cleanImg.src = rawImageDataUrl;
+        }
+
+        // ====== MEMORY-SAFE PHOTO PICKER & OVERWRITE (FOR GALLERY / FALLBACK) ======
         function releasePhotoMemory() {
             rawImageObj = null;
             rawImageDataUrl = null;
@@ -795,6 +949,8 @@
         }
 
         function openPhotoPicker(inputId) {
+            stopLiveCameraStream();
+            document.getElementById('liveCameraWrap')?.classList.add('hidden');
             releasePhotoMemory();
             const input = document.getElementById(inputId);
             if (input) {
