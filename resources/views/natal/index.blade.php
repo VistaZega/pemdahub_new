@@ -676,18 +676,25 @@
             gallery: @js(route('natal.api.gallery')),
         };
 
-        // ====== RICH PHOTO BOX PRESET CATALOG (6 PHOTOREALISTIC ARTISTIC FRAMES + 2 EDITORIAL) ======
+        // ====== RICH PHOTO BOX CATALOG: 15 FRAMES (+ POLOS), 14 FILTERS, 12 EFFECTS ======
         const FRAME_BASE_URL = @js(asset('images/natal_frames'));
         const FRAMES = [
-            { id: 'none',                   label: '📷 Polos (Tanpa Frame)', img: null },
-            { id: 'poinsettia_pine',        label: '🌺 Bunga Poinsettia',    img: 'poinsettia_pine.webp' },
-            { id: 'festive_lights_garland', label: '✨ Rangkai Lampu',       img: 'festive_lights_garland.webp' },
-            { id: 'golden_baubles',         label: '🎄 Ornamen Emas',        img: 'golden_baubles.webp' },
-            { id: 'snowy_wreath',           label: '🌿 Karangan Pinus',      img: 'snowy_wreath.webp' },
-            { id: 'velvet_ribbon_holly',    label: '🎀 Pita & Holly',        img: 'velvet_ribbon_holly.webp' },
-            { id: 'crystal_winter',         label: '❄️ Kristal Salju',       img: 'crystal_winter.webp' },
-            { id: 'retro_polaroid',         label: '🎞️ Polaroid Estetik',   img: null },
-            { id: 'magazine_cover',         label: '📰 Magazine Cover',      img: null },
+            { id: 'none',                    label: '📷 Polos (Tanpa Frame)', img: null },
+            { id: 'slim_fairy_stars',        label: '✨ Lampu Bintang Tipis', img: 'slim_fairy_stars.webp' },
+            { id: 'slim_poinsettia_corners', label: '🌺 Sudut Poinsettia',    img: 'slim_poinsettia_corners.webp' },
+            { id: 'slim_top_lights',         label: '💡 Untaian Atas Tipis',  img: 'slim_top_lights.webp' },
+            { id: 'slim_gold_baubles_top',   label: '🔔 Ornamen Atas Tipis',  img: 'slim_gold_baubles_top.webp' },
+            { id: 'slim_holly_corners',      label: '🎀 Sudut Holly Tipis',   img: 'slim_holly_corners.webp' },
+            { id: 'slim_crystal_corners',    label: '❄️ Sudut Kristal Tipis', img: 'slim_crystal_corners.webp' },
+            { id: 'slim_rose_floral',        label: '🌸 Bunga Rose Gold',     img: 'slim_rose_floral.webp' },
+            { id: 'slim_emerald_garland',    label: '🌲 Pinus Atas-Bawah',    img: 'slim_emerald_garland.webp' },
+            { id: 'poinsettia_pine',         label: '🌺 Bunga Poinsettia',    img: 'poinsettia_pine.webp' },
+            { id: 'festive_lights_garland',  label: '✨ Rangkai Lampu',       img: 'festive_lights_garland.webp' },
+            { id: 'golden_baubles',          label: '🎄 Ornamen Emas',        img: 'golden_baubles.webp' },
+            { id: 'snowy_wreath',            label: '🌿 Karangan Pinus',      img: 'snowy_wreath.webp' },
+            { id: 'velvet_ribbon_holly',     label: '🎀 Pita & Holly',        img: 'velvet_ribbon_holly.webp' },
+            { id: 'retro_polaroid',          label: '🎞️ Polaroid Estetik',   img: null },
+            { id: 'magazine_cover',          label: '📰 Magazine Cover',      img: null },
         ];
         const frameImgCache = {};
 
@@ -708,23 +715,35 @@
         }
 
         const FILTERS = [
-            { id: 'original',      label: 'Original' },
-            { id: 'warm_glow',     label: '✨ Warm Glow' },
-            { id: 'festive_crisp', label: '🎄 Festive Crisp' },
-            { id: 'snowy_soft',    label: '❄️ Snowy Soft' },
-            { id: 'golden_hour',   label: '🌅 Golden Hour' },
-            { id: 'ruby_pop',      label: '❤️ Ruby Pop' },
-            { id: 'vintage_film',  label: '🎞️ Vintage' },
-            { id: 'bw_classic',    label: '🖤 B&W Classic' },
+            { id: 'original',        label: 'Original' },
+            { id: 'bright_cheerful', label: '☀️ Bright Cheerful' },
+            { id: 'warm_glow',       label: '✨ Warm Glow' },
+            { id: 'festive_crisp',   label: '🎄 Festive Crisp' },
+            { id: 'snowy_soft',      label: '❄️ Snowy Soft' },
+            { id: 'golden_hour',     label: '🌅 Golden Hour' },
+            { id: 'candlelight',     label: '🕯️ Candlelight' },
+            { id: 'crystal_clear',   label: '💎 Crystal Clear' },
+            { id: 'ruby_pop',        label: '❤️ Ruby Pop' },
+            { id: 'rose_dream',      label: '🌸 Rose Dream' },
+            { id: 'pine_matte',      label: '🌲 Pine Matte' },
+            { id: 'cinema_dramatic', label: '🎬 Cinema' },
+            { id: 'vintage_film',    label: '🎞️ Vintage' },
+            { id: 'bw_classic',      label: '🖤 B&W Classic' },
         ];
 
         const EFFECTS = [
-            { id: 'snow_bokeh', label: '❄️✨ Salju + Bokeh', snow: true,  bokeh: true,  vignette: false },
-            { id: 'snow_only',  label: '❄️ Salju Halus',     snow: true,  bokeh: false, vignette: false },
-            { id: 'bokeh_gold', label: '✨ Bokeh Emas',      snow: false, bokeh: true,  vignette: false },
-            { id: 'warm_vig',   label: '🌟 Vignette Hangat', snow: false, bokeh: true,  vignette: true  },
-            { id: 'all_magic',  label: '🎄 Full Magic',      snow: true,  bokeh: true,  vignette: true  },
-            { id: 'clean',      label: '🫧 Bersih',          snow: false, bokeh: false, vignette: false },
+            { id: 'snow_bokeh',     label: '❄️✨ Salju + Bokeh',  snow: true,  bokeh: true,  vignette: false, extra: null },
+            { id: 'twinkle_stars',  label: '💫 Bintang Berkilau', snow: false, bokeh: false, vignette: false, extra: 'stars' },
+            { id: 'confetti_natal', label: '🎊 Konfeti Natal',    snow: false, bokeh: false, vignette: false, extra: 'confetti' },
+            { id: 'top_bulbs',      label: '💡 Lampu Gantung',    snow: false, bokeh: true,  vignette: false, extra: 'bulbs' },
+            { id: 'warm_flare',     label: '🌈 Cahaya Hangat',    snow: false, bokeh: true,  vignette: false, extra: 'flare' },
+            { id: 'frost_stars',    label: '❄️💫 Frost + Bintang',snow: true,  bokeh: false, vignette: false, extra: 'stars' },
+            { id: 'hearts_glow',    label: '❤️ Kilau Kasih',      snow: false, bokeh: true,  vignette: false, extra: 'hearts' },
+            { id: 'snow_only',      label: '❄️ Salju Halus',      snow: true,  bokeh: false, vignette: false, extra: null },
+            { id: 'bokeh_gold',     label: '✨ Bokeh Emas',       snow: false, bokeh: true,  vignette: false, extra: null },
+            { id: 'warm_vig',       label: '🌟 Vignette Hangat',  snow: false, bokeh: true,  vignette: true,  extra: null },
+            { id: 'all_magic',      label: '🎄 Full Magic',       snow: true,  bokeh: true,  vignette: true,  extra: 'stars' },
+            { id: 'clean',          label: '🫧 Bersih',           snow: false, bokeh: false, vignette: false, extra: null },
         ];
 
         let myCheckin = @js($myCheckinPayload);
@@ -1236,14 +1255,20 @@
         function getCanvasFilterString() {
             const bright = parseInt(document.getElementById('ctrlBrightness').value || '100', 10);
             switch (editorState.filter) {
-                case 'warm_glow':     return `brightness(${bright + 4}%) contrast(106%) saturate(124%) sepia(18%)`;
-                case 'festive_crisp': return `brightness(${bright + 2}%) contrast(118%) saturate(134%)`;
-                case 'snowy_soft':    return `brightness(${bright + 8}%) contrast(94%) saturate(88%) hue-rotate(6deg)`;
-                case 'golden_hour':   return `brightness(${bright + 3}%) contrast(110%) saturate(135%) sepia(28%)`;
-                case 'ruby_pop':      return `brightness(${bright}%) contrast(120%) saturate(145%) hue-rotate(-6deg)`;
-                case 'vintage_film':  return `brightness(${bright - 2}%) contrast(108%) sepia(36%) saturate(86%)`;
-                case 'bw_classic':    return `brightness(${bright + 2}%) contrast(118%) grayscale(100%)`;
-                default:              return `brightness(${bright}%)`;
+                case 'bright_cheerful': return `brightness(${bright + 10}%) contrast(106%) saturate(118%)`;
+                case 'warm_glow':       return `brightness(${bright + 4}%) contrast(106%) saturate(124%) sepia(18%)`;
+                case 'festive_crisp':   return `brightness(${bright + 2}%) contrast(118%) saturate(134%)`;
+                case 'snowy_soft':      return `brightness(${bright + 8}%) contrast(94%) saturate(88%) hue-rotate(6deg)`;
+                case 'golden_hour':     return `brightness(${bright + 3}%) contrast(110%) saturate(135%) sepia(28%)`;
+                case 'candlelight':     return `brightness(${bright - 2}%) contrast(114%) saturate(128%) sepia(34%)`;
+                case 'crystal_clear':   return `brightness(${bright + 6}%) contrast(122%) saturate(112%)`;
+                case 'ruby_pop':        return `brightness(${bright}%) contrast(120%) saturate(145%) hue-rotate(-6deg)`;
+                case 'rose_dream':      return `brightness(${bright + 6}%) contrast(98%) saturate(118%) sepia(14%) hue-rotate(-14deg)`;
+                case 'pine_matte':      return `brightness(${bright - 1}%) contrast(95%) saturate(92%) hue-rotate(12deg)`;
+                case 'cinema_dramatic': return `brightness(${bright - 4}%) contrast(130%) saturate(108%)`;
+                case 'vintage_film':    return `brightness(${bright - 2}%) contrast(108%) sepia(36%) saturate(86%)`;
+                case 'bw_classic':      return `brightness(${bright + 2}%) contrast(118%) grayscale(100%)`;
+                default:                return `brightness(${bright}%)`;
             }
         }
 
@@ -1364,6 +1389,76 @@
                     ctx.arc(bx, by, br, 0, Math.PI * 2);
                     ctx.fill();
                 }
+            }
+
+            // Extra rich effects (stars, confetti, hanging fairy bulbs, warm flare, hearts)
+            const activeEf = EFFECTS.find(x => x.id === editorState.effect);
+            if (activeEf && activeEf.extra === 'stars') {
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+                for (let i = 0; i < 22; i++) {
+                    const sx = px + ((i * 223 + 55) % pw);
+                    const sy = py + ((i * 167 + 45) % ph);
+                    const sr = 6 + (i % 4) * 4;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy - sr); ctx.lineTo(sx + sr * 0.28, sy - sr * 0.28);
+                    ctx.lineTo(sx + sr, sy); ctx.lineTo(sx + sr * 0.28, sy + sr * 0.28);
+                    ctx.lineTo(sx, sy + sr); ctx.lineTo(sx - sr * 0.28, sy + sr * 0.28);
+                    ctx.lineTo(sx - sr, sy); ctx.lineTo(sx - sr * 0.28, sy - sr * 0.28);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else if (activeEf && activeEf.extra === 'confetti') {
+                const cColors = ['#fde047', '#ef4444', '#22c55e', '#ffffff', '#fb923c'];
+                for (let i = 0; i < 48; i++) {
+                    const cx = px + ((i * 193 + 30) % pw);
+                    const cy = py + ((i * 251 + 20) % ph);
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate((i * 37) * Math.PI / 180);
+                    ctx.fillStyle = cColors[i % cColors.length];
+                    ctx.globalAlpha = 0.8;
+                    ctx.fillRect(-6, -3, 12, 6);
+                    ctx.restore();
+                }
+            } else if (activeEf && activeEf.extra === 'bulbs') {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(px, py + 45);
+                ctx.quadraticCurveTo(px + pw / 2, py + 125, px + pw, py + 45);
+                ctx.stroke();
+                const bulbColors = ['#fde047', '#fb7185', '#4ade80', '#38bdf8', '#fbbf24'];
+                for (let i = 1; i <= 11; i++) {
+                    const t = i / 12;
+                    const bx = px + t * pw;
+                    const by = py + 45 + 4 * t * (1 - t) * 80;
+                    const grad = ctx.createRadialGradient(bx, by + 12, 2, bx, by + 12, 26);
+                    grad.addColorStop(0, bulbColors[i % bulbColors.length]);
+                    grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(bx, by + 12, 26, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            } else if (activeEf && activeEf.extra === 'flare') {
+                const fl = ctx.createRadialGradient(px + pw * 0.15, py + ph * 0.12, 10, px + pw * 0.15, py + ph * 0.12, pw * 0.65);
+                fl.addColorStop(0, 'rgba(254, 215, 170, 0.42)');
+                fl.addColorStop(0.45, 'rgba(251, 113, 133, 0.16)');
+                fl.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = fl;
+                ctx.fillRect(px, py, pw, ph);
+            } else if (activeEf && activeEf.extra === 'hearts') {
+                ctx.save();
+                ctx.font = '32px sans-serif';
+                ctx.globalAlpha = 0.72;
+                for (let i = 0; i < 14; i++) {
+                    const hx = px + ((i * 239 + 40) % (pw - 60)) + 30;
+                    const hy = py + ((i * 181 + 60) % (ph - 120)) + 60;
+                    ctx.fillText(i % 2 === 0 ? '✨' : '❤️', hx, hy);
+                }
+                ctx.restore();
             }
 
             if (!isLightCard) {
