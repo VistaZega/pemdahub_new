@@ -208,9 +208,9 @@
                     </div>
                 </div>
 
-                <div id="liveCameraBox" class="relative mx-auto rounded-2xl overflow-hidden bg-black border border-amber-400/50 flex items-center justify-center transition-all" style="aspect-ratio: 9 / 16; max-height: 54vh; max-width: 100%;">
-                    <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover block"></video>
-                    <img id="liveCameraFrameOverlay" src="" alt="" class="hidden absolute inset-0 w-full h-full object-fill pointer-events-none">
+                <div id="liveCameraBox" class="relative mx-auto rounded-2xl overflow-hidden bg-black border border-amber-400/50 transition-all" style="aspect-ratio: 9 / 16; width: min(100%, 30.5vh); max-height: 54vh;">
+                    <video id="liveCameraVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover block" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"></video>
+                    <img id="liveCameraFrameOverlay" src="" alt="" class="hidden absolute inset-0 w-full h-full pointer-events-none" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill;">
 
                     {{-- Live Camera Left / Right Frame Switcher --}}
                     <button type="button" onclick="cycleLiveCameraFrame(-1)" class="photobox-arrow absolute left-2 top-1/2 -translate-y-1/2 z-20" aria-label="Frame Sebelumnya">
@@ -711,6 +711,7 @@
 
         // ====== RICH PHOTO BOX CATALOG: 10 REALISTIS + 10 VEKTOR (+ POLOS), 14 FILTERS, 12 EFFECTS ======
         const FRAME_BASE_URL = @js(asset('images/natal_frames'));
+        const FRAME_ASSET_VER = '20261208r3';
         const FRAMES = [
             { id: 'none',                       group: 'all',    label: '📷 Polos (Tanpa Frame)',       img: null },
             // 10 Model Realistis (Slim borders, >=82% open photo area)
@@ -772,7 +773,7 @@
                 const im = new Image();
                 im.crossOrigin = 'anonymous';
                 im.onload = () => { if (rawImageObj) renderCanvas(); };
-                im.src = `${FRAME_BASE_URL}/${folder}/${def.img}`;
+                im.src = `${FRAME_BASE_URL}/${folder}/${def.img}?v=${FRAME_ASSET_VER}`;
                 frameImgCache[cacheKey] = im;
             }
             return null;
@@ -1024,7 +1025,7 @@
             const def = LIVE_CAMERA_FRAMES.find(x => x.id === editorState.frame) || LIVE_CAMERA_FRAMES[0];
             if (overlay) {
                 if (def && def.img) {
-                    overlay.src = `${FRAME_BASE_URL}/${getRatioFolder()}/${def.img}`;
+                    overlay.src = `${FRAME_BASE_URL}/${getRatioFolder()}/${def.img}?v=${FRAME_ASSET_VER}`;
                     overlay.classList.remove('hidden');
                 } else {
                     overlay.classList.add('hidden');
