@@ -289,6 +289,10 @@ class DashboardController extends Controller
             ->whereDate('date', date('Y-m-d'))
             ->first();
 
+        // Smart Event Switch: Absensi Perayaan Natal (17 Des 2026 / Test Mode)
+        $isNatalActive = \App\Models\NatalCheckin::isEventActiveForDashboard(Auth::user());
+        $myNatalCheckin = $isNatalActive ? \App\Models\NatalCheckin::findForStudent($student->id) : null;
+
         $showReportCard = \App\Models\Setting::getValue('show_report_card', false);
         $dnaAnalysis = app(\App\Services\StudentDnaService::class)->analyze($student);
 
@@ -301,7 +305,8 @@ class DashboardController extends Controller
             'todaySchedules', 'groupedTodaySchedules', 'currentTime', 'currentSchedule', 'nextSchedule',
             'latestReportCard', 'courses', 'courseProgress', 'activeMeetings',
             'reputation', 'reputationLogs', 'rank', 'todayAttendance', 'attendanceHistory',
-            'showReportCard', 'dnaAnalysis', 'unifiedDeadlines'
+            'showReportCard', 'dnaAnalysis', 'unifiedDeadlines',
+            'isNatalActive', 'myNatalCheckin'
         ));
     }
 

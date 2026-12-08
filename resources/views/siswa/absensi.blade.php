@@ -6,7 +6,33 @@
     @php
         $isPjjStudent = isset($student) && $student ? \App\Services\PjjEmergencyService::isPjjActiveForStudent($student) : false;
         $pjjConfig = \App\Services\PjjEmergencyService::getPjjConfig();
+        $isNatalEventActive = \App\Models\NatalCheckin::isEventActiveForDashboard(Auth::user());
     @endphp
+
+    @if($isNatalEventActive)
+        <!-- Banner Khusus Absensi Perayaan Natal Pembda 2026 -->
+        <div class="p-4 md:p-5 rounded-2xl bg-gradient-to-r from-red-700 via-red-800 to-amber-700 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4 border border-amber-300/60">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-2xl shrink-0">
+                    🎄
+                </div>
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider mb-1">
+                        Perayaan Natal Keluarga Besar Pembda Nias 2026
+                    </div>
+                    <h3 class="text-base font-black leading-tight">Absensi Hari Ini Menggunakan Photo Studio Natal!</h3>
+                    <p class="text-xs text-amber-100 mt-0.5">
+                        Bebas jarak GPS &amp; bebas jam masuk. Ambil foto (mandiri atau grup), tulis ucapan Selamat Natal, ikuti Doorprize, dan bagikan ke WA/IG/FB/TikTok!
+                    </p>
+                </div>
+            </div>
+            <div class="shrink-0">
+                <a href="{{ route('natal.index') }}" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-md transition inline-flex items-center gap-2">
+                    <i class="fas fa-camera-retro"></i> Buka Absensi Natal &rarr;
+                </a>
+            </div>
+        </div>
+    @endif
 
     @if($isPjjStudent)
         <!-- Banner Mode Tanggap Darurat PJJ BDR -->

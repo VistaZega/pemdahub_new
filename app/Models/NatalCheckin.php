@@ -1,0 +1,225 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
+
+class NatalCheckin extends Model
+{
+    use HasFactory;
+
+    public const DEFAULT_EVENT_YEAR = 2026;
+    public const DEFAULT_EVENT_DATE = '2026-12-17';
+
+    public const WINNER_CATEGORIES = [
+        'ucapan_terbaik' => 'Ucapan Natal Terbaik',
+        'foto_mandiri_terbaik' => 'Foto Mandiri Terbaik',
+        'foto_grup_terbaik' => 'Foto Grup Terbaik',
+    ];
+
+    protected $fillable = [
+        'event_year',
+        'checkin_type',
+        'participant_type',
+        'submitted_by_user_id',
+        'school_id',
+        'raw_photo_path',
+        'rendered_photo_path',
+        'frame_style',
+        'filter_style',
+        'pose_tag',
+        'editor_config',
+        'greeting_message',
+        'likes_count',
+        'is_nominated',
+        'winner_category',
+        'checked_in_at',
+    ];
+
+    protected $casts = [
+        'event_year' => 'integer',
+        'editor_config' => 'array',
+        'likes_count' => 'integer',
+        'is_nominated' => 'boolean',
+        'checked_in_at' => 'datetime',
+    ];
+
+    // ====== RELATIONSHIPS ======
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(NatalCheckinMember::class, 'natal_checkin_id');
+    }
+
+    public function school(): BelongsTo
+    {
+        return $this->belongsTo(School::class);
+    }
+
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by_user_id');
+    }
+
+    // ====== ACCESSORS ======
+
+    public function getRenderedPhotoUrlAttribute(): ?string
+    {
+        $path = $this->rendered_photo_path ?: $this->raw_photo_path;
+        if (!$path) {
+            return null;
+        }
+        return asset('storage/' . ltrim($path, '/'));
+    }
+
+    public function getRawPhotoUrlAttribute(): ?string
+    {
+        $path = $this->raw_photo_path ?: $this->rendered_photo_path;
+        if (!$path) {
+            return null;
+        }
+        return asset('storage/' . ltrim($path, '/'));
+    }
+
+    public function getWinnerCategoryLabelAttribute(): ?string
+    {
+        return self::WINNER_CATEGORIES[$this->winner_category] ?? null;
+    }
+
+    public function getDisplayNamesAttribute(): string
+    {
+        $names = $this->members->pluck('member_name')->filter()->values();
+        if ($names->isEmpty()) {
+            return 'Peserta Natal Pembda';
+        }
+        if ($names->count() === 1) {
+            return $names->first();
+        }
+        if ($names->count() <= 3) {
+            return $names->implode(', ');
+        }
+        $firstThree = $names->take(3)->map(fn ($n) => explode(' ', trim($n))[0])->implode(', ');
+        return $firstThree . ' +' . ($names->count() - 3) . ' lainnya';
+    }
+
+    // ====== EVENT SETTINGS HELPERS ======
+
+    public static function getEventDate(): string
+    {
+        try {
+            return (string) Setting::getValue('natal_event_date', self::DEFAULT_EVENT_DATE);
+        } catch (\Throwable $e) {
+            return self::DEFAULT_EVENT_DATE;
+        }
+    }
+
+    public static function getEventYear(): int
+    {
+        $date = self::getEventDate();
+        $year = (int) substr($date, 0, 4);
+        return $year > 2020 ? $year : self::DEFAULT_EVENT_YEAR;
+    }
+
+    public static function isEnabled(): bool
+    {
+        try {
+            $val = Setting::getValue('natal_event_enabled', true);
+            return (bool) $val;
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
+
+    public static function isTestMode(): bool
+    {
+        try {
+            return (bool) Setting::getValue('natal_event_test_mode', false);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Active for dashboard Smart Switch:
+     * - Enabled AND today matches event date (2026-12-17)
+     * - OR test_mode is enabled (for pre-event verification)
+     */
+    public static function isEventActiveForDashboard(?User $user = null): bool
+    {
+        if (!self::isEnabled()) {
+            return false;
+        }
+        if (now()->format('Y-m-d') === self::getEventDate()) {
+            return true;
+        }
+        return self::isTestMode();
+    }
+
+    /**
+     * Whether check-in submission is allowed right now.
+     */
+    public static function canSubmitCheckin(?User $user = null): bool
+    {
+        if (!self::isEnabled()) {
+            return false;
+        }
+        if (now()->format('Y-m-d') === self::getEventDate()) {
+            return true;
+        }
+        if (self::isTestMode()) {
+            return true;
+        }
+        if ($user && in_array($user->role, ['superadmin', 'super_admin', 'admin', 'admin_sekolah', 'kepala_sekolah', 'yayasan'], true)) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Find existing check-in for a student in the current event year.
+     */
+    public static function findForStudent(int $studentId, ?int $year = null): ?self
+    {
+        try {
+            if (!Schema::hasTable('natal_checkin_members')) {
+                return null;
+            }
+            $year = $year ?? self::getEventYear();
+            $member = NatalCheckinMember::where('event_year', $year)
+                ->where('member_type', 'student')
+                ->where('student_id', $studentId)
+                ->latest('id')
+                ->first();
+
+            return $member ? $member->checkin()->with('members')->first() : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Find existing check-in for an employee in the current event year.
+     */
+    public static function findForEmployee(int $employeeId, ?int $year = null): ?self
+    {
+        try {
+            if (!Schema::hasTable('natal_checkin_members')) {
+                return null;
+            }
+            $year = $year ?? self::getEventYear();
+            $member = NatalCheckinMember::where('event_year', $year)
+                ->where('member_type', 'employee')
+                ->where('employee_id', $employeeId)
+                ->latest('id')
+                ->first();
+
+            return $member ? $member->checkin()->with('members')->first() : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+}

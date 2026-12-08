@@ -138,8 +138,52 @@
     {{-- KAMPANYE PEMILIHAN OSIS (OTOMATIS HILANG SAAT SELESAI) --}}
     @include('components.osis-campaign-widget', ['variant' => 'teacher', 'campaign' => $osisCampaign ?? null])
 
-    {{-- 2. STRIP PRESENSI MANDIRI GPS --}}
-    @if(empty($todayAttendance) || $isNotCheckedOut)
+    {{-- 2. STRIP PRESENSI NATAL (SMART SWITCH 17 DES 2026) ATAU PRESENSI MANDIRI GPS --}}
+    @if(!empty($isNatalActive))
+    <div class="gd-card p-4 sm:p-5 bg-gradient-to-r from-red-900 via-red-800 to-amber-800 border-amber-400/60 text-white shadow-lg">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-2xl flex items-center justify-center shadow-md shrink-0">
+                    🎄
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-400 text-slate-950">
+                            Presensi Perayaan Natal 2026
+                        </span>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white/15 text-amber-200">
+                            Bebas Radius GPS &amp; Bebas Jam Masuk
+                        </span>
+                        @if(!empty($myNatalCheckin))
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-400/25 text-emerald-200 border border-emerald-400/40">
+                                <i class="fas fa-check-circle mr-1"></i>Sudah Absen Hadir
+                            </span>
+                        @endif
+                    </div>
+                    <h3 class="font-extrabold text-white text-base">
+                        {{ !empty($myNatalCheckin) ? 'Terima Kasih! Kehadiran Natal Anda Sudah Tercatat' : 'Absen Kehadiran Perayaan Natal Keluarga Besar Pembda Nias' }}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-amber-100/90 mt-0.5">
+                        Unggah foto Natal, kirim ucapan, bagikan ke media sosial, atau bantu absenkan rombongan siswa di lapangan.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
+                <a href="{{ route('natal.index', ['tab' => !empty($myNatalCheckin) ? 'kartu' : 'studio']) }}"
+                   class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition inline-flex items-center gap-2">
+                    <i class="fas {{ !empty($myNatalCheckin) ? 'fa-gift' : 'fa-camera-retro' }}"></i>
+                    <span>{{ !empty($myNatalCheckin) ? 'Lihat & Share Kartu Saya' : 'Absen Natal Saya' }}</span>
+                </a>
+                <a href="{{ route('natal.index', ['mode' => 'grup', 'tab' => 'studio']) }}"
+                   class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm border border-white/25 transition inline-flex items-center gap-2">
+                    <i class="fas fa-users"></i>
+                    <span>Bantu Absen Siswa (Grup)</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    @elseif(empty($todayAttendance) || $isNotCheckedOut)
     <div class="gd-card p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border-emerald-200">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex items-center gap-4">

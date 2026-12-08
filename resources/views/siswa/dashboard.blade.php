@@ -177,7 +177,21 @@
 
             {{-- Quick Action Buttons --}}
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; flex-shrink: 0;">
-                @if(!$todayAttendance || !$todayAttendance->time_out)
+                @if(!empty($isNatalActive))
+                    @if(!empty($myNatalCheckin))
+                    <a href="{{ route('natal.index', ['tab' => 'kartu']) }}"
+                       style="padding: 0.65rem 1.05rem; border-radius: 0.85rem; background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #ffffff; border: 1px solid #fde047; font-size: 0.96rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);">
+                        <i class="fas fa-check-circle" style="color: #fde047;"></i>
+                        <span>Hadir Natal &bull; Lihat &amp; Share Kartu</span>
+                    </a>
+                    @else
+                    <a href="{{ route('natal.index') }}"
+                       style="padding: 0.65rem 1.05rem; border-radius: 0.85rem; background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); color: #ffffff; border: 1px solid #fde047; font-size: 0.96rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 16px rgba(220, 38, 38, 0.45);">
+                        <span>🎄</span>
+                        <span>Absen Natal &amp; Photo Studio</span>
+                    </a>
+                    @endif
+                @elseif(!$todayAttendance || !$todayAttendance->time_out)
                 <a href="{{ route('siswa.absensi') }}"
                    style="padding: 0.65rem 1.05rem; border-radius: 0.85rem; background: #ea580c; color: #ffffff; border: 1px solid #fb923c; font-size: 0.98rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);">
                     <i class="fas fa-fingerprint"></i>

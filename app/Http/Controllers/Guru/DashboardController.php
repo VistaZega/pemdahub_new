@@ -294,6 +294,12 @@ class DashboardController extends Controller
                 ->first();
         }
 
+        // Smart Event Switch: Absensi Perayaan Natal (17 Des 2026 / Test Mode)
+        $isNatalActive = \App\Models\NatalCheckin::isEventActiveForDashboard(Auth::user());
+        $myNatalCheckin = ($isNatalActive && $employee)
+            ? \App\Models\NatalCheckin::findForEmployee($employee->id)
+            : null;
+
         // PKL Supervisor stats for teacher
         $pklSupervisorHours = $teacher->getPklSupervisorHours($activeYear?->id);
         $pklPlacementsCount = \App\Models\PklPlacement::where('teacher_id', $teacher->id)
@@ -346,7 +352,7 @@ class DashboardController extends Controller
             'reputation', 'reputationLogs', 'rank', 'foundationLetters',
             'availableSchools', 'activeSchoolName', 'isMultiSchool', 'effectiveSchoolId',
             'todayAttendance', 'pklSupervisorHours', 'pklPlacementsCount',
-            'osisCampaign'
+            'osisCampaign', 'isNatalActive', 'myNatalCheckin'
         ));
     }
 

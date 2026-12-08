@@ -3242,5 +3242,28 @@ Route::middleware('auth')->group(function () {
     })->name('superadmin.switch-user');
 });
 
+// =========================================================================
+// PERAYAAN NATAL KELUARGA BESAR YAYASAN PERGURUAN PEMBDA NIAS (17 DES 2026)
+// =========================================================================
+Route::prefix('natal')->name('natal.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\NatalEventController::class, 'index'])->name('index');
+    Route::get('/api/search-members', [\App\Http\Controllers\NatalEventController::class, 'searchMembers'])->name('api.search-members');
+    Route::get('/api/gallery', [\App\Http\Controllers\NatalEventController::class, 'galleryJson'])->name('api.gallery');
+    Route::post('/checkin', [\App\Http\Controllers\NatalEventController::class, 'launch'])->name('checkin.launch');
+    Route::post('/checkin/{checkin}/update', [\App\Http\Controllers\NatalEventController::class, 'update'])->name('checkin.update');
+    Route::delete('/checkin/{checkin}', [\App\Http\Controllers\NatalEventController::class, 'destroy'])->name('checkin.destroy');
+    Route::post('/like/{checkin}', [\App\Http\Controllers\NatalEventController::class, 'like'])->name('like');
+    Route::get('/panggung', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'stage'])->name('panggung');
+});
+
+Route::middleware(['auth'])->prefix('admin/natal')->name('admin.natal.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'index'])->name('index');
+    Route::post('/settings', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'updateSettings'])->name('settings');
+    Route::post('/{checkin}/nominate', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'toggleNomination'])->name('nominate');
+    Route::post('/{checkin}/winner', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'setWinner'])->name('winner');
+    Route::delete('/{checkin}', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'destroy'])->name('destroy');
+});
+
+
 
 

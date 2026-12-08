@@ -1,0 +1,434 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AcademicYear;
+use App\Models\Employee;
+use App\Models\NatalCheckin;
+use App\Models\NatalCheckinMember;
+use App\Models\School;
+use App\Models\Student;
+use App\Services\NatalAttendanceService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
+
+class NatalEventController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        $eventDate = NatalCheckin::getEventDate();
+        $eventYear = NatalCheckin::getEventYear();
+        $canSubmit = NatalCheckin::canSubmitCheckin($user);
+        $isTestMode = NatalCheckin::isTestMode();
+
+        // 3 active schools only (SMP, SMA, SMK) per PembdaHUB rules
+        $schools = School::schoolsOnly()->orderBy('name')->get();
+
+        // Detect current logged-in participant (student or employee/teacher)
+        $currentParticipant = null;
+        $myCheckin = null;
+
+        if ($user) {
+            $student = Student::with(['school', 'currentClassroom'])->where('user_id', $user->id)->first();
+            if ($student) {
+                $regularClass = $student->currentClassroom
+                    ->first(fn ($c) => empty($c->is_combined) && ($c->class_type ?? '') !== 'gabungan')
+                    ?? $student->currentClassroom->first();
+                $label = trim(implode(' • ', array_filter([
+                    $regularClass?->class_name,
+                    $student->school?->name,
+                ])));
+
+                $currentParticipant = [
+                    'type' => 'student',
+                    'id' => $student->id,
+                    'name' => $student->full_name,
+                    'label' => $label ?: 'Siswa Pembda',
+                    'school_id' => $student->school_id,
+                    'school_name' => $student->school?->name ?? 'Perguruan Pembda',
+                ];
+                $myCheckin = NatalCheckin::findForStudent($student->id, $eventYear);
+            } else {
+                $employee = Employee::with(['school', 'teacher'])->where('user_id', $user->id)->first();
+                if ($employee) {
+                    $roleLabel = $employee->teacher ? 'Guru' : 'Pegawai';
+                    $currentParticipant = [
+                        'type' => 'employee',
+                        'id' => $employee->id,
+                        'name' => $employee->full_name,
+                        'label' => trim($roleLabel . ' • ' . ($employee->school?->name ?? 'Yayasan Pembda')),
+                        'school_id' => $employee->school_id,
+                        'school_name' => $employee->school?->name ?? 'Yayasan Perguruan Pembda',
+                    ];
+                    $myCheckin = NatalCheckin::findForEmployee($employee->id, $eventYear);
+                }
+            }
+
+            // Fallback: check if user submitted a checkin (e.g. admin/guru helping students)
+            if (!$myCheckin && Schema::hasTable('natal_checkins')) {
+                $myCheckin = NatalCheckin::with('members', 'school')
+                    ->where('event_year', $eventYear)
+                    ->where('submitted_by_user_id', $user->id)
+                    ->latest('id')
+                    ->first();
+            }
+        }
+
+        // Gallery items & quick stats
+        $gallery = collect();
+        $stats = [
+            'total_photos' => 0,
+            'total_participants' => 0,
+            'total_students' => 0,
+            'total_employees' => 0,
+        ];
+
+        if (Schema::hasTable('natal_checkins')) {
+            $gallery = NatalCheckin::with(['members', 'school'])
+                ->where('event_year', $eventYear)
+                ->latest('checked_in_at')
+                ->limit(48)
+                ->get();
+
+            $stats['total_photos'] = NatalCheckin::where('event_year', $eventYear)->count();
+            $stats['total_students'] = NatalCheckinMember::where('event_year', $eventYear)
+                ->where('member_type', 'student')
+                ->distinct('student_id')
+                ->count('student_id');
+            $stats['total_employees'] = NatalCheckinMember::where('event_year', $eventYear)
+                ->where('member_type', 'employee')
+                ->distinct('employee_id')
+                ->count('employee_id');
+            $stats['total_participants'] = $stats['total_students'] + $stats['total_employees'];
+        }
+
+        $likedIds = session('natal_liked_ids', []);
+        $initialTab = $request->query('tab', $myCheckin && !$request->filled('mode') ? 'kartu' : 'studio');
+        $initialMode = $request->query('mode', 'mandiri');
+
+        return view('natal.index', compact(
+            'schools',
+            'currentParticipant',
+            'myCheckin',
+            'gallery',
+            'stats',
+            'eventDate',
+            'eventYear',
+            'canSubmit',
+            'isTestMode',
+            'likedIds',
+            'initialTab',
+            'initialMode'
+        ));
+    }
+
+    /**
+     * AJAX member search for tagging self or group members (students or employees).
+     */
+    public function searchMembers(Request $request): JsonResponse
+    {
+        $type = $request->query('type', 'student');
+        $q = trim((string) $request->query('q', ''));
+        $schoolId = $request->query('school_id');
+
+        if ($type === 'employee') {
+            $query = Employee::with(['school', 'teacher'])
+                ->where('is_active', true);
+
+            if ($schoolId && is_numeric($schoolId)) {
+                $query->where('school_id', (int) $schoolId);
+            }
+            if ($q !== '') {
+                $query->where(function ($sub) use ($q) {
+                    $sub->where('full_name', 'like', "%{$q}%")
+                        ->orWhere('nip', 'like', "%{$q}%");
+                });
+            }
+
+            $items = $query->orderBy('full_name')->limit(25)->get()->map(function (Employee $emp) {
+                $roleLabel = $emp->teacher ? 'Guru' : 'Pegawai';
+                return [
+                    'type' => 'employee',
+                    'id' => $emp->id,
+                    'name' => $emp->full_name,
+                    'label' => trim($roleLabel . ' • ' . ($emp->school?->name ?? 'Yayasan Pembda')),
+                    'school_id' => $emp->school_id,
+                    'school_name' => $emp->school?->name ?? 'Yayasan Pembda',
+                ];
+            });
+
+            return response()->json(['items' => $items]);
+        }
+
+        // Default: Student search (only from 3 active schools)
+        $activeSchoolIds = School::schoolsOnly()->pluck('id');
+        $activeYearId = AcademicYear::where('is_active', true)->value('id');
+
+        $query = Student::with(['school', 'currentClassroom'])
+            ->whereIn('school_id', $activeSchoolIds)
+            ->where(function ($sub) {
+                $sub->where('status', 'aktif')
+                    ->orWhere('status', 'active')
+                    ->orWhereNull('status');
+            });
+
+        if ($schoolId && is_numeric($schoolId)) {
+            $query->where('school_id', (int) $schoolId);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q, $activeYearId) {
+                $sub->where('full_name', 'like', "%{$q}%")
+                    ->orWhere('nis', 'like', "%{$q}%")
+                    ->orWhere('nisn', 'like', "%{$q}%")
+                    ->orWhereHas('classrooms', function ($cq) use ($q, $activeYearId) {
+                        if ($activeYearId) {
+                            $cq->where('student_classes.academic_year_id', $activeYearId);
+                        }
+                        $cq->where('classrooms.class_name', 'like', "%{$q}%");
+                    });
+            });
+        }
+
+        $items = $query->orderBy('full_name')->limit(25)->get()->map(function (Student $stu) {
+            $regularClass = $stu->currentClassroom
+                ->first(fn ($c) => empty($c->is_combined) && ($c->class_type ?? '') !== 'gabungan')
+                ?? $stu->currentClassroom->first();
+            $className = $regularClass?->class_name ?? '';
+            $schoolName = $stu->school?->name ?? '';
+            return [
+                'type' => 'student',
+                'id' => $stu->id,
+                'name' => $stu->full_name,
+                'label' => trim(implode(' • ', array_filter([$className, $schoolName]))) ?: 'Siswa Pembda',
+                'school_id' => $stu->school_id,
+                'school_name' => $schoolName ?: 'Perguruan Pembda',
+            ];
+        });
+
+        return response()->json(['items' => $items]);
+    }
+
+    /**
+     * Launch (Create) a new Natal check-in + rendered photo.
+     */
+    public function launch(Request $request, NatalAttendanceService $service): JsonResponse
+    {
+        if (!NatalCheckin::canSubmitCheckin(Auth::user())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Absensi Perayaan Natal dibuka pada tanggal ' . NatalCheckin::getEventDate() . '.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'rendered_photo_data' => 'required|string',
+            'raw_photo_data' => 'nullable|string',
+            'greeting_message' => 'required|string|min:3|max:500',
+            'checkin_type' => 'nullable|in:mandiri,grup',
+            'frame_style' => 'nullable|string|max:50',
+            'filter_style' => 'nullable|string|max:50',
+            'pose_tag' => 'nullable|string|max:80',
+            'editor_config' => 'nullable|array',
+            'members' => 'required|array|min:1|max:20',
+            'members.*.type' => 'required|in:student,employee',
+            'members.*.id' => 'required|integer|min:1',
+        ], [
+            'rendered_photo_data.required' => 'Silakan ambil atau unggah foto terlebih dahulu.',
+            'greeting_message.required' => 'Silakan tulis ucapan Selamat Natal Anda.',
+            'members.required' => 'Silakan pilih minimal 1 peserta (diri sendiri atau anggota grup).',
+        ]);
+
+        try {
+            $checkin = $service->launchCheckin($validated, Auth::user());
+
+            // Save checkin ID in session so guest/quick-checkin users can also edit/view their card
+            $ownedIds = session('natal_owned_checkin_ids', []);
+            $ownedIds[] = $checkin->id;
+            session(['natal_owned_checkin_ids' => array_values(array_unique($ownedIds))]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Puji Tuhan! Absensi Natal berhasil dicatat & Foto telah di-Launch!',
+                'checkin' => $this->formatCheckinResponse($checkin),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'Terjadi kesalahan saat menyimpan absensi Natal.',
+            ], 422);
+        }
+    }
+
+    /**
+     * Update an existing Natal check-in (CRUD Update).
+     */
+    public function update(Request $request, NatalCheckin $checkin, NatalAttendanceService $service): JsonResponse
+    {
+        if (!$this->canManageCheckin($checkin)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk mengedit foto ini.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'rendered_photo_data' => 'nullable|string',
+            'raw_photo_data' => 'nullable|string',
+            'greeting_message' => 'required|string|min:3|max:500',
+            'frame_style' => 'nullable|string|max:50',
+            'filter_style' => 'nullable|string|max:50',
+            'pose_tag' => 'nullable|string|max:80',
+            'editor_config' => 'nullable|array',
+            'members' => 'nullable|array|min:1|max:20',
+            'members.*.type' => 'required_with:members|in:student,employee',
+            'members.*.id' => 'required_with:members|integer|min:1',
+        ]);
+
+        try {
+            $updated = $service->updateCheckin($checkin, $validated, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Perubahan foto & ucapan Natal berhasil disimpan!',
+                'checkin' => $this->formatCheckinResponse($updated),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'Gagal memperbarui foto Natal.',
+            ], 422);
+        }
+    }
+
+    /**
+     * Delete an existing Natal check-in (CRUD Delete).
+     */
+    public function destroy(NatalCheckin $checkin, NatalAttendanceService $service): JsonResponse
+    {
+        if (!$this->canManageCheckin($checkin)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk menghapus foto ini.',
+            ], 403);
+        }
+
+        $service->deleteCheckin($checkin);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Foto Natal berhasil dihapus. Anda dapat mengambil foto baru.',
+        ]);
+    }
+
+    /**
+     * Like / Appreciate a Natal photo in the live gallery.
+     */
+    public function like(NatalCheckin $checkin): JsonResponse
+    {
+        $likedIds = session('natal_liked_ids', []);
+
+        if (in_array($checkin->id, $likedIds, true)) {
+            $checkin->decrement('likes_count');
+            $likedIds = array_values(array_diff($likedIds, [$checkin->id]));
+            $liked = false;
+        } else {
+            $checkin->increment('likes_count');
+            $likedIds[] = $checkin->id;
+            $liked = true;
+        }
+
+        session(['natal_liked_ids' => $likedIds]);
+
+        return response()->json([
+            'success' => true,
+            'liked' => $liked,
+            'likes_count' => max(0, (int) $checkin->fresh()->likes_count),
+        ]);
+    }
+
+    /**
+     * Lightweight JSON feed for Live Gallery & Stage Projector auto-refresh.
+     */
+    public function galleryJson(Request $request): JsonResponse
+    {
+        $eventYear = NatalCheckin::getEventYear();
+        $query = NatalCheckin::with(['members', 'school'])
+            ->where('event_year', $eventYear);
+
+        if ($request->filled('school_id') && is_numeric($request->school_id)) {
+            $query->where('school_id', (int) $request->school_id);
+        }
+        if ($request->filled('checkin_type') && in_array($request->checkin_type, ['mandiri', 'grup'], true)) {
+            $query->where('checkin_type', $request->checkin_type);
+        }
+
+        $sort = $request->query('sort', 'latest');
+        if ($sort === 'popular') {
+            $query->orderByDesc('likes_count')->latest('checked_in_at');
+        } else {
+            $query->latest('checked_in_at');
+        }
+
+        $items = $query->limit(60)->get()->map(fn (NatalCheckin $c) => $this->formatCheckinResponse($c));
+
+        return response()->json(['items' => $items]);
+    }
+
+    protected function canManageCheckin(NatalCheckin $checkin): bool
+    {
+        $user = Auth::user();
+        if ($user) {
+            if (in_array($user->role, ['superadmin', 'super_admin', 'admin', 'admin_sekolah', 'kepala_sekolah', 'yayasan'], true)) {
+                return true;
+            }
+            if ($checkin->submitted_by_user_id && $checkin->submitted_by_user_id === $user->id) {
+                return true;
+            }
+            $studentId = Student::where('user_id', $user->id)->value('id');
+            if ($studentId && $checkin->members()->where('member_type', 'student')->where('student_id', $studentId)->exists()) {
+                return true;
+            }
+            $employeeId = Employee::where('user_id', $user->id)->value('id');
+            if ($employeeId && $checkin->members()->where('member_type', 'employee')->where('employee_id', $employeeId)->exists()) {
+                return true;
+            }
+        }
+
+        $ownedIds = session('natal_owned_checkin_ids', []);
+        return in_array($checkin->id, $ownedIds, true);
+    }
+
+    protected function formatCheckinResponse(NatalCheckin $checkin): array
+    {
+        return [
+            'id' => $checkin->id,
+            'checkin_type' => $checkin->checkin_type,
+            'participant_type' => $checkin->participant_type,
+            'rendered_photo_url' => $checkin->rendered_photo_url,
+            'raw_photo_url' => $checkin->raw_photo_url,
+            'frame_style' => $checkin->frame_style,
+            'filter_style' => $checkin->filter_style,
+            'pose_tag' => $checkin->pose_tag,
+            'editor_config' => $checkin->editor_config ?? [],
+            'greeting_message' => $checkin->greeting_message,
+            'likes_count' => $checkin->likes_count,
+            'is_nominated' => $checkin->is_nominated,
+            'winner_category' => $checkin->winner_category,
+            'winner_category_label' => $checkin->winner_category_label,
+            'display_names' => $checkin->display_names,
+            'school_name' => $checkin->school?->name ?? 'Yayasan Perguruan Pembda',
+            'checked_in_at' => $checkin->checked_in_at?->format('H:i') . ' WIB',
+            'members' => $checkin->members->map(fn ($m) => [
+                'type' => $m->member_type,
+                'id' => $m->member_type === 'student' ? $m->student_id : $m->employee_id,
+                'name' => $m->member_name,
+                'label' => $m->member_label,
+                'school_id' => $m->school_id,
+            ])->values(),
+        ];
+    }
+}

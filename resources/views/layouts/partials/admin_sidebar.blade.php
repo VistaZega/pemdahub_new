@@ -432,6 +432,12 @@
             <span class="font-bold">Pusat Absensi</span>
         </a>
 
+        {{-- Absensi & Kurasi Doorprize Perayaan Natal 2026 --}}
+        <a href="{{ route('admin.natal.index') }}" class="menu-item flex items-center gap-3 px-3 py-2 rounded-xl text-sm {{ request()->routeIs('admin.natal.*') ? $ac : $nc }}">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-white text-xs">🎄</div>
+            <span class="font-bold">Natal 2026 &amp; Doorprize</span>
+        </a>
+
         {{-- Cuti & Izin: Semua bisa lihat, Kepsek & Yayasan bisa approve (dikontrol di halaman) --}}
         <a href="{{ route('admin.employees.leaves.index') }}" class="menu-item flex items-center gap-3 px-3 py-2 rounded-xl text-sm {{ request()->routeIs('admin.employees.leaves.*') ? $ac : $nc }}">
             <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400 to-sky-600 flex items-center justify-center text-white"><i class="fas fa-calendar-check text-[10px]"></i></div>
