@@ -19,6 +19,7 @@ class NatalCheckinMember extends Model
         'school_id',
         'classroom_id',
         'member_name',
+        'member_gender',
         'member_label',
     ];
 

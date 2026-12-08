@@ -118,6 +118,7 @@ class NatalEventController extends Controller
         }
 
         $likedIds = session('natal_liked_ids', []);
+        $greetingLikedIds = session('natal_greeting_liked_ids', []);
         $initialTab = $request->query('tab', $myCheckin && !$request->filled('mode') ? 'kartu' : 'studio');
         $initialMode = $request->query('mode', 'mandiri');
 
@@ -133,6 +134,7 @@ class NatalEventController extends Controller
             'canSubmit',
             'isTestMode',
             'likedIds',
+            'greetingLikedIds',
             'initialTab',
             'initialMode'
         ));
@@ -353,14 +355,45 @@ class NatalEventController extends Controller
     }
 
     /**
-     * Like / Appreciate a Natal photo in the live gallery.
+     * Like / Appreciate a Natal photo OR greeting message separately in the live gallery.
+     * target=photo -> Foto Pribadi / Foto Grup Terbaik
+     * target=greeting -> Pesan / Ucapan Natal Terbaik
      */
-    public function like(NatalCheckin $checkin): JsonResponse
+    public function like(Request $request, NatalCheckin $checkin): JsonResponse
     {
+        $target = $request->input('target', 'photo') === 'greeting' ? 'greeting' : 'photo';
+
+        if ($target === 'greeting' && Schema::hasColumn('natal_checkins', 'greeting_likes_count')) {
+            $likedIds = session('natal_greeting_liked_ids', []);
+            if (in_array($checkin->id, $likedIds, true)) {
+                if ($checkin->greeting_likes_count > 0) {
+                    $checkin->decrement('greeting_likes_count');
+                }
+                $likedIds = array_values(array_diff($likedIds, [$checkin->id]));
+                $liked = false;
+            } else {
+                $checkin->increment('greeting_likes_count');
+                $likedIds[] = $checkin->id;
+                $liked = true;
+            }
+            session(['natal_greeting_liked_ids' => $likedIds]);
+            $fresh = $checkin->fresh();
+
+            return response()->json([
+                'success' => true,
+                'target' => 'greeting',
+                'liked' => $liked,
+                'likes_count' => max(0, (int) $fresh->likes_count),
+                'greeting_likes_count' => max(0, (int) $fresh->greeting_likes_count),
+            ]);
+        }
+
         $likedIds = session('natal_liked_ids', []);
 
         if (in_array($checkin->id, $likedIds, true)) {
-            $checkin->decrement('likes_count');
+            if ($checkin->likes_count > 0) {
+                $checkin->decrement('likes_count');
+            }
             $likedIds = array_values(array_diff($likedIds, [$checkin->id]));
             $liked = false;
         } else {
@@ -370,11 +403,14 @@ class NatalEventController extends Controller
         }
 
         session(['natal_liked_ids' => $likedIds]);
+        $fresh = $checkin->fresh();
 
         return response()->json([
             'success' => true,
+            'target' => 'photo',
             'liked' => $liked,
-            'likes_count' => max(0, (int) $checkin->fresh()->likes_count),
+            'likes_count' => max(0, (int) $fresh->likes_count),
+            'greeting_likes_count' => max(0, (int) ($fresh->greeting_likes_count ?? 0)),
         ]);
     }
 
@@ -393,6 +429,12 @@ class NatalEventController extends Controller
         if ($request->filled('checkin_type') && in_array($request->checkin_type, ['mandiri', 'grup'], true)) {
             $query->where('checkin_type', $request->checkin_type);
         }
+        if ($request->filled('participant_type') && in_array($request->participant_type, ['siswa', 'guru'], true)) {
+            $query->where('participant_type', $request->participant_type);
+        }
+        if ($request->filled('gender') && in_array($request->gender, ['L', 'P'], true) && Schema::hasColumn('natal_checkins', 'participant_gender')) {
+            $query->where('participant_gender', $request->gender);
+        }
         if ($request->filled('q')) {
             $q = trim((string) $request->q);
             $query->where(function ($sub) use ($q) {
@@ -408,6 +450,8 @@ class NatalEventController extends Controller
         $sort = $request->query('sort', 'latest');
         if ($sort === 'popular') {
             $query->orderByDesc('likes_count')->latest('checked_in_at');
+        } elseif ($sort === 'popular_greeting' && Schema::hasColumn('natal_checkins', 'greeting_likes_count')) {
+            $query->orderByDesc('greeting_likes_count')->latest('checked_in_at');
         } else {
             $query->latest('checked_in_at');
         }
@@ -517,10 +561,14 @@ class NatalEventController extends Controller
 
     protected function formatCheckinResponse(NatalCheckin $checkin): array
     {
+        $likedIds = session('natal_liked_ids', []);
+        $greetingLikedIds = session('natal_greeting_liked_ids', []);
+
         return [
             'id' => $checkin->id,
             'checkin_type' => $checkin->checkin_type,
             'participant_type' => $checkin->participant_type,
+            'participant_gender' => $checkin->participant_gender ?? null,
             'rendered_photo_url' => $checkin->rendered_photo_url,
             'raw_photo_url' => $checkin->raw_photo_url,
             'frame_style' => $checkin->frame_style,
@@ -528,7 +576,10 @@ class NatalEventController extends Controller
             'pose_tag' => $checkin->pose_tag,
             'editor_config' => $checkin->editor_config ?? [],
             'greeting_message' => $checkin->greeting_message,
-            'likes_count' => $checkin->likes_count,
+            'likes_count' => (int) $checkin->likes_count,
+            'greeting_likes_count' => (int) ($checkin->greeting_likes_count ?? 0),
+            'liked' => in_array($checkin->id, $likedIds, true),
+            'greeting_liked' => in_array($checkin->id, $greetingLikedIds, true),
             'is_nominated' => $checkin->is_nominated,
             'winner_category' => $checkin->winner_category,
             'winner_category_label' => $checkin->winner_category_label,

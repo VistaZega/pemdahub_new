@@ -538,21 +538,32 @@
                            placeholder="Cari nama siswa, kelas, guru, atau ucapan..."
                            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400">
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <select id="galSchool" onchange="refreshGallery(true)" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <select id="galSchool" onchange="refreshGallery(true)" class="flex-1 min-w-[115px] px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
                         <option value="">Semua Unit</option>
                         @foreach($schools as $sch)
                             <option value="{{ $sch->id }}">{{ $sch->name }}</option>
                         @endforeach
                     </select>
-                    <select id="galType" onchange="refreshGallery(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
-                        <option value="">Semua</option>
-                        <option value="mandiri">Mandiri</option>
+                    <select id="galType" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                        <option value="">Pribadi &amp; Grup</option>
+                        <option value="mandiri">Pribadi</option>
                         <option value="grup">Grup</option>
                     </select>
-                    <select id="galSort" onchange="refreshGallery(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                    <select id="galRole" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                        <option value="">Siswa &amp; Guru</option>
+                        <option value="siswa">Siswa</option>
+                        <option value="guru">Guru/Staf</option>
+                    </select>
+                    <select id="galGender" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                        <option value="">Putra/Putri</option>
+                        <option value="L">Pria / Putra</option>
+                        <option value="P">Wanita / Putri</option>
+                    </select>
+                    <select id="galSort" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
                         <option value="latest">Terbaru</option>
-                        <option value="popular">Terpopuler ❤️</option>
+                        <option value="popular">❤️ Top Foto</option>
+                        <option value="popular_greeting">💌 Top Ucapan</option>
                     </select>
                 </div>
             </div>
@@ -564,14 +575,18 @@
                             'id' => $item->id,
                             'rendered_photo_url' => $item->rendered_photo_url,
                             'checkin_type' => $item->checkin_type,
+                            'participant_type' => $item->participant_type,
+                            'participant_gender' => $item->participant_gender ?? null,
                             'members_count' => $item->members->count(),
                             'display_names' => $item->display_names,
                             'school_name' => $item->school?->name ?? 'Yayasan Perguruan Pembda',
                             'checked_in_at' => $item->checked_in_at?->format('H:i') . ' WIB',
                             'greeting_message' => $item->greeting_message,
                             'pose_tag' => $item->pose_tag ?: 'Natal Pembda 2026',
-                            'likes_count' => $item->likes_count,
+                            'likes_count' => (int) $item->likes_count,
+                            'greeting_likes_count' => (int) ($item->greeting_likes_count ?? 0),
                             'liked' => in_array($item->id, $likedIds),
+                            'greeting_liked' => in_array($item->id, $greetingLikedIds ?? []),
                             'winner_category_label' => $item->winner_category_label,
                             'member_names' => $item->members->pluck('member_name')->values()->all(),
                         ];
@@ -590,7 +605,10 @@
                         @endif
                         <div class="px-1.5 py-1 bg-slate-900/95 border-t border-white/10 flex items-center justify-between gap-1">
                             <span class="text-[9px] font-bold text-slate-100 truncate">{{ explode(' ', trim($item->display_names))[0] }}</span>
-                            <span class="text-[9px] font-extrabold text-rose-300 shrink-0"><i class="fas fa-heart text-[8px] mr-0.5"></i><span class="thumb-like-{{ $item->id }}">{{ $item->likes_count }}</span></span>
+                            <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1">
+                                <span>❤️<span class="thumb-like-{{ $item->id }}">{{ $item->likes_count }}</span></span>
+                                <span class="text-amber-300">💌<span class="thumb-glike-{{ $item->id }}">{{ $item->greeting_likes_count ?? 0 }}</span></span>
+                            </span>
                         </div>
                     </button>
                 @empty
@@ -634,12 +652,20 @@
         <div class="max-w-2xl w-full mx-auto glass-card rounded-2xl p-3 space-y-2">
             <p id="lbGreeting" class="text-xs sm:text-sm text-amber-100 italic leading-relaxed"></p>
             <div id="lbMembers" class="flex flex-wrap gap-1"></div>
-            <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
                 <span id="lbPose" class="text-[11px] font-bold text-slate-300"></span>
-                <button type="button" id="lbLikeBtn" onclick="likeFromLightbox()"
-                        class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500/25 text-rose-200 border border-rose-400/40 flex items-center gap-1.5">
-                    <i class="fas fa-heart text-rose-400"></i><span id="lbLikeCount">0</span>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="lbLikeBtn" onclick="likeFromLightbox('photo')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500/25 text-rose-200 border border-rose-400/40 flex items-center gap-1.5">
+                        <span>❤️ Like Foto</span>
+                        <span id="lbLikeCount" class="px-1.5 py-0.2 rounded bg-black/30">0</span>
+                    </button>
+                    <button type="button" id="lbGreetingLikeBtn" onclick="likeFromLightbox('greeting')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/40 flex items-center gap-1.5">
+                        <span>💌 Like Ucapan</span>
+                        <span id="lbGreetingLikeCount" class="px-1.5 py-0.2 rounded bg-black/30">0</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1986,29 +2012,42 @@
             if (!item) return;
             document.getElementById('lbImage').src = item.rendered_photo_url;
             document.getElementById('lbNames').textContent = item.display_names || '';
-            document.getElementById('lbMeta').textContent = `${item.school_name || ''} • ${item.checked_in_at || ''}`;
+            const roleTag = item.checkin_type === 'grup' ? 'Foto Grup' : (item.participant_type === 'guru' ? 'Guru/Staf' : 'Siswa');
+            document.getElementById('lbMeta').textContent = `${roleTag} • ${item.school_name || ''} • ${item.checked_in_at || ''}`;
             document.getElementById('lbGreeting').textContent = `"${item.greeting_message || ''}"`;
             document.getElementById('lbPose').textContent = item.winner_category_label
                 ? `🏆 ${item.winner_category_label}`
                 : (item.pose_tag || 'Natal Pembda 2026');
             document.getElementById('lbLikeCount').textContent = item.likes_count ?? 0;
+            document.getElementById('lbGreetingLikeCount').textContent = item.greeting_likes_count ?? 0;
+            document.getElementById('lbLikeBtn').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border ' +
+                (item.liked ? 'bg-rose-600 text-white border-rose-300' : 'bg-rose-500/20 text-rose-200 border-rose-400/40');
+            document.getElementById('lbGreetingLikeBtn').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border ' +
+                (item.greeting_liked ? 'bg-amber-400 text-slate-950 border-amber-200' : 'bg-amber-500/20 text-amber-200 border-amber-400/40');
             const members = item.member_names || [];
             document.getElementById('lbMembers').innerHTML = members.length > 1
                 ? members.map(n => `<span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold text-slate-200">${escapeHtml(n)}</span>`).join('')
                 : '';
         }
 
-        async function likeFromLightbox() {
+        async function likeFromLightbox(target = 'photo') {
             const item = galleryItemsCache[activeLightboxIndex];
             if (!item) return;
             try {
-                const res = await fetch(`${ROUTES.likeBase}/${item.id}`, { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN } });
+                const res = await fetch(`${ROUTES.likeBase}/${item.id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
+                    body: JSON.stringify({ target }),
+                });
                 const data = await res.json();
                 if (data.success) {
                     item.likes_count = data.likes_count;
-                    item.liked = data.liked;
-                    document.getElementById('lbLikeCount').textContent = data.likes_count;
-                    document.querySelectorAll(`.thumb-like-${item.id}`).forEach(el => el.textContent = data.likes_count);
+                    item.greeting_likes_count = data.greeting_likes_count ?? item.greeting_likes_count;
+                    if (target === 'greeting') item.greeting_liked = data.greeting_liked ?? data.liked;
+                    else item.liked = data.liked;
+                    renderLightboxItem();
+                    document.querySelectorAll(`.thumb-like-${item.id}`).forEach(el => el.textContent = item.likes_count);
+                    document.querySelectorAll(`.thumb-glike-${item.id}`).forEach(el => el.textContent = item.greeting_likes_count);
                     const card = document.querySelector(`.gallery-thumb-card[onclick="openGalleryLightbox(${item.id})"]`);
                     if (card) card.setAttribute('data-gallery-item', JSON.stringify(item));
                 }
@@ -2026,13 +2065,18 @@
                 id: item.id,
                 rendered_photo_url: item.rendered_photo_url,
                 checkin_type: item.checkin_type,
+                participant_type: item.participant_type,
+                participant_gender: item.participant_gender,
                 members_count: (item.members || []).length,
                 display_names: item.display_names,
                 school_name: item.school_name,
                 checked_in_at: item.checked_in_at,
                 greeting_message: item.greeting_message,
                 pose_tag: item.pose_tag || 'Natal Pembda 2026',
-                likes_count: item.likes_count,
+                likes_count: item.likes_count || 0,
+                greeting_likes_count: item.greeting_likes_count || 0,
+                liked: Boolean(item.liked),
+                greeting_liked: Boolean(item.greeting_liked),
                 winner_category_label: item.winner_category_label,
                 member_names: (item.members || []).map(m => m.name),
             };
@@ -2049,7 +2093,10 @@
                     ${item.winner_category_label ? '<span class="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black">🏆</span>' : ''}
                     <div class="px-1.5 py-1 bg-slate-900/95 border-t border-white/10 flex items-center justify-between gap-1">
                         <span class="text-[9px] font-bold text-slate-100 truncate">${escapeHtml(firstName)}</span>
-                        <span class="text-[9px] font-extrabold text-rose-300 shrink-0"><i class="fas fa-heart text-[8px] mr-0.5"></i><span class="thumb-like-${item.id}">${item.likes_count}</span></span>
+                        <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1">
+                            <span>❤️<span class="thumb-like-${item.id}">${item.likes_count || 0}</span></span>
+                            <span class="text-amber-300">💌<span class="thumb-glike-${item.id}">${item.greeting_likes_count || 0}</span></span>
+                        </span>
                     </div>
                 </button>
             `;
@@ -2060,8 +2107,10 @@
             const q = (document.getElementById('galSearch')?.value || '').trim();
             const school_id = document.getElementById('galSchool').value;
             const checkin_type = document.getElementById('galType').value;
+            const participant_type = document.getElementById('galRole')?.value || '';
+            const gender = document.getElementById('galGender')?.value || '';
             const sort = document.getElementById('galSort').value;
-            const params = new URLSearchParams({ q, school_id, checkin_type, sort, page: galleryPage, per_page: 12 });
+            const params = new URLSearchParams({ q, school_id, checkin_type, participant_type, gender, sort, page: galleryPage, per_page: 12 });
             const btn = document.getElementById('galleryLoadMoreBtn');
             if (btn) btn.disabled = true;
             try {

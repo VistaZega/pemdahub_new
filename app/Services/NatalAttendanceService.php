@@ -10,11 +10,15 @@ use App\Models\NatalCheckinMember;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class NatalAttendanceService
 {
+    public function __construct(protected NatalDoorprizeService $doorprizeService)
+    {
+    }
     /**
      * Launch (create) a new Natal check-in with raw & rendered photos, group members,
      * and auto-sync to main PembdaHUB attendance tables (attendances / employee_attendances).
@@ -41,6 +45,15 @@ class NatalAttendanceService
         $firstMember = $resolvedMembers[0];
         $participantType = $firstMember['member_type'] === 'employee' ? 'guru' : 'siswa';
         $primarySchoolId = $data['school_id'] ?? $firstMember['school_id'];
+        $participantGender = $this->resolveGroupGender($resolvedMembers);
+        $scores = $this->doorprizeService->evaluateSubmission(
+            (string) ($data['greeting_message'] ?? ''),
+            (string) ($data['frame_style'] ?? 'none'),
+            (string) ($data['filter_style'] ?? 'original'),
+            $data['pose_tag'] ?? null,
+            $data['editor_config'] ?? [],
+            count($resolvedMembers)
+        );
 
         return DB::transaction(function () use (
             $eventDate,
@@ -51,11 +64,13 @@ class NatalAttendanceService
             $resolvedMembers,
             $checkinType,
             $participantType,
+            $participantGender,
+            $scores,
             $primarySchoolId,
             $data,
             $actor
         ) {
-            $checkin = NatalCheckin::create([
+            $payload = [
                 'event_year' => $eventYear,
                 'checkin_type' => $checkinType,
                 'participant_type' => $participantType,
@@ -63,16 +78,24 @@ class NatalAttendanceService
                 'school_id' => $primarySchoolId,
                 'raw_photo_path' => $rawPhotoPath,
                 'rendered_photo_path' => $renderedPhotoPath,
-                'frame_style' => $data['frame_style'] ?? 'royal_christmas',
+                'frame_style' => $data['frame_style'] ?? 'none',
                 'filter_style' => $data['filter_style'] ?? 'original',
                 'pose_tag' => $data['pose_tag'] ?? null,
                 'editor_config' => $data['editor_config'] ?? [],
                 'greeting_message' => trim((string) ($data['greeting_message'] ?? '')),
                 'checked_in_at' => now(),
-            ]);
+            ];
+            if (Schema::hasColumn('natal_checkins', 'participant_gender')) {
+                $payload['participant_gender'] = $participantGender;
+                $payload['system_photo_score'] = $scores['system_photo_score'];
+                $payload['system_greeting_score'] = $scores['system_greeting_score'];
+                $payload['system_analysis_note'] = $scores['system_analysis_note'];
+            }
+
+            $checkin = NatalCheckin::create($payload);
 
             foreach ($resolvedMembers as $member) {
-                NatalCheckinMember::create([
+                $mPayload = [
                     'natal_checkin_id' => $checkin->id,
                     'event_year' => $eventYear,
                     'member_type' => $member['member_type'],
@@ -82,7 +105,11 @@ class NatalAttendanceService
                     'classroom_id' => $member['classroom_id'],
                     'member_name' => $member['member_name'],
                     'member_label' => $member['member_label'],
-                ]);
+                ];
+                if (Schema::hasColumn('natal_checkin_members', 'member_gender')) {
+                    $mPayload['member_gender'] = $member['member_gender'];
+                }
+                NatalCheckinMember::create($mPayload);
 
                 $this->syncMainAttendance($member, $eventDate, $nowTime, $renderedPhotoPath, $actor);
             }
@@ -132,23 +159,48 @@ class NatalAttendanceService
             $nowTime,
             $actor
         ) {
+            $greetingText = isset($data['greeting_message']) ? trim((string) $data['greeting_message']) : $checkin->greeting_message;
+            $frameVal = $data['frame_style'] ?? $checkin->frame_style;
+            $filterVal = $data['filter_style'] ?? $checkin->filter_style;
+            $poseVal = array_key_exists('pose_tag', $data) ? $data['pose_tag'] : $checkin->pose_tag;
+            $cfgVal = $data['editor_config'] ?? $checkin->editor_config ?? [];
+            $memberCount = $resolvedMembers ? count($resolvedMembers) : max(1, $checkin->members()->count());
+
             $updatePayload = [
                 'raw_photo_path' => $rawPhotoPath,
                 'rendered_photo_path' => $renderedPhotoPath,
-                'frame_style' => $data['frame_style'] ?? $checkin->frame_style,
-                'filter_style' => $data['filter_style'] ?? $checkin->filter_style,
-                'pose_tag' => array_key_exists('pose_tag', $data) ? $data['pose_tag'] : $checkin->pose_tag,
-                'editor_config' => $data['editor_config'] ?? $checkin->editor_config,
-                'greeting_message' => isset($data['greeting_message']) ? trim((string) $data['greeting_message']) : $checkin->greeting_message,
+                'frame_style' => $frameVal,
+                'filter_style' => $filterVal,
+                'pose_tag' => $poseVal,
+                'editor_config' => $cfgVal,
+                'greeting_message' => $greetingText,
             ];
+
+            if (Schema::hasColumn('natal_checkins', 'system_photo_score')) {
+                $scores = $this->doorprizeService->evaluateSubmission(
+                    (string) $greetingText,
+                    (string) $frameVal,
+                    (string) $filterVal,
+                    $poseVal,
+                    is_array($cfgVal) ? $cfgVal : [],
+                    $memberCount
+                );
+                $updatePayload['system_photo_score'] = $scores['system_photo_score'];
+                $updatePayload['system_greeting_score'] = $scores['system_greeting_score'];
+                $updatePayload['system_analysis_note'] = $scores['system_analysis_note'];
+            }
 
             if ($resolvedMembers !== null && !empty($resolvedMembers)) {
                 $updatePayload['checkin_type'] = count($resolvedMembers) > 1 ? 'grup' : 'mandiri';
+                $updatePayload['participant_type'] = $resolvedMembers[0]['member_type'] === 'employee' ? 'guru' : 'siswa';
                 $updatePayload['school_id'] = $resolvedMembers[0]['school_id'] ?? $checkin->school_id;
+                if (Schema::hasColumn('natal_checkins', 'participant_gender')) {
+                    $updatePayload['participant_gender'] = $this->resolveGroupGender($resolvedMembers);
+                }
 
                 $checkin->members()->delete();
                 foreach ($resolvedMembers as $member) {
-                    NatalCheckinMember::create([
+                    $mPayload = [
                         'natal_checkin_id' => $checkin->id,
                         'event_year' => $eventYear,
                         'member_type' => $member['member_type'],
@@ -158,7 +210,11 @@ class NatalAttendanceService
                         'classroom_id' => $member['classroom_id'],
                         'member_name' => $member['member_name'],
                         'member_label' => $member['member_label'],
-                    ]);
+                    ];
+                    if (Schema::hasColumn('natal_checkin_members', 'member_gender')) {
+                        $mPayload['member_gender'] = $member['member_gender'];
+                    }
+                    NatalCheckinMember::create($mPayload);
 
                     $this->syncMainAttendance($member, $eventDate, $nowTime, $renderedPhotoPath, $actor);
                 }
@@ -234,6 +290,7 @@ class NatalAttendanceService
                     'school_id' => $student->school_id,
                     'classroom_id' => $classroomId,
                     'member_name' => $student->full_name,
+                    'member_gender' => strtoupper(substr((string) ($student->gender ?? 'L'), 0, 1)),
                     'member_label' => $label ?: 'Siswa Pembda',
                 ];
             } elseif ($type === 'employee') {
@@ -252,12 +309,22 @@ class NatalAttendanceService
                     'school_id' => $employee->school_id,
                     'classroom_id' => null,
                     'member_name' => $employee->full_name,
+                    'member_gender' => strtoupper(substr((string) ($employee->gender ?? 'L'), 0, 1)),
                     'member_label' => $label,
                 ];
             }
         }
 
         return $resolved;
+    }
+
+    protected function resolveGroupGender(array $resolvedMembers): string
+    {
+        $genders = array_values(array_unique(array_filter(array_column($resolvedMembers, 'member_gender'))));
+        if (count($genders) === 1) {
+            return $genders[0];
+        }
+        return count($genders) > 1 ? 'campuran' : 'L';
     }
 
     /**

@@ -211,10 +211,84 @@
         </form>
     </div>
 
+    {{-- PANEL PEMENANG OTOMATIS (LIKE TERBANYAK + ANALISA SISTEM) --}}
+    <div class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #d97706;">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+                <h2 style="font-size: 1.05rem; font-weight: 900; color: #7f1d1d;">
+                    🤖 Penentuan Pemenang Otomatis (Tanpa Cek 1.500 Foto Manual)
+                </h2>
+                <p style="font-size: 0.78rem; color: #475569; margin-top: 0.15rem;">
+                    Sistem otomatis meranking <strong>❤️ Like Terbanyak</strong> (Like Foto vs Like Ucapan terpisah) dan <strong>🤖 Analisa Sistem</strong> (kualitas &amp; orisinalitas) untuk kategori Siswa Putra/Putri, Guru/Staf Pria/Wanita, Foto Grup, dan Pesan Natal Terbaik.
+                </p>
+            </div>
+            <form action="{{ route('admin.natal.auto-winners') }}" method="POST"
+                  onsubmit="return confirm('Hitung ulang dan kunci semua pemenang otomatis untuk metode Like Terbanyak & Analisa Sistem sekarang?')" class="shrink-0">
+                @csrf
+                <button type="submit" class="natal-btn-gold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <span>Hitung &amp; Kunci Pemenang Otomatis</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {{-- METODE 1: LIKE TERBANYAK --}}
+            <div class="rounded-xl p-3.5 space-y-2.5" style="background: #fff1f2; border: 1px solid #fecdd3;">
+                <div style="font-size: 0.82rem; font-weight: 900; color: #9f1239;">❤️ Metode 1: Klasemen Like Terbanyak</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    @foreach($leaderboards['like'] ?? [] as $slot)
+                        @php $top = $slot['items']->first(); $col = $slot['metric_col']; @endphp
+                        <div class="bg-white rounded-xl p-2.5 border border-rose-200 flex items-center gap-2.5">
+                            @if($top)
+                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900">
+                                <div class="min-w-0 flex-1">
+                                    <div style="font-size: 10px; font-weight: 800; color: #be123c;">{{ $slot['title'] }}</div>
+                                    <div style="font-size: 11px; font-weight: 800; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
+                                    <div style="font-size: 10px; font-weight: 700; color: #475569;">{{ $slot['metric_label'] }}: <strong style="color: #be123c;">{{ $top->$col ?? 0 }}</strong></div>
+                                </div>
+                            @else
+                                <div class="min-w-0 flex-1">
+                                    <div style="font-size: 10px; font-weight: 800; color: #be123c;">{{ $slot['title'] }}</div>
+                                    <div style="font-size: 10px; color: #94a3b8;">Belum ada peserta</div>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- METODE 2: ANALISA SISTEM --}}
+            <div class="rounded-xl p-3.5 space-y-2.5" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                <div style="font-size: 0.82rem; font-weight: 900; color: #14532d;">🤖 Metode 2: Klasemen Analisa Sistem</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    @foreach($leaderboards['system'] ?? [] as $slot)
+                        @php $top = $slot['items']->first(); $col = $slot['metric_col']; @endphp
+                        <div class="bg-white rounded-xl p-2.5 border border-emerald-200 flex items-center gap-2.5">
+                            @if($top)
+                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900">
+                                <div class="min-w-0 flex-1">
+                                    <div style="font-size: 10px; font-weight: 800; color: #15803d;">{{ $slot['title'] }}</div>
+                                    <div style="font-size: 11px; font-weight: 800; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
+                                    <div style="font-size: 10px; font-weight: 700; color: #475569;">{{ $slot['metric_label'] }}: <strong style="color: #15803d;">{{ $top->$col ?? 0 }}/100</strong></div>
+                                </div>
+                            @else
+                                <div class="min-w-0 flex-1">
+                                    <div style="font-size: 10px; font-weight: 800; color: #15803d;">{{ $slot['title'] }}</div>
+                                    <div style="font-size: 10px; color: #94a3b8;">Belum ada peserta</div>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- FILTER BAR --}}
     <form method="GET" class="natal-filter-bar flex flex-wrap items-center gap-2.5">
         <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama siswa/guru atau kata ucapan..."
-               style="flex: 1; min-width: 200px; padding: 0.55rem 0.85rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; color: #0f172a; background: #ffffff;">
+               style="flex: 1; min-width: 180px; padding: 0.55rem 0.85rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; color: #0f172a; background: #ffffff;">
         <select name="school_id" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="">Semua Unit</option>
             @foreach($schools as $sch)
@@ -222,9 +296,19 @@
             @endforeach
         </select>
         <select name="checkin_type" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
-            <option value="">Mandiri &amp; Grup</option>
-            <option value="mandiri" {{ request('checkin_type') === 'mandiri' ? 'selected' : '' }}>Foto Mandiri</option>
+            <option value="">Pribadi &amp; Grup</option>
+            <option value="mandiri" {{ request('checkin_type') === 'mandiri' ? 'selected' : '' }}>Foto Pribadi</option>
             <option value="grup" {{ request('checkin_type') === 'grup' ? 'selected' : '' }}>Foto Grup</option>
+        </select>
+        <select name="participant_type" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
+            <option value="">Siswa &amp; Guru</option>
+            <option value="siswa" {{ request('participant_type') === 'siswa' ? 'selected' : '' }}>Siswa</option>
+            <option value="guru" {{ request('participant_type') === 'guru' ? 'selected' : '' }}>Guru / Staf</option>
+        </select>
+        <select name="gender" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
+            <option value="">Pria &amp; Wanita</option>
+            <option value="L" {{ request('gender') === 'L' ? 'selected' : '' }}>Pria / Putra</option>
+            <option value="P" {{ request('gender') === 'P' ? 'selected' : '' }}>Wanita / Putri</option>
         </select>
         <select name="filter" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="">Semua Karya</option>
@@ -233,7 +317,9 @@
         </select>
         <select name="sort" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="latest" {{ request('sort', 'latest') === 'latest' ? 'selected' : '' }}>Terbaru</option>
-            <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>Terbanyak Like ❤️</option>
+            <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>❤️ Top Like Foto</option>
+            <option value="popular_greeting" {{ request('sort') === 'popular_greeting' ? 'selected' : '' }}>💌 Top Like Ucapan</option>
+            <option value="system_score" {{ request('sort') === 'system_score' ? 'selected' : '' }}>🤖 Top Skor Sistem</option>
         </select>
         <button type="submit" class="natal-btn-crimson px-5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
             <i class="fas fa-filter"></i><span>Filter</span>
@@ -246,14 +332,14 @@
             <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col"
                  style="border: {{ $item->winner_category ? '2px solid #f59e0b' : '1px solid #cbd5e1' }};">
                 <div class="relative" style="background: #0f172a;">
-                    <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" class="w-full h-72 object-cover">
+                    <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" class="w-full h-72 object-contain">
                     <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold"
                           style="background: rgba(15, 23, 42, 0.85); color: #fef08a; border: 1px solid rgba(251, 191, 36, 0.5);">
-                        {{ $item->checkin_type === 'grup' ? '👥 Grup (' . $item->members->count() . ' orang)' : '🎄 Mandiri' }}
+                        {{ $item->checkin_type === 'grup' ? '👥 Grup (' . $item->members->count() . ' orang)' : '🎄 Pribadi (' . ($item->participant_type === 'guru' ? 'Guru' : 'Siswa') . ($item->participant_gender === 'P' ? ' • Putri/Wanita' : ($item->participant_gender === 'L' ? ' • Putra/Pria' : '')) . ')' }}
                     </span>
                     <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold"
                           style="background: #be123c; color: #ffffff;">
-                        ❤️ {{ $item->likes_count }}
+                        ❤️ {{ $item->likes_count }} &bull; 💌 {{ $item->greeting_likes_count ?? 0 }}
                     </span>
                 </div>
 
@@ -264,6 +350,13 @@
                             {{ $item->school?->name ?? 'Yayasan Perguruan Pembda' }} &bull; {{ $item->checked_in_at?->format('H:i') }} WIB
                             @if($item->pose_tag) &bull; <span style="color: #991b1b;">{{ $item->pose_tag }}</span> @endif
                         </div>
+                        <div class="flex flex-wrap gap-1.5 text-[10px] font-extrabold">
+                            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">🤖 Foto: {{ $item->system_photo_score ?? 0 }}/100</span>
+                            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">🤖 Pesan: {{ $item->system_greeting_score ?? 0 }}/100</span>
+                        </div>
+                        @if($item->system_analysis_note)
+                            <div style="font-size: 10px; color: #475569;">{{ $item->system_analysis_note }}</div>
+                        @endif
                         <p class="text-xs p-2.5 rounded-xl italic" style="color: #1e293b; background: #fffdf8; border: 1px solid #fde68a;">
                             "{{ $item->greeting_message }}"
                         </p>

@@ -16,15 +16,29 @@ class NatalCheckin extends Model
     public const DEFAULT_EVENT_DATE = '2026-12-17';
 
     public const WINNER_CATEGORIES = [
-        'ucapan_terbaik' => 'Ucapan Natal Terbaik',
-        'foto_mandiri_terbaik' => 'Foto Mandiri Terbaik',
-        'foto_grup_terbaik' => 'Foto Grup Terbaik',
+        'foto_pribadi_siswa_l_like'     => 'Foto Pribadi Terbaik • Siswa Putra (Like Terbanyak)',
+        'foto_pribadi_siswa_p_like'     => 'Foto Pribadi Terbaik • Siswa Putri (Like Terbanyak)',
+        'foto_pribadi_guru_l_like'      => 'Foto Pribadi Terbaik • Guru/Staf Pria (Like Terbanyak)',
+        'foto_pribadi_guru_p_like'      => 'Foto Pribadi Terbaik • Guru/Staf Wanita (Like Terbanyak)',
+        'foto_grup_like'                => 'Foto Grup Terbaik (Like Terbanyak)',
+        'pesan_terbaik_like'            => 'Pesan Natal Terbaik (Like Terbanyak)',
+        'foto_pribadi_siswa_l_system'   => 'Foto Pribadi Terbaik • Siswa Putra (Analisa Sistem)',
+        'foto_pribadi_siswa_p_system'   => 'Foto Pribadi Terbaik • Siswa Putri (Analisa Sistem)',
+        'foto_pribadi_guru_l_system'    => 'Foto Pribadi Terbaik • Guru/Staf Pria (Analisa Sistem)',
+        'foto_pribadi_guru_p_system'    => 'Foto Pribadi Terbaik • Guru/Staf Wanita (Analisa Sistem)',
+        'foto_grup_system'              => 'Foto Grup Terbaik (Analisa Sistem)',
+        'pesan_terbaik_system'          => 'Pesan Natal Terbaik (Analisa Sistem)',
+        // Backward compatibility with initial 3 manual categories
+        'ucapan_terbaik'                => 'Ucapan Natal Terbaik',
+        'foto_mandiri_terbaik'          => 'Foto Mandiri Terbaik',
+        'foto_grup_terbaik'             => 'Foto Grup Terbaik',
     ];
 
     protected $fillable = [
         'event_year',
         'checkin_type',
         'participant_type',
+        'participant_gender',
         'submitted_by_user_id',
         'school_id',
         'raw_photo_path',
@@ -35,8 +49,13 @@ class NatalCheckin extends Model
         'editor_config',
         'greeting_message',
         'likes_count',
+        'greeting_likes_count',
+        'system_photo_score',
+        'system_greeting_score',
+        'system_analysis_note',
         'is_nominated',
         'winner_category',
+        'award_badge',
         'checked_in_at',
     ];
 
@@ -44,6 +63,9 @@ class NatalCheckin extends Model
         'event_year' => 'integer',
         'editor_config' => 'array',
         'likes_count' => 'integer',
+        'greeting_likes_count' => 'integer',
+        'system_photo_score' => 'integer',
+        'system_greeting_score' => 'integer',
         'is_nominated' => 'boolean',
         'checked_in_at' => 'datetime',
     ];
@@ -87,7 +109,7 @@ class NatalCheckin extends Model
 
     public function getWinnerCategoryLabelAttribute(): ?string
     {
-        return self::WINNER_CATEGORIES[$this->winner_category] ?? null;
+        return $this->award_badge ?: (self::WINNER_CATEGORIES[$this->winner_category] ?? null);
     }
 
     public function getDisplayNamesAttribute(): string

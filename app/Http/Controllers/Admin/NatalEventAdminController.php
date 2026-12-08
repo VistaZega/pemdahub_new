@@ -8,6 +8,7 @@ use App\Models\NatalCheckinMember;
 use App\Models\School;
 use App\Models\Setting;
 use App\Services\NatalAttendanceService;
+use App\Services\NatalDoorprizeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -22,7 +23,7 @@ class NatalEventAdminController extends Controller
         }
     }
 
-    public function index(Request $request)
+    public function index(Request $request, NatalDoorprizeService $doorprizeService)
     {
         $this->authorizeAdmin();
         $eventDate = NatalCheckin::getEventDate();
@@ -33,6 +34,7 @@ class NatalEventAdminController extends Controller
         $schools = School::schoolsOnly()->orderBy('name')->get();
         $checkins = collect();
         $schoolBreakdown = [];
+        $leaderboards = ['like' => [], 'system' => []];
         $stats = [
             'total_photos' => 0,
             'total_students' => 0,
@@ -42,6 +44,8 @@ class NatalEventAdminController extends Controller
         ];
 
         if (Schema::hasTable('natal_checkins')) {
+            $leaderboards = $doorprizeService->getLeaderboards($eventYear);
+
             $query = NatalCheckin::with(['members', 'school'])
                 ->where('event_year', $eventYear);
 
@@ -53,6 +57,9 @@ class NatalEventAdminController extends Controller
             }
             if ($request->filled('participant_type') && in_array($request->participant_type, ['siswa', 'guru'], true)) {
                 $query->where('participant_type', $request->participant_type);
+            }
+            if ($request->filled('gender') && in_array($request->gender, ['L', 'P'], true) && Schema::hasColumn('natal_checkins', 'participant_gender')) {
+                $query->where('participant_gender', $request->gender);
             }
             if ($request->query('filter') === 'nominated') {
                 $query->where('is_nominated', true);
@@ -70,6 +77,10 @@ class NatalEventAdminController extends Controller
             $sort = $request->query('sort', 'latest');
             if ($sort === 'popular') {
                 $query->orderByDesc('likes_count')->latest('checked_in_at');
+            } elseif ($sort === 'popular_greeting' && Schema::hasColumn('natal_checkins', 'greeting_likes_count')) {
+                $query->orderByDesc('greeting_likes_count')->latest('checked_in_at');
+            } elseif ($sort === 'system_score' && Schema::hasColumn('natal_checkins', 'system_greeting_score')) {
+                $query->orderByRaw('(system_photo_score + system_greeting_score) DESC')->latest('checked_in_at');
             } else {
                 $query->latest('checked_in_at');
             }
@@ -107,6 +118,7 @@ class NatalEventAdminController extends Controller
             'isTestMode',
             'schools',
             'schoolBreakdown',
+            'leaderboards',
             'checkins',
             'stats'
         ));
@@ -137,15 +149,27 @@ class NatalEventAdminController extends Controller
         ]);
     }
 
+    public function autoSelectWinners(NatalDoorprizeService $doorprizeService)
+    {
+        $this->authorizeAdmin();
+        $eventYear = NatalCheckin::getEventYear();
+        $locked = $doorprizeService->computeAndLockWinners($eventYear);
+
+        return back()->with('success', 'Sistem berhasil menghitung & mengunci ' . count($locked) . ' pemenang otomatis (Like Terbanyak & Analisa Sistem)! Silakan cek di Layar Proyektor Panggung.');
+    }
+
     public function setWinner(Request $request, NatalCheckin $checkin): JsonResponse
     {
+        $this->authorizeAdmin();
         $validated = $request->validate([
-            'winner_category' => 'nullable|in:ucapan_terbaik,foto_mandiri_terbaik,foto_grup_terbaik',
+            'winner_category' => 'nullable|string|max:80',
         ]);
 
         $category = $validated['winner_category'] ?? null;
+        $badge = $category ? (NatalCheckin::WINNER_CATEGORIES[$category] ?? $category) : null;
         $checkin->update([
             'winner_category' => $category,
+            'award_badge' => $badge,
             'is_nominated' => $category ? true : $checkin->is_nominated,
         ]);
 

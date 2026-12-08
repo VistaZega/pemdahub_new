@@ -78,24 +78,27 @@
     <main id="stageWinners" class="hidden my-auto py-8">
         <div class="text-center mb-8">
             <h2 class="title-font text-3xl lg:text-4xl font-black text-amber-300">🏆 PEMENANG DOORPRIZE NATAL {{ $eventYear }} 🏆</h2>
-            <p class="text-slate-300 text-sm mt-1">Ucapan Natal Terbaik &amp; Foto Terbaik (Mandiri / Grup)</p>
+            <p class="text-slate-300 text-sm mt-1">Berdasarkan <strong>❤️ Like Terbanyak</strong> &amp; <strong>🤖 Analisa Sistem</strong> (Foto Pribadi Siswa/Guru Putra-Putri, Foto Grup, &amp; Pesan Terbaik)</p>
         </div>
 
         @if($winners->isEmpty())
             <div class="text-center py-16 text-slate-300 text-lg">
-                Pemenang belum ditetapkan oleh panitia di panel Admin (`/admin/natal`).
+                Pemenang belum dikunci. Klik tombol <strong>Hitung &amp; Kunci Pemenang Otomatis</strong> di panel Admin (`/admin/natal`).
             </div>
         @else
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
                 @foreach($winners as $w)
-                    <div class="bg-slate-950/75 border-2 border-amber-400 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
-                        <div class="bg-gradient-to-r from-amber-500 to-yellow-300 text-slate-950 px-4 py-2.5 text-center font-black text-sm uppercase tracking-wider">
+                    <div class="bg-slate-950/80 border-2 border-amber-400 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+                        <div class="bg-gradient-to-r from-amber-500 to-yellow-300 text-slate-950 px-4 py-2.5 text-center font-black text-xs uppercase tracking-wider">
                             🏆 {{ $w->winner_category_label }}
                         </div>
-                        <img src="{{ $w->rendered_photo_url }}" class="w-full h-72 object-cover bg-slate-900">
+                        <img src="{{ $w->rendered_photo_url }}" class="w-full h-72 object-contain bg-slate-900">
                         <div class="p-5 space-y-2 flex-1">
                             <div class="text-lg font-black text-amber-300">{{ $w->display_names }}</div>
-                            <div class="text-xs font-bold text-slate-300">{{ $w->school?->name ?? 'Yayasan Perguruan Pembda' }}</div>
+                            <div class="text-xs font-bold text-slate-300">
+                                {{ $w->school?->name ?? 'Yayasan Perguruan Pembda' }} &bull;
+                                ❤️ {{ $w->likes_count }} Foto &bull; 💌 {{ $w->greeting_likes_count ?? 0 }} Ucapan
+                            </div>
                             <p class="text-sm text-white/90 italic pt-1">"{{ $w->greeting_message }}"</p>
                             @if($w->members->count() > 1)
                                 <div class="flex flex-wrap gap-1 pt-2">
@@ -118,8 +121,8 @@
     @php
         $wallSlides = $checkins->map(fn($c) => [
             'img' => $c->rendered_photo_url,
-            'type' => $c->checkin_type === 'grup' ? '👥 Foto Grup (' . $c->members->count() . ' Peserta)' : '🎄 Foto Mandiri',
-            'likes' => '❤️ ' . $c->likes_count . ' Apresiasi',
+            'type' => $c->checkin_type === 'grup' ? '👥 Foto Grup (' . $c->members->count() . ' Peserta)' : '🎄 Foto Pribadi (' . ($c->participant_type === 'guru' ? 'Guru' : 'Siswa') . ')',
+            'likes' => '❤️ ' . $c->likes_count . ' Foto • 💌 ' . ($c->greeting_likes_count ?? 0) . ' Ucapan',
             'greeting' => '"' . $c->greeting_message . '"',
             'names' => $c->display_names,
             'school' => ($c->school?->name ?? 'Yayasan Perguruan Pembda') . ' • ' . ($c->checked_in_at?->format('H:i') . ' WIB'),
