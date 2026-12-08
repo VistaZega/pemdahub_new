@@ -191,13 +191,15 @@
             {{-- LIVE IN-BROWSER PHOTO BOX CAMERA (ZERO ANDROID LOW-MEMORY CRASH!) --}}
             <div id="liveCameraWrap" class="hidden glass-card rounded-3xl p-2.5 space-y-2.5 shadow-2xl">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>Kamera Photo Box Live
-                    </span>
+                    <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-white/10 text-[10px] font-bold">
+                        <button type="button" onclick="setRatio('9:16')" class="ratio-pill-916 px-2 py-0.5 rounded chip-active">9:16</button>
+                        <button type="button" onclick="setRatio('1:1')" class="ratio-pill-11 px-2 py-0.5 rounded text-slate-300">1:1</button>
+                        <button type="button" onclick="setRatio('16:9')" class="ratio-pill-169 px-2 py-0.5 rounded text-slate-300">16:9</button>
+                    </div>
                     <div class="flex items-center gap-1.5">
                         <button type="button" onclick="flipLiveCamera()"
                                 class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white flex items-center gap-1">
-                            <i class="fas fa-camera-rotate text-amber-300"></i><span>Depan/Belakang</span>
+                            <i class="fas fa-camera-rotate text-amber-300"></i><span class="hidden sm:inline">Depan/Belakang</span>
                         </button>
                         <button type="button" onclick="closeLiveCamera()"
                                 class="px-2.5 py-1 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-500/30 text-[11px] font-bold">
@@ -206,8 +208,8 @@
                     </div>
                 </div>
 
-                <div class="relative mx-auto rounded-2xl overflow-hidden bg-black border border-amber-400/50 flex items-center justify-center" style="max-height: 52vh;">
-                    <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-auto max-h-[52vh] object-cover block"></video>
+                <div id="liveCameraBox" class="relative mx-auto rounded-2xl overflow-hidden bg-black border border-amber-400/50 flex items-center justify-center transition-all" style="aspect-ratio: 9 / 16; max-height: 54vh; max-width: 100%;">
+                    <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover block"></video>
                     <img id="liveCameraFrameOverlay" src="" alt="" class="hidden absolute inset-0 w-full h-full object-fill pointer-events-none">
 
                     {{-- Live Camera Left / Right Frame Switcher --}}
@@ -915,7 +917,8 @@
                 video.srcObject = liveCameraStream;
                 video.style.transform = currentFacingMode === 'user' ? 'scaleX(-1)' : 'none';
 
-                // Sync live camera frame overlay (starts clean/Polos unless user switches with ◀ ▶)
+                // Sync live camera viewfinder aspect ratio & frame overlay
+                syncLiveCameraRatio();
                 syncLiveCameraFrameOverlay();
 
                 document.getElementById('photoEmptyState').classList.add('hidden');
@@ -973,6 +976,27 @@
             }
         }
 
+        function syncLiveCameraRatio() {
+            const box = document.getElementById('liveCameraBox');
+            if (!box) return;
+            if (editorState.ratio === '16:9') {
+                box.style.aspectRatio = '16 / 9';
+                box.style.width = '100%';
+                box.style.height = 'auto';
+                box.style.maxHeight = '54vh';
+            } else if (editorState.ratio === '1:1') {
+                box.style.aspectRatio = '1 / 1';
+                box.style.width = 'min(100%, 48vh)';
+                box.style.height = 'auto';
+                box.style.maxHeight = '54vh';
+            } else {
+                box.style.aspectRatio = '9 / 16';
+                box.style.width = 'min(100%, 30.5vh)';
+                box.style.height = 'auto';
+                box.style.maxHeight = '54vh';
+            }
+        }
+
         function captureLivePhoto() {
             const video = document.getElementById('liveCameraVideo');
             if (!video || !video.videoWidth || !video.videoHeight) {
@@ -980,19 +1004,34 @@
                 return;
             }
 
-            // Capture directly from live video frame — overwrites any previous photo instantly with ZERO OS memory crash!
+            // Crop captured video frame to EXACT selected aspect ratio (WYSIWYG matching viewfinder!)
             const vw = video.videoWidth;
             const vh = video.videoHeight;
+            const targetAspect = editorState.ratio === '16:9' ? (16 / 9) : (editorState.ratio === '1:1' ? 1 : (9 / 16));
+            const srcAspect = vw / vh;
+
+            let sx = 0, sy = 0, sw = vw, sh = vh;
+            if (srcAspect > targetAspect) {
+                sw = Math.round(vh * targetAspect);
+                sx = Math.round((vw - sw) / 2);
+            } else {
+                sh = Math.round(vw / targetAspect);
+                sy = Math.round((vh - sh) / 2);
+            }
+
+            const outW = editorState.ratio === '16:9' ? 1280 : (editorState.ratio === '1:1' ? 960 : 720);
+            const outH = Math.round(outW / targetAspect);
+
             const tmp = document.createElement('canvas');
-            tmp.width = vw;
-            tmp.height = vh;
+            tmp.width = outW;
+            tmp.height = outH;
             const tctx = tmp.getContext('2d');
             if (currentFacingMode === 'user') {
-                tctx.translate(vw, 0);
+                tctx.translate(outW, 0);
                 tctx.scale(-1, 1);
             }
-            tctx.drawImage(video, 0, 0, vw, vh);
-            const capturedDataUrl = tmp.toDataURL('image/jpeg', 0.84);
+            tctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH);
+            const capturedDataUrl = tmp.toDataURL('image/jpeg', 0.85);
             tmp.width = 1;
             tmp.height = 1;
 
@@ -1129,6 +1168,7 @@
                     ? '🖼️ Landscape 16:9 — Miringkan HP saat memotret grup!'
                     : (r === '1:1' ? '🟦 Square 1:1 (Feed IG & Postingan FB)' : '📱 Story 9:16 (WA Status / IG Story / TikTok)');
             }
+            syncLiveCameraRatio();
             renderCanvas();
         }
 
