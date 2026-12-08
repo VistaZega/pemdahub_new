@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Natal PembdaHUB {{ $eventYear }} — Photo Box & Absensi</title>
+    <title>Natal PembdaHUB {{ $eventYear }} — Snap Hadir & Absensi</title>
     <link rel="icon" href="{{ asset('images/logo-yayasan.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -132,7 +132,7 @@
             <div class="grid grid-cols-3 gap-1 bg-slate-900/90 p-0.5 rounded-xl border border-white/10">
                 <button type="button" onclick="switchTab('studio')" id="tabBtn-studio"
                         class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1">
-                    <i class="fas fa-camera-retro"></i><span>Photo Box</span>
+                    <i class="fas fa-camera-retro"></i><span>Snap Hadir</span>
                 </button>
                 <button type="button" onclick="switchTab('kartu')" id="tabBtn-kartu"
                         class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1">
@@ -296,7 +296,7 @@
             {{-- EMPTY STATE (BEFORE PHOTO TAKEN) --}}
             <div id="photoEmptyState" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-3xl p-5 text-center space-y-3.5 shadow-xl">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-extrabold text-amber-300">🎄 Photo Box Natal {{ $eventYear }}</span>
+                    <span class="text-[11px] font-extrabold text-amber-300">🎄 Snap Hadir Natal {{ $eventYear }}</span>
                     <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-white/10 text-[10px] font-bold">
                         <button type="button" onclick="setRatio('9:16')" class="ratio-pill-916 px-2 py-0.5 rounded chip-active">9:16</button>
                         <button type="button" onclick="setRatio('1:1')" class="ratio-pill-11 px-2 py-0.5 rounded text-slate-300">1:1</button>
@@ -600,9 +600,9 @@
             <div id="myCardEmpty" class="{{ $myCheckin ? 'hidden' : '' }} glass-card rounded-3xl p-8 text-center space-y-3">
                 <div class="text-4xl">🎁</div>
                 <h3 class="text-base font-extrabold text-amber-300">Belum Ada Kartu Natal</h3>
-                <p class="text-xs text-slate-300">Ambil foto &amp; hias di tab <strong>Photo Box</strong> untuk mencatat kehadiran dan membuat Kartu Natalmu.</p>
+                <p class="text-xs text-slate-300">Ambil foto &amp; hias di tab <strong>Snap Hadir</strong> untuk mencatat kehadiran dan membuat Kartu Natalmu.</p>
                 <button type="button" onclick="switchTab('studio')" class="christmas-btn px-5 py-2.5 rounded-xl text-xs font-extrabold text-white">
-                    <i class="fas fa-camera mr-1.5"></i>Buka Photo Box
+                    <i class="fas fa-camera mr-1.5"></i>Buka Snap Hadir
                 </button>
             </div>
 

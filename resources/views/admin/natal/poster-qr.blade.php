@@ -76,7 +76,7 @@
             </div>
 
             <h1 class="title-font text-4xl font-black text-amber-300 leading-tight drop-shadow">
-                ABSENSI &amp; PHOTO BOX<br>PERAYAAN NATAL {{ $eventYear }}
+                SNAP HADIR &amp; ABSENSI<br>PERAYAAN NATAL {{ $eventYear }}
             </h1>
             <p class="text-base font-bold text-amber-100">
                 📅 {{ \Carbon\Carbon::parse($eventDate)->translatedFormat('l, d F Y') }} &bull; Bebas Jarak GPS &amp; Bebas Jam Masuk

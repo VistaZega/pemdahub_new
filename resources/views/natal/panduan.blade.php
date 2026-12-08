@@ -35,7 +35,7 @@
                 <img src="{{ asset('images/logo-yayasan.png') }}" alt="Logo Pembda" class="w-8 h-8 rounded-full bg-white p-0.5 object-contain">
                 <div>
                     <div class="text-xs font-black text-amber-300 uppercase tracking-wide">Manual Book Resmi</div>
-                    <div class="text-[11px] text-slate-300">Absensi &amp; Photo Box Perayaan Natal {{ $eventYear }}</div>
+                    <div class="text-[11px] text-slate-300">Absensi &amp; Snap Hadir Perayaan Natal {{ $eventYear }}</div>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -103,7 +103,7 @@
                 <a href="#bab-2" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">2. Cara Absen Siswa (2 Jalur)</a>
                 <a href="#bab-3" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100">3. Cara Absen Guru &amp; Foto Grup</a>
                 <a href="#bab-4" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100">4. Panduan Panitia &amp; Admin</a>
-                <a href="#bab-5" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">5. Photo Box, Galeri &amp; Doorprize</a>
+                <a href="#bab-5" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">5. Snap Hadir, Galeri &amp; Doorprize</a>
                 <a href="#bab-6" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200">6. Solusi Kendala (FAQ)</a>
             </div>
         </div>
@@ -180,7 +180,7 @@
                         </li>
                         <li>Klik nama Anda yang muncul pada hasil pencarian.</li>
                         <li>Periksa nama &amp; kelas pada kotak konfirmasi kuning, lalu klik <strong>Ya, Ini Saya — Lanjut Foto</strong> <em>(pastikan memilih nama diri sendiri dengan jujur)</em>.</li>
-                        <li>Ambil/unggah foto di Photo Box, pilih bingkai, tulis ucapan Natal, lalu klik <strong>LAUNCH FOTO &amp; ABSEN HADIR</strong>.</li>
+                        <li>Ambil/unggah foto di Snap Hadir, pilih bingkai, tulis ucapan Natal, lalu klik <strong>LAUNCH FOTO &amp; ABSEN HADIR</strong>.</li>
                     </ol>
                 </div>
             </div>
@@ -202,14 +202,14 @@
                     <ol class="list-decimal pl-5 space-y-1.5">
                         <li>Login ke <strong>Portal Guru / Pegawai</strong> di PembdaHUB (atau Scan QR lalu pilih tab <strong>Guru/Pegawai</strong> pada pencarian nama).</li>
                         <li>Di Dashboard Guru, klik tombol <strong>Absen Natal Saya</strong> pada banner Natal emas-merah.</li>
-                        <li>Ambil foto di Photo Box, pilih frame &amp; filter Natal, isi ucapan, lalu tekan <strong>LAUNCH FOTO &amp; ABSEN HADIR</strong>.</li>
+                        <li>Ambil foto di Snap Hadir, pilih frame &amp; filter Natal, isi ucapan, lalu tekan <strong>LAUNCH FOTO &amp; ABSEN HADIR</strong>.</li>
                         <li>Kehadiran langsung tercatat di tabel absensi pegawai pada tanggal acara tanpa batasan radius GPS maupun jam masuk.</li>
                     </ol>
                 </div>
                 <div class="p-4 rounded-2xl border border-teal-200 bg-teal-50/40 space-y-2">
                     <div class="text-sm font-black text-teal-900">B. Absen Foto Grup / Bantu Absen Rombongan Siswa</div>
                     <ol class="list-decimal pl-5 space-y-1.5">
-                        <li>Di Dashboard Guru klik <strong>Bantu Absen Siswa (Grup)</strong>, atau di dalam Photo Box pilih jenis foto <strong>Grup (Rombongan)</strong>.</li>
+                        <li>Di Dashboard Guru klik <strong>Bantu Absen Siswa (Grup)</strong>, atau di dalam Snap Hadir pilih jenis foto <strong>Grup (Rombongan)</strong>.</li>
                         <li>Ambil foto bersama siswa / rekan guru / keluarga besar (maksimal <strong>20 orang</strong> per foto grup).</li>
                         <li>Pada bagian <strong>Peserta dalam Foto</strong>, ketik dan klik nama setiap siswa atau guru yang ikut berfoto agar namanya masuk daftar tag.</li>
                         <li>Tulis ucapan Natal grup lalu klik <strong>LAUNCH FOTO &amp; ABSEN HADIR</strong>.</li>
@@ -239,7 +239,7 @@
                             <ul class="list-disc pl-5 mt-1 space-y-0.5">
                                 <li><strong>Otomatis (Jadwal / Test Mode):</strong> Siswa, guru, dan tamu QR bisa absen pada Tanggal Acara atau saat Test Mode aktif. Admin &amp; Panitia bisa akses kapan saja.</li>
                                 <li><strong>Khusus Admin &amp; Panitia Ditunjuk:</strong> Mengunci <code>/natal</code> agar hanya bisa dibuka oleh Admin dan Guru/Panitia yang ditunjuk (ideal untuk gladi bersih atau meja panitia terpusat).</li>
-                                <li><strong>Terbuka Penuh Sekarang:</strong> Langsung membuka akses Photo Box &amp; QR untuk semua peserta saat ini juga.</li>
+                                <li><strong>Terbuka Penuh Sekarang:</strong> Langsung membuka akses Snap Hadir &amp; QR untuk semua peserta saat ini juga.</li>
                             </ul>
                         </li>
                         <li>Cari dan centang nama Guru/Staf pada daftar kandidat, tentukan apakah Panitia boleh mengakses panel kurasi <code>/admin/natal</code>, lalu klik <strong>Simpan Aksesibilitas &amp; Daftar Panitia</strong>.</li>
@@ -274,13 +274,13 @@
             <div class="flex items-center gap-2.5 border-b border-slate-200 pb-3">
                 <span class="w-8 h-8 rounded-xl bg-amber-600 text-white font-black flex items-center justify-center text-sm shrink-0">5</span>
                 <div>
-                    <h2 class="text-base sm:text-lg font-black text-slate-900">Fitur Photo Box, Kartu Share, Galeri &amp; Penilaian Doorprize</h2>
+                    <h2 class="text-base sm:text-lg font-black text-slate-900">Fitur Snap Hadir, Kartu Share, Galeri &amp; Penilaian Doorprize</h2>
                     <p class="text-xs text-slate-500">Panduan memaksimalkan kualitas foto dan pemahaman sistem like &amp; pemenang.</p>
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700">
                 <div class="p-4 rounded-2xl bg-amber-50/50 border border-amber-200 space-y-1.5">
-                    <div class="font-black text-amber-900">📸 Photo Box &amp; Kartu Share</div>
+                    <div class="font-black text-amber-900">📸 Snap Hadir &amp; Kartu Share</div>
                     <ul class="list-disc pl-5 space-y-1">
                         <li>Tersedia 3 rasio presisi: <strong>9:16 (Story)</strong>, <strong>1:1 (Square)</strong>, dan <strong>16:9 (Landscape)</strong> — masing-masing memiliki bingkai realistis &amp; vektor khusus agar bingkai tidak gepeng.</li>
                         <li>Pada tab <strong>Kartu &amp; Share</strong>, peserta dapat menekan <strong>Simpan HD</strong> untuk mengunduh gambar hasil edit, atau membagikan ucapan ke WhatsApp / Instagram / TikTok / Facebook.</li>
