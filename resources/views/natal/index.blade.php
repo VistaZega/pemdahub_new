@@ -953,10 +953,16 @@
             box._t = setTimeout(() => box.classList.add('hidden'), 3600);
         }
 
+        let wasLiveCameraOpen = false;
+
         function switchTab(tab) {
             if (tab !== 'studio') {
+                const liveWrap = document.getElementById('liveCameraWrap');
+                if (liveWrap && !liveWrap.classList.contains('hidden')) {
+                    wasLiveCameraOpen = true;
+                }
                 stopLiveCameraStream();
-                document.getElementById('liveCameraWrap')?.classList.add('hidden');
+                liveWrap?.classList.add('hidden');
             }
             ['studio', 'kartu', 'galeri'].forEach(t => {
                 document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
@@ -964,6 +970,20 @@
                 btn.className = 'tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1 ' +
                     (t === tab ? 'chip-active' : 'text-slate-300 hover:text-white');
             });
+            if (tab === 'studio') {
+                if (rawImageObj) {
+                    document.getElementById('photoEmptyState').classList.add('hidden');
+                    document.getElementById('liveCameraWrap').classList.add('hidden');
+                    document.getElementById('canvasPreviewWrap').classList.remove('hidden');
+                } else if (wasLiveCameraOpen) {
+                    wasLiveCameraOpen = false;
+                    openLiveCamera();
+                } else {
+                    document.getElementById('liveCameraWrap').classList.add('hidden');
+                    document.getElementById('canvasPreviewWrap').classList.add('hidden');
+                    document.getElementById('photoEmptyState').classList.remove('hidden');
+                }
+            }
             if (tab === 'galeri') refreshGallery(true);
         }
 
@@ -1053,6 +1073,7 @@
         }
 
         function closeLiveCamera() {
+            wasLiveCameraOpen = false;
             stopLiveCameraStream();
             document.getElementById('liveCameraWrap').classList.add('hidden');
             if (rawImageObj) {
@@ -1121,6 +1142,7 @@
             tmp.width = 1;
             tmp.height = 1;
 
+            wasLiveCameraOpen = false;
             stopLiveCameraStream();
             document.getElementById('liveCameraWrap').classList.add('hidden');
 
@@ -1152,6 +1174,7 @@
         }
 
         function openPhotoPicker(inputId) {
+            wasLiveCameraOpen = false;
             stopLiveCameraStream();
             document.getElementById('liveCameraWrap')?.classList.add('hidden');
             releasePhotoMemory();
