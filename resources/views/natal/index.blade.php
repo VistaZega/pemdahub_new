@@ -53,14 +53,34 @@
             0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.7; }
             100% { transform: translateY(105vh) rotate(360deg); opacity: 0.1; }
         }
+        /* Landscape Optimization: free up vertical space & widen layout */
+        body.is-landscape-mode #natalMain {
+            max-width: 56rem !important;
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #natalHeader {
+                position: relative !important;
+            }
+            #natalHeader .header-top-row {
+                padding-top: 0.35rem !important;
+                padding-bottom: 0.35rem !important;
+            }
+            #natalHeader .header-tabs-row {
+                padding-bottom: 0.35rem !important;
+            }
+            #natalMain {
+                max-width: 56rem !important;
+                padding-top: 0.5rem !important;
+            }
+        }
     </style>
 </head>
 <body class="pb-24">
     <div class="snow-bg" id="snowBg" aria-hidden="true"></div>
 
     {{-- TOP HEADER --}}
-    <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-amber-400/20">
-        <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <header id="natalHeader" class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-amber-400/20">
+        <div class="header-top-row max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
                 <img src="{{ asset('images/logo-yayasan.png') }}" alt="Logo Yayasan" class="w-9 h-9 rounded-full object-contain bg-white/95 p-0.5 shrink-0 shadow">
                 <div class="min-w-0">
@@ -99,7 +119,7 @@
         </div>
 
         {{-- 3 MAIN TABS --}}
-        <div class="max-w-xl mx-auto px-4 pb-2.5">
+        <div class="header-tabs-row max-w-xl mx-auto px-4 pb-2.5">
             <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1 rounded-2xl border border-white/10">
                 <button type="button" onclick="switchTab('studio')" id="tabBtn-studio"
                         class="tab-btn py-2 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5">
@@ -117,7 +137,7 @@
         </div>
     </header>
 
-    <main class="relative z-10 max-w-xl mx-auto px-4 pt-4 space-y-4">
+    <main id="natalMain" class="relative z-10 max-w-xl mx-auto px-4 pt-4 space-y-4 transition-all">
         {{-- STATUS BANNER --}}
         @if(!$canSubmit)
             <div class="glass-card rounded-2xl p-3.5 border-amber-400/50 bg-amber-950/40 text-amber-100 text-xs flex items-start gap-3">
@@ -830,6 +850,7 @@
         // ====== EDITOR STATE CONTROLS ======
         function setRatio(r) {
             editorState.ratio = r;
+            document.body.classList.toggle('is-landscape-mode', r === '16:9');
             document.getElementById('ratioBtn-916').className = 'px-2 py-1 rounded-lg ' + (r === '9:16' ? 'chip-active' : 'text-slate-300');
             document.getElementById('ratioBtn-11').className = 'px-2 py-1 rounded-lg ' + (r === '1:1' ? 'chip-active' : 'text-slate-300');
             document.getElementById('ratioBtn-169').className = 'px-2 py-1 rounded-lg ' + (r === '16:9' ? 'chip-active' : 'text-slate-300');
@@ -1084,27 +1105,50 @@
                 ctx.stroke();
             }
 
-            // Top Brand Pill + Logo
+            // Top Brand Pill + Logo (compact top-left badge in 16:9 Landscape so group faces stay unobstructed!)
             ctx.save();
-            const pillY = f === 'retro_polaroid' ? (isStory ? 65 : 16) : 74;
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-            ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.roundRect(W / 2 - 330, pillY, 660, 72, 36);
-            ctx.fill();
-            ctx.stroke();
+            if (isLandscape) {
+                const pillX = f === 'retro_polaroid' ? 126 : 62;
+                const pillY = f === 'retro_polaroid' ? 22 : 58;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, 520, 56, 28);
+                ctx.fill();
+                ctx.stroke();
 
-            if (logoImgObj) {
-                ctx.drawImage(logoImgObj, W / 2 - 314, pillY + 10, 52, 52);
+                if (logoImgObj) {
+                    ctx.drawImage(logoImgObj, pillX + 10, pillY + 7, 42, 42);
+                }
+                ctx.fillStyle = '#fde68a';
+                ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('YAYASAN PERGURUAN PEMBDA NIAS', pillX + 64, pillY + 26);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('NATAL KELUARGA BESAR • 17 DES 2026', pillX + 64, pillY + 46);
+            } else {
+                const pillY = f === 'retro_polaroid' ? (isStory ? 65 : 16) : 74;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(W / 2 - 330, pillY, 660, 72, 36);
+                ctx.fill();
+                ctx.stroke();
+
+                if (logoImgObj) {
+                    ctx.drawImage(logoImgObj, W / 2 - 314, pillY + 10, 52, 52);
+                }
+                ctx.fillStyle = '#fde68a';
+                ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('YAYASAN PERGURUAN PEMBDA NIAS', W / 2 - 246, pillY + 34);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('PERAYAAN NATAL KELUARGA BESAR • 17 DES 2026', W / 2 - 246, pillY + 58);
             }
-            ctx.fillStyle = '#fde68a';
-            ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText('YAYASAN PERGURUAN PEMBDA NIAS', W / 2 - 246, pillY + 34);
-            ctx.fillStyle = '#e2e8f0';
-            ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText('PERAYAAN NATAL KELUARGA BESAR • 17 DES 2026', W / 2 - 246, pillY + 58);
             ctx.restore();
 
             // Magazine Cover Masthead
