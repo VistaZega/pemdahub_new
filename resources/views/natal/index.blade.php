@@ -169,13 +169,16 @@
                 <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handlePhotoSelected(event)">
 
                 {{-- Empty State / Take Photo Buttons --}}
-                <div id="photoEmptyState" class="rounded-2xl border-2 border-dashed border-amber-400/40 bg-slate-900/60 p-6 text-center space-y-3">
+                <div id="photoEmptyState" class="rounded-2xl border-2 border-dashed border-amber-400/40 bg-slate-900/60 p-6 text-center space-y-3 transition-all">
                     <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-3xl shadow-lg">
                         🎄
                     </div>
                     <div>
                         <p class="text-sm font-extrabold text-white">Siap Berpose untuk Natal Pembda?</p>
                         <p class="text-xs text-slate-300 mt-0.5">Bisa foto sendiri atau foto bareng teman/kelas/guru!</p>
+                        <div id="ratioHintBadge" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-[11px] font-bold text-amber-200">
+                            📱 Mode Story 9:16 (Vertikal • WA Status / IG Story / TikTok)
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5 pt-1">
                         <button type="button" onclick="document.getElementById('cameraInput').click()"
@@ -205,9 +208,13 @@
                                 class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white flex items-center gap-1.5">
                             <i class="fas fa-image"></i>Ganti Foto
                         </button>
+                        <button type="button" onclick="rotatePhoto90()"
+                                class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+                            <i class="fas fa-rotate-right"></i>Putar 90°
+                        </button>
                         <button type="button" onclick="resetPhotoPosition()"
                                 class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
-                            <i class="fas fa-arrows-to-dot"></i>Reset Posisi
+                            <i class="fas fa-arrows-to-dot"></i>Reset
                         </button>
                         <button type="button" onclick="clearSelectedPhoto()"
                                 class="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-[11px] font-bold text-rose-300 border border-rose-500/30 flex items-center gap-1.5">
@@ -774,6 +781,10 @@
                         rawImageObj = cleanImg;
                         document.getElementById('photoEmptyState').classList.add('hidden');
                         document.getElementById('canvasPreviewWrap').classList.remove('hidden');
+                        // Auto-switch to 16:9 Landscape if photo is clearly horizontal and user hasn't picked 1:1
+                        if (cleanImg.width > cleanImg.height * 1.15 && editorState.ratio === '9:16') {
+                            setRatio('16:9');
+                        }
                         resetPhotoPosition();
                     };
                     cleanImg.src = rawImageDataUrl;
@@ -798,6 +809,24 @@
             document.getElementById('photoEmptyState').classList.remove('hidden');
         }
 
+        function rotatePhoto90() {
+            if (!rawImageObj) return;
+            const tmp = document.createElement('canvas');
+            tmp.width = rawImageObj.height;
+            tmp.height = rawImageObj.width;
+            const tctx = tmp.getContext('2d');
+            tctx.translate(tmp.width / 2, tmp.height / 2);
+            tctx.rotate(Math.PI / 2);
+            tctx.drawImage(rawImageObj, -rawImageObj.width / 2, -rawImageObj.height / 2);
+            rawImageDataUrl = tmp.toDataURL('image/jpeg', 0.86);
+            const rotated = new Image();
+            rotated.onload = () => {
+                rawImageObj = rotated;
+                renderCanvas();
+            };
+            rotated.src = rawImageDataUrl;
+        }
+
         // ====== EDITOR STATE CONTROLS ======
         function setRatio(r) {
             editorState.ratio = r;
@@ -807,6 +836,16 @@
             const frameBox = document.getElementById('canvasFrameBox');
             if (frameBox) {
                 frameBox.style.maxWidth = (r === '16:9') ? '100%' : '340px';
+            }
+            const hint = document.getElementById('ratioHintBadge');
+            if (hint) {
+                if (r === '16:9') {
+                    hint.textContent = '🖼️ Mode Landscape 16:9 (1920×1080) — Miringkan HP saat memotret grup!';
+                } else if (r === '1:1') {
+                    hint.textContent = '🟦 Mode Square 1:1 (1080×1080 • Feed IG & Postingan FB)';
+                } else {
+                    hint.textContent = '📱 Mode Story 9:16 (Vertikal • WA Status / IG Story / TikTok)';
+                }
             }
             renderCanvas();
         }
