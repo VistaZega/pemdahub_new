@@ -3258,6 +3258,7 @@ Route::prefix('natal')->name('natal.')->group(function () {
 
 Route::middleware(['auth'])->prefix('admin/natal')->name('admin.natal.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'index'])->name('index');
+    Route::get('/poster-qr', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'qrPoster'])->name('poster-qr');
     Route::post('/settings', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'updateSettings'])->name('settings');
     Route::post('/auto-winners', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'autoSelectWinners'])->name('auto-winners');
     Route::post('/{checkin}/nominate', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'toggleNomination'])->name('nominate');

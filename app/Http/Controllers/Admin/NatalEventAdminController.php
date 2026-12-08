@@ -187,6 +187,19 @@ class NatalEventAdminController extends Controller
     }
 
     /**
+     * Printable A4 Christmas QR Poster with 3-Step Illustrated Instructions.
+     */
+    public function qrPoster()
+    {
+        $this->authorizeAdmin();
+        $eventDate = NatalCheckin::getEventDate();
+        $eventYear = NatalCheckin::getEventYear();
+        $targetUrl = url('/natal');
+
+        return view('admin.natal.poster-qr', compact('eventDate', 'eventYear', 'targetUrl'));
+    }
+
+    /**
      * Fullscreen Stage Projector View (Live Wall & Doorprize Winners Announcement).
      */
     public function stage(Request $request)

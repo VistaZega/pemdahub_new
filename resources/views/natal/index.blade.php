@@ -154,12 +154,93 @@
                 <button type="button" onclick="cancelEditMode()" class="px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold text-white">Batal</button>
             </div>
 
+            {{-- ACTIVE IDENTITY BAR (SHOWN ONCE IDENTIFIED OR LOGGED IN) --}}
+            <div id="activeIdentityBar" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-2xl px-3 py-2 border-emerald-400/35 bg-emerald-950/30 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-xs shrink-0">
+                        <i class="fas fa-user-check"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-black text-white truncate" id="activeIdentityName">{{ $currentParticipant['name'] ?? '' }}</div>
+                        <div class="text-[10px] text-emerald-300 truncate" id="activeIdentityLabel">{{ $currentParticipant['label'] ?? '' }}</div>
+                    </div>
+                </div>
+                @if(!$currentParticipant)
+                <button type="button" onclick="resetGuestIdentity()"
+                        class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-extrabold text-amber-200 border border-white/15 shrink-0">
+                    Ganti Nama
+                </button>
+                @endif
+            </div>
+
+            {{-- GUEST QR ONBOARDING: "CARI NAMA ANDA" (KHUSUS BELUM LOGIN, TANPA PIN/TGL LAHIR) --}}
+            <div id="guestOnboardingCard" class="{{ $currentParticipant ? 'hidden' : '' }} glass-card rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-xl border-amber-400/45">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-xl shadow shrink-0">
+                        👋
+                    </div>
+                    <div>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider">Absensi Cepat Tanpa Login</span>
+                        <h2 class="text-sm sm:text-base font-black text-white leading-tight mt-0.5">Langkah 1: Cari &amp; Pilih Nama Anda</h2>
+                        <p class="text-[11px] text-slate-300">Cari nama Anda sendiri di bawah ini sebelum mengambil foto Natal.</p>
+                    </div>
+                </div>
+
+                {{-- Search Controls --}}
+                <div id="guestSearchSection" class="space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="guestType" onchange="triggerGuestSearch()" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                            <option value="student">👨‍🎓 Saya Siswa</option>
+                            <option value="employee">👩‍🏫 Saya Guru / Pegawai</option>
+                        </select>
+                        <select id="guestSchoolId" onchange="triggerGuestSearch()" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                            <option value="">Semua Unit Sekolah</option>
+                            @foreach($schools as $sch)
+                                <option value="{{ $sch->id }}">{{ $sch->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-300 text-xs"></i>
+                        <input type="text" id="guestSearchQuery" oninput="debouncedGuestSearch()"
+                               placeholder="Ketik nama lengkap atau kelas Anda (mis. Marvel atau XI TKJ)..."
+                               class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-amber-400/40 text-xs text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div id="guestSearchResults" class="hidden max-h-56 overflow-y-auto rounded-2xl bg-slate-950 border border-amber-400/35 divide-y divide-white/10"></div>
+                </div>
+
+                {{-- Confirmation Box (No PIN, No DOB) --}}
+                <div id="guestConfirmBox" class="hidden rounded-2xl p-3.5 bg-emerald-950/50 border border-emerald-400/50 space-y-3">
+                    <div class="flex items-start gap-2.5">
+                        <i class="fas fa-circle-question text-amber-300 text-lg mt-0.5"></i>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-bold text-amber-200">Konfirmasi Identitas Anda:</div>
+                            <div id="guestConfirmName" class="text-sm font-black text-white mt-0.5"></div>
+                            <div id="guestConfirmLabel" class="text-[11px] text-emerald-300 font-semibold"></div>
+                            <p class="text-[10px] text-slate-300 mt-1">
+                                Dengan menekan tombol di bawah, Anda sepakat bahwa nama di atas adalah benar diri Anda sendiri dan foto wajah Anda akan tercatat hadir di PembdaHUB.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="cancelGuestCandidate()"
+                                class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200">
+                            🔄 Cari Ulang
+                        </button>
+                        <button type="button" onclick="confirmGuestIdentity()"
+                                class="py-2.5 px-3 rounded-xl gold-gradient text-slate-950 text-xs font-black shadow-lg">
+                            ✅ Benar, Lanjut Foto
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             {{-- Hidden File Inputs --}}
             <input type="file" id="cameraInput" accept="image/*" capture="user" class="hidden" onchange="handlePhotoSelected(event)">
             <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handlePhotoSelected(event)">
 
             {{-- EMPTY STATE (BEFORE PHOTO TAKEN) --}}
-            <div id="photoEmptyState" class="glass-card rounded-3xl p-5 text-center space-y-3.5 shadow-xl">
+            <div id="photoEmptyState" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-3xl p-5 text-center space-y-3.5 shadow-xl">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-extrabold text-amber-300">🎄 Photo Box Natal {{ $eventYear }}</span>
                     <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-white/10 text-[10px] font-bold">
@@ -812,6 +893,9 @@
         ];
 
         let myCheckin = @js($myCheckinPayload);
+        let activeParticipant = CURRENT_PARTICIPANT;
+        let pendingGuestCandidate = null;
+        let guestSearchTimer = null;
         let editingCheckinId = null;
         let rawImageObj = null;
         let rawImageDataUrl = null;
@@ -862,8 +946,8 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             renderPresetStrips();
-            if (CURRENT_PARTICIPANT) {
-                selectedMembers = [CURRENT_PARTICIPANT];
+            if (activeParticipant) {
+                selectedMembers = [activeParticipant];
                 renderSelectedMembers();
             }
             setCheckinMode(editorState.checkinMode);
@@ -871,6 +955,90 @@
             setDock('frame');
             switchTab(INITIAL_TAB);
         });
+
+        // ====== GUEST QR ONBOARDING ("CARI NAMA ANDA" WITHOUT LOGIN) ======
+        function debouncedGuestSearch() {
+            clearTimeout(guestSearchTimer);
+            guestSearchTimer = setTimeout(triggerGuestSearch, 280);
+        }
+
+        async function triggerGuestSearch() {
+            const q = document.getElementById('guestSearchQuery').value.trim();
+            const type = document.getElementById('guestType').value;
+            const schoolId = document.getElementById('guestSchoolId').value;
+            const box = document.getElementById('guestSearchResults');
+            if (q.length < 2 && !schoolId) {
+                box.classList.add('hidden');
+                return;
+            }
+            try {
+                const res = await fetch(`${ROUTES.search}?${new URLSearchParams({ type, q, school_id: schoolId })}`);
+                const data = await res.json();
+                const items = data.items || [];
+                box.innerHTML = items.length ? items.map(item => `
+                    <button type="button" onclick='selectGuestCandidate(${JSON.stringify(item)})'
+                            class="w-full text-left px-3.5 py-2.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 transition">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-white truncate">${escapeHtml(item.name)}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.label)}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shrink-0">Pilih</span>
+                    </button>
+                `).join('') : '<div class="p-3 text-xs text-slate-400 text-center">Nama tidak ditemukan. Coba ketik nama depan atau kelas Anda.</div>';
+                box.classList.remove('hidden');
+            } catch (e) {}
+        }
+
+        function selectGuestCandidate(item) {
+            pendingGuestCandidate = item;
+            document.getElementById('guestConfirmName').textContent = item.name;
+            document.getElementById('guestConfirmLabel').textContent = item.label;
+            document.getElementById('guestSearchSection').classList.add('hidden');
+            document.getElementById('guestConfirmBox').classList.remove('hidden');
+        }
+
+        function cancelGuestCandidate() {
+            pendingGuestCandidate = null;
+            document.getElementById('guestConfirmBox').classList.add('hidden');
+            document.getElementById('guestSearchSection').classList.remove('hidden');
+        }
+
+        function confirmGuestIdentity() {
+            if (!pendingGuestCandidate) return;
+            activeParticipant = pendingGuestCandidate;
+            pendingGuestCandidate = null;
+            selectedMembers = [activeParticipant];
+            renderSelectedMembers();
+
+            document.getElementById('activeIdentityName').textContent = activeParticipant.name;
+            document.getElementById('activeIdentityLabel').textContent = activeParticipant.label;
+            document.getElementById('activeIdentityBar').classList.remove('hidden');
+            document.getElementById('guestOnboardingCard').classList.add('hidden');
+            document.getElementById('guestConfirmBox').classList.add('hidden');
+            document.getElementById('guestSearchSection').classList.remove('hidden');
+            document.getElementById('photoEmptyState').classList.remove('hidden');
+            showToast(`Selamat datang, ${activeParticipant.name}! Silakan ambil foto Natal Anda.`);
+        }
+
+        function resetGuestIdentity() {
+            if (CURRENT_PARTICIPANT) return;
+            activeParticipant = null;
+            pendingGuestCandidate = null;
+            wasLiveCameraOpen = false;
+            stopLiveCameraStream();
+            releasePhotoMemory();
+            selectedMembers = [];
+            renderSelectedMembers();
+            document.getElementById('activeIdentityBar').classList.add('hidden');
+            document.getElementById('liveCameraWrap').classList.add('hidden');
+            document.getElementById('canvasPreviewWrap').classList.add('hidden');
+            document.getElementById('photoEmptyState').classList.add('hidden');
+            document.getElementById('guestConfirmBox').classList.add('hidden');
+            document.getElementById('guestSearchSection').classList.remove('hidden');
+            document.getElementById('guestSearchQuery').value = '';
+            document.getElementById('guestSearchResults').classList.add('hidden');
+            document.getElementById('guestOnboardingCard').classList.remove('hidden');
+        }
 
         function renderPresetStrips() {
             const visibleFrames = getFilteredFrames();
@@ -971,7 +1139,13 @@
                     (t === tab ? 'chip-active' : 'text-slate-300 hover:text-white');
             });
             if (tab === 'studio') {
-                if (rawImageObj) {
+                if (!activeParticipant && !editingCheckinId) {
+                    document.getElementById('guestOnboardingCard')?.classList.remove('hidden');
+                    document.getElementById('photoEmptyState').classList.add('hidden');
+                    document.getElementById('liveCameraWrap').classList.add('hidden');
+                    document.getElementById('canvasPreviewWrap').classList.add('hidden');
+                } else if (rawImageObj) {
+                    document.getElementById('guestOnboardingCard')?.classList.add('hidden');
                     document.getElementById('photoEmptyState').classList.add('hidden');
                     document.getElementById('liveCameraWrap').classList.add('hidden');
                     document.getElementById('canvasPreviewWrap').classList.remove('hidden');
@@ -979,6 +1153,7 @@
                     wasLiveCameraOpen = false;
                     openLiveCamera();
                 } else {
+                    document.getElementById('guestOnboardingCard')?.classList.add('hidden');
                     document.getElementById('liveCameraWrap').classList.add('hidden');
                     document.getElementById('canvasPreviewWrap').classList.add('hidden');
                     document.getElementById('photoEmptyState').classList.remove('hidden');
@@ -1892,6 +2067,13 @@
             if (cfg.brightness) document.getElementById('ctrlBrightness').value = cfg.brightness;
             document.getElementById('ctrlGreeting').value = myCheckin.greeting_message || '';
             selectedMembers = (myCheckin.members || []).map(m => ({ ...m }));
+            if (!activeParticipant && selectedMembers.length) {
+                activeParticipant = selectedMembers[0];
+                document.getElementById('activeIdentityName').textContent = activeParticipant.name;
+                document.getElementById('activeIdentityLabel').textContent = activeParticipant.label || '';
+                document.getElementById('activeIdentityBar').classList.remove('hidden');
+            }
+            document.getElementById('guestOnboardingCard')?.classList.add('hidden');
             renderSelectedMembers();
 
             const img = new Image();
@@ -1923,7 +2105,7 @@
             document.getElementById('launchBtnText').textContent = 'LAUNCH FOTO & ABSEN HADIR';
             clearSelectedPhoto();
             setCheckinMode('grup');
-            selectedMembers = CURRENT_PARTICIPANT ? [CURRENT_PARTICIPANT] : [];
+            selectedMembers = activeParticipant ? [activeParticipant] : [];
             renderSelectedMembers();
             switchTab('studio');
         }

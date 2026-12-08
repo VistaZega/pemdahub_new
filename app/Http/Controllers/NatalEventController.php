@@ -76,6 +76,16 @@ class NatalEventController extends Controller
                     ->latest('id')
                     ->first();
             }
+        } elseif (Schema::hasTable('natal_checkins')) {
+            // Guest via QR Scan: restore their last launched card from session
+            $ownedIds = session('natal_owned_checkin_ids', []);
+            if (!empty($ownedIds)) {
+                $myCheckin = NatalCheckin::with('members', 'school')
+                    ->where('event_year', $eventYear)
+                    ->whereIn('id', $ownedIds)
+                    ->latest('id')
+                    ->first();
+            }
         }
 
         // Gallery items (12 initial items for fast mobile loading) & 30-second cached stats
@@ -514,7 +524,19 @@ class NatalEventController extends Controller
 
         $owned = session('natal_owned_checkin_ids', []);
         if (!empty($owned)) {
-            return NatalCheckin::where('event_year', $year)->whereIn('id', $owned)->latest('id')->first();
+            $ownCheckin = NatalCheckin::where('event_year', $year)->whereIn('id', $owned)->latest('id')->first();
+            if ($ownCheckin) {
+                return $ownCheckin;
+            }
+        }
+
+        // Guest QR Scan solo check-in: if that exact student already has a solo (mandiri) photo, replace it cleanly
+        if (count($members) === 1 && ($members[0]['type'] ?? '') === 'student' && !empty($members[0]['id'])) {
+            return NatalCheckin::where('event_year', $year)
+                ->where('checkin_type', 'mandiri')
+                ->whereHas('members', fn ($m) => $m->where('member_type', 'student')->where('student_id', (int) $members[0]['id']))
+                ->latest('id')
+                ->first();
         }
 
         return null;

@@ -128,6 +128,11 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 relative z-10">
+            <a href="{{ route('admin.natal.poster-qr') }}" target="_blank"
+               class="natal-btn-pine px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                <i class="fas fa-qrcode" style="color: #fde047;"></i>
+                <span>Cetak Poster QR Absensi</span>
+            </a>
             <a href="{{ route('natal.index') }}" target="_blank"
                class="natal-btn-pine px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
                 <i class="fas fa-camera-retro" style="color: #fde047;"></i>
