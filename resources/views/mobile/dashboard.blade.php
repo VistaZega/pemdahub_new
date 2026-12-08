@@ -277,9 +277,49 @@
     <!-- 🕒 Compact Quick Presensi Bar (Guru / Pegawai / Siswa) -->
     @php
         $isNotCheckedOut = empty($todayAttendance) || !$todayAttendance->time_out || $todayAttendance->time_out === '00:00:00' || $todayAttendance->time_out === '00:00';
+        $isNatalMobileActive = \App\Models\NatalCheckin::isEventActiveForDashboard($user ?? auth()->user());
+        $myNatalMobileCheckin = null;
+        if ($isNatalMobileActive) {
+            if ($isStudentRole && !empty($student)) {
+                $myNatalMobileCheckin = \App\Models\NatalCheckin::findForStudent($student->id);
+            } elseif ($isTeacherRole && !empty($employee)) {
+                $myNatalMobileCheckin = \App\Models\NatalCheckin::findForEmployee($employee->id);
+            }
+        }
     @endphp
 
-    @if(($isTeacherRole || $isStudentRole) && (empty($todayAttendance) || $isNotCheckedOut))
+    @if(($isTeacherRole || $isStudentRole) && $isNatalMobileActive)
+    <div class="rounded-2xl p-3 shadow-lg flex items-center justify-between gap-2.5 transition-all"
+         style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div style="width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: rgba(254, 240, 138, 0.18); border: 1.5px solid rgba(254, 240, 138, 0.55); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;">
+                🎄
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-black truncate" style="color: #ffffff;">
+                        {{ $myNatalMobileCheckin ? 'Hadir Natal 2026!' : 'Absensi Perayaan Natal!' }}
+                    </span>
+                    @if($myNatalMobileCheckin)
+                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #10b981; color: #ffffff;">Sudah Hadir</span>
+                    @else
+                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #fbbf24; color: #1c1917;">Bebas GPS</span>
+                    @endif
+                </div>
+                <p class="text-[10px] font-bold truncate" style="color: #fef3c7;">
+                    {{ $myNatalMobileCheckin ? 'Buka & bagikan Kartu Ucapan Natalmu ke WA/IG/FB/TikTok' : 'Foto Studio Natal + Ucapan + Grup + Doorprize!' }}
+                </p>
+            </div>
+        </div>
+        <div class="shrink-0 flex items-center gap-1.5">
+            <a href="{{ route('natal.index', ['tab' => $myNatalMobileCheckin ? 'kartu' : 'studio']) }}"
+               style="padding: 0.45rem 0.85rem; border-radius: 0.75rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-size: 11px; font-weight: 900; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; box-shadow: 0 3px 10px rgba(0,0,0,0.25);">
+                <i class="fa-solid {{ $myNatalMobileCheckin ? 'fa-gift' : 'fa-camera-retro' }}"></i>
+                <span>{{ $myNatalMobileCheckin ? 'Kartu' : 'Absen Natal' }}</span>
+            </a>
+        </div>
+    </div>
+    @elseif(($isTeacherRole || $isStudentRole) && (empty($todayAttendance) || $isNotCheckedOut))
     <div class="bg-white rounded-2xl p-2.5 sm:p-3 border-2 border-slate-200/90 shadow-xs flex items-center justify-between gap-2.5 transition-all">
         <!-- Left: Status Icon & Quick Info -->
         <div class="flex items-center gap-2.5 min-w-0">

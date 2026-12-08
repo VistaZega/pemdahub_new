@@ -222,6 +222,33 @@
         </div>
     </div>
 
+    {{-- 1B. BANNER KHUSUS ABSENSI PERAYAAN NATAL (OTOMATIS MUNCUL 17 DES 2026 / TEST MODE) --}}
+    @if(!empty($isNatalActive))
+    <div class="sd-card" style="padding: 1.1rem 1.35rem; background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; box-shadow: 0 8px 20px rgba(127, 29, 29, 0.25);">
+        <div style="display: flex; align-items: center; gap: 0.9rem;">
+            <div style="width: 3rem; height: 3rem; border-radius: 0.9rem; background: rgba(254,240,138,0.18); border: 1.5px solid rgba(254,240,138,0.5); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
+                🎄
+            </div>
+            <div>
+                <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; background: #fbbf24; color: #1c1917; font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem;">
+                    Perayaan Natal Keluarga Besar Pembda Nias 2026 &bull; Bebas GPS &amp; Jam Masuk
+                </span>
+                <div style="font-size: 1.05rem; font-weight: 900; color: #ffffff;">
+                    {{ !empty($myNatalCheckin) ? 'Kehadiran Natal Kamu Sudah Tercatat! Lihat & Share Kartu Natalmu' : 'Yuk Absen Natal di Photo Studio & Ikuti Doorprize!' }}
+                </div>
+                <div style="font-size: 0.85rem; color: #fef3c7;">
+                    Ambil foto sendiri atau bareng grup, tulis ucapan Natal terbaik, dan bagikan ke WA, FB, IG, atau TikTok.
+                </div>
+            </div>
+        </div>
+        <a href="{{ route('natal.index', ['tab' => !empty($myNatalCheckin) ? 'kartu' : 'studio']) }}"
+           style="padding: 0.7rem 1.25rem; border-radius: 0.85rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-size: 0.9rem; font-weight: 900; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(0,0,0,0.22);">
+            <i class="fas {{ !empty($myNatalCheckin) ? 'fa-gift' : 'fa-camera-retro' }}"></i>
+            <span>{{ !empty($myNatalCheckin) ? 'Lihat & Share Kartu Natal' : 'Buka Absen & Photo Studio Natal' }}</span>
+        </a>
+    </div>
+    @endif
+
     {{-- 2. ALERT LIVE PEMBDATEMU (HANYA JIKA ADA KELAS LIVE) --}}
     @if(isset($activeMeetings) && $activeMeetings->isNotEmpty())
         @foreach($activeMeetings as $meetingCourse)

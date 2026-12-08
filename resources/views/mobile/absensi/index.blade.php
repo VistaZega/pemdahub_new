@@ -29,7 +29,29 @@
     @php
         $isPjjStudent = isset($student) && $student ? \App\Services\PjjEmergencyService::isPjjActiveForStudent($student) : false;
         $pjjConfig = \App\Services\PjjEmergencyService::getPjjConfig();
+        $isNatalMobileAbsensi = \App\Models\NatalCheckin::isEventActiveForDashboard(auth()->user());
     @endphp
+
+    @if($isNatalMobileAbsensi)
+        <div class="p-4 rounded-3xl shadow-lg space-y-3"
+             style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
+            <div class="flex items-center justify-between gap-2">
+                <span style="padding: 0.2rem 0.65rem; border-radius: 9999px; font-size: 10px; font-weight: 900; background: #fbbf24; color: #1c1917; text-transform: uppercase;">
+                    🎄 Perayaan Natal Pembda 2026
+                </span>
+                <span style="font-size: 10px; font-weight: 800; color: #fef08a;">Bebas GPS &amp; Jam</span>
+            </div>
+            <h3 style="font-size: 1rem; font-weight: 900; color: #ffffff; line-height: 1.25;">Absensi Khusus Photo Studio Natal Aktif!</h3>
+            <p style="font-size: 11px; color: #fef3c7; line-height: 1.45;">
+                Ambil foto (mandiri atau grup), tulis ucapan Selamat Natal, ikuti Doorprize, dan bagikan ke WA, FB, IG, atau TikTok. Kehadiran otomatis tercatat Hadir!
+            </p>
+            <a href="{{ route('natal.index') }}"
+               style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; padding: 0.75rem 1rem; border-radius: 0.9rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-size: 0.85rem; font-weight: 900; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
+                <i class="fa-solid fa-camera-retro"></i>
+                <span>Buka Absensi &amp; Photo Studio Natal &rarr;</span>
+            </a>
+        </div>
+    @endif
 
     <!-- GPS Presensi Card (UI/UX Pro Max Gradient Card) -->
     <div class="bg-gradient-to-br {{ $isPjjStudent && (!isset($activePkl) || !$activePkl) ? 'from-amber-600 via-orange-600 to-amber-700 shadow-amber-500/25' : 'from-emerald-600 via-teal-600 to-emerald-700 shadow-emerald-500/25' }} rounded-3xl p-5 text-white shadow-lg text-center relative overflow-hidden"

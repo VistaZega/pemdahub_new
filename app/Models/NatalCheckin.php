@@ -128,7 +128,7 @@ class NatalCheckin extends Model
     {
         try {
             $val = Setting::getValue('natal_event_enabled', true);
-            return (bool) $val;
+            return filter_var($val, FILTER_VALIDATE_BOOLEAN);
         } catch (\Throwable $e) {
             return true;
         }
@@ -137,7 +137,8 @@ class NatalCheckin extends Model
     public static function isTestMode(): bool
     {
         try {
-            return (bool) Setting::getValue('natal_event_test_mode', false);
+            $val = Setting::getValue('natal_event_test_mode', false);
+            return filter_var($val, FILTER_VALIDATE_BOOLEAN);
         } catch (\Throwable $e) {
             return false;
         }
