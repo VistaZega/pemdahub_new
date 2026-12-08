@@ -15,6 +15,9 @@ class NatalCheckin extends Model
     public const DEFAULT_EVENT_YEAR = 2026;
     public const DEFAULT_EVENT_DATE = '2026-12-17';
 
+    public const ADMIN_ROLES = ['superadmin', 'super_admin', 'admin', 'admin_sekolah', 'kepala_sekolah', 'yayasan'];
+    public const ACCESS_MODES = ['auto', 'committee_only', 'public_now'];
+
     public const WINNER_CATEGORIES = [
         'foto_pribadi_siswa_l_like'     => 'Foto Pribadi Terbaik • Siswa Putra (Like Terbanyak)',
         'foto_pribadi_siswa_p_like'     => 'Foto Pribadi Terbaik • Siswa Putri (Like Terbanyak)',
@@ -166,15 +169,98 @@ class NatalCheckin extends Model
         }
     }
 
+    public static function getAccessMode(): string
+    {
+        try {
+            $mode = (string) Setting::getValue('natal_access_mode', 'auto');
+            return in_array($mode, self::ACCESS_MODES, true) ? $mode : 'auto';
+        } catch (\Throwable $e) {
+            return 'auto';
+        }
+    }
+
+    /**
+     * User IDs of teachers/staff explicitly appointed as Natal Committee (Panitia).
+     *
+     * @return array<int>
+     */
+    public static function getCommitteeUserIds(): array
+    {
+        try {
+            $raw = Setting::getValue('natal_committee_user_ids', []);
+            if (is_string($raw)) {
+                $raw = json_decode($raw, true);
+            }
+            if (!is_array($raw)) {
+                return [];
+            }
+            return array_values(array_unique(array_filter(array_map('intval', $raw), fn ($id) => $id > 0)));
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public static function isCommitteeCanManageAdmin(): bool
+    {
+        try {
+            $val = Setting::getValue('natal_committee_admin_access', true);
+            return filter_var($val, FILTER_VALIDATE_BOOLEAN);
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
+
+    public static function isCoreAdmin(?User $user = null): bool
+    {
+        return (bool) ($user && in_array($user->role, self::ADMIN_ROLES, true));
+    }
+
+    public static function isCommitteeUser(?User $user = null): bool
+    {
+        if (!$user) {
+            return false;
+        }
+        return in_array((int) $user->id, self::getCommitteeUserIds(), true);
+    }
+
+    public static function isAdminOrCommittee(?User $user = null): bool
+    {
+        return self::isCoreAdmin($user) || self::isCommitteeUser($user);
+    }
+
+    /**
+     * Whether a user/visitor may open and interact with /natal portal.
+     */
+    public static function canAccessNatalPortal(?User $user = null): bool
+    {
+        if (!self::isEnabled()) {
+            return self::isAdminOrCommittee($user);
+        }
+        if (self::getAccessMode() === 'committee_only') {
+            return self::isAdminOrCommittee($user);
+        }
+        return true;
+    }
+
     /**
      * Active for dashboard Smart Switch:
      * - Enabled AND today matches event date (2026-12-17)
-     * - OR test_mode is enabled (for pre-event verification)
+     * - OR public_now / test_mode enabled
+     * - OR user is an appointed Panitia/Guru
      */
     public static function isEventActiveForDashboard(?User $user = null): bool
     {
         if (!self::isEnabled()) {
             return false;
+        }
+        if (self::isCommitteeUser($user)) {
+            return true;
+        }
+        if (self::getAccessMode() === 'committee_only') {
+            return self::isAdminOrCommittee($user);
+        }
+        if (self::getAccessMode() === 'public_now') {
+            return true;
         }
         if (now()->format('Y-m-d') === self::getEventDate()) {
             return true;
@@ -190,13 +276,19 @@ class NatalCheckin extends Model
         if (!self::isEnabled()) {
             return false;
         }
+        if (self::isAdminOrCommittee($user)) {
+            return true;
+        }
+        if (self::getAccessMode() === 'committee_only') {
+            return false;
+        }
+        if (self::getAccessMode() === 'public_now') {
+            return true;
+        }
         if (now()->format('Y-m-d') === self::getEventDate()) {
             return true;
         }
         if (self::isTestMode()) {
-            return true;
-        }
-        if ($user && in_array($user->role, ['superadmin', 'super_admin', 'admin', 'admin_sekolah', 'kepala_sekolah', 'yayasan'], true)) {
             return true;
         }
         return false;

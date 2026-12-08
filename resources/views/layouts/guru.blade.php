@@ -415,11 +415,28 @@
         $isPanitiaPkl = $user->isPanitiaPkl();
         $isPanitiaProyek = $user->isPanitiaProyek();
         $isPksOrPiket = $user->isPksOrPiket();
+        $isPanitiaNatal = \App\Models\NatalCheckin::isCommitteeUser($user);
     @endphp
-    @if($isPanitiaCbt || $isPanitiaPkl || $isPanitiaProyek || $isPksOrPiket)
+    @if($isPanitiaCbt || $isPanitiaPkl || $isPanitiaProyek || $isPksOrPiket || $isPanitiaNatal)
     <div class="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-t border-slate-200 mt-2">
         Tugas Tambahan & Panitia
     </div>
+    @endif
+
+    @if($isPanitiaNatal)
+    <a href="{{ route('natal.index') }}" class="menu-item flex items-center justify-between px-3 py-2 rounded-xl text-sm {{ request()->routeIs('natal.*') ? $ac : $nc }}">
+        <div class="flex items-center gap-3">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-white shadow-xs text-xs">🎄</div>
+            <span>Panitia Natal {{ \App\Models\NatalCheckin::getEventYear() }}</span>
+        </div>
+        <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Akses</span>
+    </a>
+    @if(\App\Models\NatalCheckin::isCommitteeCanManageAdmin())
+    <a href="{{ route('admin.natal.index') }}" class="menu-item flex items-center gap-3 px-3 py-2 rounded-xl text-sm {{ request()->routeIs('admin.natal.*') ? $ac : $nc }}">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-500 to-red-700 flex items-center justify-center text-white shadow-xs"><i class="fas fa-qrcode text-[10px]"></i></div>
+        <span>Panel Kurasi &amp; QR Natal</span>
+    </a>
+    @endif
     @endif
 
     @if($isPanitiaCbt)

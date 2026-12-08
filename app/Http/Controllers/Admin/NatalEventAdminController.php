@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee;
 use App\Models\NatalCheckin;
 use App\Models\NatalCheckinMember;
 use App\Models\School;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\NatalAttendanceService;
 use App\Services\NatalDoorprizeService;
 use Illuminate\Http\JsonResponse;
@@ -18,8 +20,19 @@ class NatalEventAdminController extends Controller
     protected function authorizeAdmin(): void
     {
         $user = auth()->user();
-        if (!$user || !in_array($user->role, ['superadmin', 'super_admin', 'admin', 'admin_sekolah', 'kepala_sekolah', 'yayasan'], true)) {
-            abort(403, 'Hanya Admin / Panitia yang dapat mengakses halaman ini.');
+        $isCoreAdmin = NatalCheckin::isCoreAdmin($user);
+        $isAuthorizedCommittee = NatalCheckin::isCommitteeUser($user) && NatalCheckin::isCommitteeCanManageAdmin();
+
+        if (!$user || (!$isCoreAdmin && !$isAuthorizedCommittee)) {
+            abort(403, 'Hanya Admin atau Panitia/Guru Natal yang ditunjuk yang dapat mengakses halaman ini.');
+        }
+    }
+
+    protected function authorizeCoreAdmin(): void
+    {
+        $user = auth()->user();
+        if (!NatalCheckin::isCoreAdmin($user)) {
+            abort(403, 'Hanya Admin / Kepala Sekolah / Yayasan yang dapat mengubah daftar Panitia & Aksesibilitas.');
         }
     }
 
@@ -30,6 +43,30 @@ class NatalEventAdminController extends Controller
         $eventYear = NatalCheckin::getEventYear();
         $isEnabled = NatalCheckin::isEnabled();
         $isTestMode = NatalCheckin::isTestMode();
+        $accessMode = NatalCheckin::getAccessMode();
+        $committeeUserIds = NatalCheckin::getCommitteeUserIds();
+        $committeeAdminAccess = NatalCheckin::isCommitteeCanManageAdmin();
+        $isCoreAdmin = NatalCheckin::isCoreAdmin(auth()->user());
+
+        $staffCandidates = Employee::with(['school', 'teacher', 'user'])
+            ->where('is_active', true)
+            ->whereNotNull('user_id')
+            ->whereHas('user', fn ($uq) => $uq->where('is_active', true))
+            ->orderBy('full_name')
+            ->get()
+            ->map(function (Employee $emp) {
+                $roleLabel = $emp->teacher ? 'Guru' : 'Pegawai/Staf';
+                return [
+                    'user_id' => (int) $emp->user_id,
+                    'name' => $emp->full_name,
+                    'role_label' => $roleLabel,
+                    'school_id' => $emp->school_id,
+                    'school_name' => $emp->school?->name ?? 'Yayasan Perguruan Pembda',
+                    'nip' => $emp->nip ?: $emp->employee_code,
+                ];
+            })
+            ->unique('user_id')
+            ->values();
 
         $schools = School::schoolsOnly()->orderBy('name')->get();
         $checkins = collect();
@@ -116,6 +153,11 @@ class NatalEventAdminController extends Controller
             'eventYear',
             'isEnabled',
             'isTestMode',
+            'accessMode',
+            'committeeUserIds',
+            'committeeAdminAccess',
+            'isCoreAdmin',
+            'staffCandidates',
             'schools',
             'schoolBreakdown',
             'leaderboards',
@@ -126,6 +168,7 @@ class NatalEventAdminController extends Controller
 
     public function updateSettings(Request $request)
     {
+        $this->authorizeAdmin();
         $validated = $request->validate([
             'natal_event_date' => 'required|date',
             'natal_event_enabled' => 'nullable',
@@ -139,8 +182,40 @@ class NatalEventAdminController extends Controller
         return back()->with('success', 'Pengaturan Acara Perayaan Natal berhasil diperbarui!');
     }
 
+    /**
+     * Save Accessibility & Appointed Committee (Panitia/Guru) settings.
+     */
+    public function updateAccessibility(Request $request)
+    {
+        $this->authorizeCoreAdmin();
+        $validated = $request->validate([
+            'natal_access_mode' => 'required|in:auto,committee_only,public_now',
+            'natal_committee_user_ids' => 'nullable|array',
+            'natal_committee_user_ids.*' => 'integer|exists:users,id',
+            'natal_committee_admin_access' => 'nullable',
+        ]);
+
+        $committeeIds = array_values(array_unique(array_map('intval', $validated['natal_committee_user_ids'] ?? [])));
+        Setting::setValue('natal_access_mode', $validated['natal_access_mode'], 'string', 'natal_event');
+        Setting::setValue('natal_committee_user_ids', $committeeIds, 'json', 'natal_event');
+        Setting::setValue('natal_committee_admin_access', $request->boolean('natal_committee_admin_access') ? '1' : '0', 'boolean', 'natal_event');
+
+        $modeLabels = [
+            'auto' => 'Otomatis (Hari Acara / Test Mode)',
+            'committee_only' => 'Khusus Admin & Panitia Ditunjuk',
+            'public_now' => 'Terbuka Penuh Sekarang',
+        ];
+
+        return back()->with(
+            'success',
+            'Pengaturan Aksesibilitas disimpan! Mode: ' . ($modeLabels[$validated['natal_access_mode']] ?? $validated['natal_access_mode'])
+            . ' • Total Panitia/Guru ditunjuk: ' . count($committeeIds) . ' orang.'
+        );
+    }
+
     public function toggleNomination(NatalCheckin $checkin): JsonResponse
     {
+        $this->authorizeAdmin();
         $checkin->update(['is_nominated' => !$checkin->is_nominated]);
 
         return response()->json([
@@ -182,6 +257,7 @@ class NatalEventAdminController extends Controller
 
     public function destroy(NatalCheckin $checkin, NatalAttendanceService $service)
     {
+        $this->authorizeAdmin();
         $service->deleteCheckin($checkin);
         return back()->with('success', 'Foto Natal berhasil dihapus dari galeri.');
     }

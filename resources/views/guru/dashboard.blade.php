@@ -180,6 +180,18 @@
                     <i class="fas fa-users" style="color: #fde047;"></i>
                     <span>Bantu Absen Siswa (Grup)</span>
                 </a>
+                @if(\App\Models\NatalCheckin::isCommitteeUser(Auth::user()) && \App\Models\NatalCheckin::isCommitteeCanManageAdmin())
+                <a href="{{ route('admin.natal.index') }}"
+                   style="padding: 0.65rem 1.05rem; border-radius: 0.75rem; background: rgba(67, 56, 202, 0.92); color: #ffffff; border: 1.5px solid #a5b4fc; font-weight: 800; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem;">
+                    <i class="fas fa-user-shield" style="color: #fde047;"></i>
+                    <span>Panel Panitia &amp; QR</span>
+                </a>
+                @endif
+                <a href="{{ route('natal.panduan') }}" target="_blank"
+                   style="padding: 0.65rem 0.9rem; border-radius: 0.75rem; background: rgba(255,255,255,0.14); color: #fef3c7; border: 1px solid rgba(254,240,138,0.4); font-weight: 700; font-size: 0.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem;">
+                    <i class="fas fa-book-open"></i>
+                    <span>Panduan</span>
+                </a>
             </div>
         </div>
     </div>

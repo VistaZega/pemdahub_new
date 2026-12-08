@@ -22,6 +22,9 @@ class NatalEventController extends Controller
         $user = Auth::user();
         $eventDate = NatalCheckin::getEventDate();
         $eventYear = NatalCheckin::getEventYear();
+        $accessMode = NatalCheckin::getAccessMode();
+        $isCommitteeOrAdmin = NatalCheckin::isAdminOrCommittee($user);
+        $canAccessPortal = NatalCheckin::canAccessNatalPortal($user);
         $canSubmit = NatalCheckin::canSubmitCheckin($user);
         $isTestMode = NatalCheckin::isTestMode();
 
@@ -141,6 +144,9 @@ class NatalEventController extends Controller
             'stats',
             'eventDate',
             'eventYear',
+            'accessMode',
+            'isCommitteeOrAdmin',
+            'canAccessPortal',
             'canSubmit',
             'isTestMode',
             'likedIds',
@@ -151,10 +157,28 @@ class NatalEventController extends Controller
     }
 
     /**
+     * Manual Book (Panduan Penggunaan Lengkap) untuk Siswa, Guru, & Panitia Natal.
+     */
+    public function panduan()
+    {
+        $eventDate = NatalCheckin::getEventDate();
+        $eventYear = NatalCheckin::getEventYear();
+        $schools = School::schoolsOnly()->orderBy('name')->get();
+        $targetUrl = url('/natal');
+        $isCommitteeOrAdmin = NatalCheckin::isAdminOrCommittee(Auth::user());
+
+        return view('natal.panduan', compact('eventDate', 'eventYear', 'schools', 'targetUrl', 'isCommitteeOrAdmin'));
+    }
+
+    /**
      * AJAX member search for tagging self or group members (students or employees).
      */
     public function searchMembers(Request $request): JsonResponse
     {
+        if (!NatalCheckin::canAccessNatalPortal(Auth::user())) {
+            return response()->json(['items' => [], 'message' => 'Akses dibatasi khusus Panitia Natal.'], 403);
+        }
+
         $type = $request->query('type', 'student');
         $q = trim((string) $request->query('q', ''));
         $schoolId = $request->query('school_id');
@@ -243,9 +267,13 @@ class NatalEventController extends Controller
     public function launch(Request $request, NatalAttendanceService $service): JsonResponse
     {
         if (!NatalCheckin::canSubmitCheckin(Auth::user())) {
+            $msg = NatalCheckin::getAccessMode() === 'committee_only'
+                ? 'Halaman Absensi Natal saat ini dikunci khusus untuk Admin & Panitia/Guru yang ditunjuk.'
+                : 'Absensi Perayaan Natal dibuka pada tanggal ' . NatalCheckin::getEventDate() . '.';
+
             return response()->json([
                 'success' => false,
-                'message' => 'Absensi Perayaan Natal dibuka pada tanggal ' . NatalCheckin::getEventDate() . '.',
+                'message' => $msg,
             ], 403);
         }
 
@@ -561,7 +589,7 @@ class NatalEventController extends Controller
     {
         $user = Auth::user();
         if ($user) {
-            if (in_array($user->role, ['superadmin', 'super_admin', 'admin', 'admin_sekolah', 'kepala_sekolah', 'yayasan'], true)) {
+            if (NatalCheckin::isAdminOrCommittee($user)) {
                 return true;
             }
             if ($checkin->submitted_by_user_id && $checkin->submitted_by_user_id === $user->id) {

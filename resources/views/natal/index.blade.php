@@ -94,8 +94,18 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[10px] text-emerald-300 font-bold hidden sm:inline"><i class="fas fa-users mr-1"></i><span id="statParticipants">{{ $stats['total_participants'] }}</span> Hadir</span>
+                <a href="{{ route('natal.panduan') }}" target="_blank" title="Manual Book & Panduan Absensi"
+                   class="px-2 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-[10px] font-extrabold text-amber-200 border border-amber-400/35">
+                    <i class="fas fa-book-open mr-1"></i>Panduan
+                </a>
+                @if(!empty($isCommitteeOrAdmin) && (\App\Models\NatalCheckin::isCoreAdmin(Auth::user()) || \App\Models\NatalCheckin::isCommitteeCanManageAdmin()))
+                    <a href="{{ route('admin.natal.index') }}" title="Panel Panitia & Kurasi"
+                       class="px-2 py-1 rounded-lg bg-indigo-500/30 hover:bg-indigo-500/45 text-[10px] font-extrabold text-indigo-100 border border-indigo-400/45">
+                        <i class="fas fa-user-shield mr-1"></i>Panitia
+                    </a>
+                @endif
                 @auth
                     @php
                         $dashUrl = match(Auth::user()->role) {
@@ -117,6 +127,7 @@
         </div>
 
         {{-- 3 COMPACT MAIN TABS --}}
+        @if($canAccessPortal)
         <div class="header-tabs-row max-w-xl mx-auto px-3 pb-2">
             <div class="grid grid-cols-3 gap-1 bg-slate-900/90 p-0.5 rounded-xl border border-white/10">
                 <button type="button" onclick="switchTab('studio')" id="tabBtn-studio"
@@ -133,9 +144,42 @@
                 </button>
             </div>
         </div>
+        @endif
     </header>
 
     <main id="natalMain" class="relative z-10 max-w-xl mx-auto px-3 pt-2.5 space-y-3 transition-all">
+        @if(!$canAccessPortal)
+            <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-4 border-amber-400/50 mt-4">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-3xl">
+                    🔒
+                </div>
+                <div class="space-y-1.5">
+                    <div class="text-xs font-black uppercase tracking-wider text-amber-300">Mode Akses Terbatas</div>
+                    <h1 class="text-lg font-black text-white">Halaman Absensi Natal Dikhususkan untuk Panitia &amp; Admin</h1>
+                    <p class="text-xs text-slate-300 leading-relaxed max-w-md mx-auto">
+                        @if(($accessMode ?? 'auto') === 'committee_only')
+                            Saat ini halaman <strong>perguruanpembda.com/natal</strong> sedang diatur khusus untuk <strong>Admin &amp; Panitia/Guru yang ditunjuk</strong>. Silakan login dengan akun Panitia/Guru Anda, atau hubungi panitia di meja registrasi.
+                        @else
+                            Fitur Absensi Perayaan Natal saat ini sedang dinonaktifkan oleh Admin. Jadwal acara resmi: <strong>{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('d F Y') }}</strong>.
+                        @endif
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                    @guest
+                        <a href="{{ route('login') }}" class="christmas-btn px-5 py-2.5 rounded-xl text-xs font-black text-white inline-flex items-center gap-2">
+                            <i class="fas fa-right-to-bracket text-amber-300"></i>
+                            <span>Login Akun Panitia / Guru</span>
+                        </a>
+                    @endguest
+                    <a href="{{ route('natal.panduan') }}" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold text-amber-200 border border-amber-400/35 inline-flex items-center gap-2">
+                        <i class="fas fa-book-open"></i><span>Baca Manual Book</span>
+                    </a>
+                    <a href="{{ url('/') }}" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/15 inline-flex items-center gap-2">
+                        <i class="fas fa-home"></i><span>Beranda</span>
+                    </a>
+                </div>
+            </div>
+        @else
         @if(!$canSubmit)
             <div class="glass-card rounded-xl p-2.5 border-amber-400/50 bg-amber-950/40 text-amber-100 text-[11px] flex items-center gap-2">
                 <i class="fas fa-calendar-alt text-amber-400"></i>
@@ -706,6 +750,7 @@
                 </button>
             </div>
         </section>
+        @endif
     </main>
 
     {{-- FULL-VIEW LIGHTBOX MODAL FOR GALLERY THUMBNAILS --}}
@@ -945,6 +990,7 @@
         })();
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (!document.getElementById('tab-studio')) return;
             renderPresetStrips();
             if (activeParticipant) {
                 selectedMembers = [activeParticipant];
