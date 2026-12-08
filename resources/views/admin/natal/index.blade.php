@@ -105,6 +105,16 @@
         border-left: 4px solid #991b1b;
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
+    .natal-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.875rem;
+    }
+    @media (min-width: 1024px) {
+        .natal-kpi-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
 </style>
 
 <div class="natal-admin-wrap space-y-6">
@@ -164,7 +174,7 @@
 
     {{-- STATS ROW (FULL WIDTH & RINGKAS) --}}
     <div class="space-y-3.5">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="natal-kpi-grid">
             <div class="natal-kpi-card" style="border-top-color: #15803d;">
                 <div style="font-size: 0.75rem; font-weight: 700; color: #475569;">Siswa Hadir</div>
                 <div style="font-size: 1.75rem; font-weight: 900; color: #15803d; margin-top: 0.2rem;">{{ $stats['total_students'] }}</div>

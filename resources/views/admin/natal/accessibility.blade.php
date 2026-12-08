@@ -2,6 +2,61 @@
 @section('title', 'Pengaturan Aksesibilitas & Panitia Natal ' . $eventYear)
 
 @section('content')
+<style>
+    .natal-acc-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: start;
+    }
+    @media (min-width: 960px) {
+        .natal-acc-grid {
+            grid-template-columns: 330px minmax(0, 1fr);
+        }
+    }
+    .natal-mode-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+    @media (min-width: 768px) {
+        .natal-mode-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    .natal-cand-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.5rem;
+        max-height: 22rem;
+        overflow-y: auto;
+        padding: 0.6rem;
+        border-radius: 0.85rem;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+    }
+    @media (min-width: 640px) {
+        .natal-cand-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1120px) {
+        .natal-cand-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    .committee-candidate-item {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+    }
+    .committee-candidate-item:hover {
+        border-color: #6366f1;
+    }
+    .committee-candidate-item.is-selected {
+        background: #eef2ff;
+        border-color: #4f46e5;
+    }
+</style>
 @php
     $selectedCommitteeList = $staffCandidates->whereIn('user_id', $committeeUserIds)->values();
     $modeLabelMap = [
@@ -52,8 +107,8 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-        {{-- KIRI (1/3): PENGATURAN SMART SWITCH ACARA --}}
+    <div class="natal-acc-grid">
+        {{-- KIRI (330px di desktop): PENGATURAN SMART SWITCH ACARA --}}
         <form action="{{ route('admin.natal.settings') }}" method="POST"
               class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #b91c1c;">
             @csrf
@@ -86,8 +141,8 @@
             </button>
         </form>
 
-        {{-- KANAN (2/3): PENGATURAN AKSESIBILITAS & PENUNJUKAN PANITIA / GURU --}}
-        <div class="xl:col-span-2 bg-white rounded-2xl p-5 border border-indigo-200 shadow-sm space-y-4" style="border-top: 4px solid #4338ca;">
+        {{-- KANAN (melebar penuh mengisi sisa layar): PENGATURAN AKSESIBILITAS & PENUNJUKAN PANITIA / GURU --}}
+        <div class="bg-white rounded-2xl p-5 border border-indigo-200 shadow-sm space-y-4" style="border-top: 4px solid #4338ca;">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -116,8 +171,9 @@
                     <div class="text-xs font-extrabold text-slate-800 mb-2">
                         1. Mode Akses Halaman <code>perguruanpembda.com/natal</code>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <label class="p-3 rounded-xl border-2 cursor-pointer transition {{ $accessMode === 'auto' ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300' }}">
+                    <div class="natal-mode-grid">
+                        <label class="p-3 rounded-xl border-2 cursor-pointer transition"
+                               style="{{ $accessMode === 'auto' ? 'border-color:#10b981;background:#ecfdf5;' : 'border-color:#e2e8f0;background:#f8fafc;' }}">
                             <div class="flex items-start gap-2.5">
                                 <input type="radio" name="natal_access_mode" value="auto" {{ $accessMode === 'auto' ? 'checked' : '' }} class="mt-0.5">
                                 <div>
@@ -127,7 +183,8 @@
                             </div>
                         </label>
 
-                        <label class="p-3 rounded-xl border-2 cursor-pointer transition {{ $accessMode === 'committee_only' ? 'border-amber-500 bg-amber-50/80' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300' }}">
+                        <label class="p-3 rounded-xl border-2 cursor-pointer transition"
+                               style="{{ $accessMode === 'committee_only' ? 'border-color:#f59e0b;background:#fffbeb;' : 'border-color:#e2e8f0;background:#f8fafc;' }}">
                             <div class="flex items-start gap-2.5">
                                 <input type="radio" name="natal_access_mode" value="committee_only" {{ $accessMode === 'committee_only' ? 'checked' : '' }} class="mt-0.5">
                                 <div>
@@ -137,7 +194,8 @@
                             </div>
                         </label>
 
-                        <label class="p-3 rounded-xl border-2 cursor-pointer transition {{ $accessMode === 'public_now' ? 'border-sky-500 bg-sky-50/80' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300' }}">
+                        <label class="p-3 rounded-xl border-2 cursor-pointer transition"
+                               style="{{ $accessMode === 'public_now' ? 'border-color:#0ea5e9;background:#f0f9ff;' : 'border-color:#e2e8f0;background:#f8fafc;' }}">
                             <div class="flex items-start gap-2.5">
                                 <input type="radio" name="natal_access_mode" value="public_now" {{ $accessMode === 'public_now' ? 'checked' : '' }} class="mt-0.5">
                                 <div>
@@ -190,10 +248,10 @@
                     </div>
 
                     {{-- DAFTAR KANDIDAT GURU / PEGAWAI --}}
-                    <div id="committeeCandidateGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-white">
+                    <div id="committeeCandidateGrid" class="natal-cand-grid">
                         @foreach($staffCandidates as $cand)
                             @php $isChecked = in_array($cand['user_id'], $committeeUserIds, true); @endphp
-                            <label class="committee-candidate-item flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition {{ $isChecked ? 'bg-indigo-50 border-indigo-400' : 'bg-slate-50/60 border-slate-200 hover:border-indigo-300' }}"
+                            <label class="committee-candidate-item flex items-start gap-2 p-2.5 rounded-lg cursor-pointer transition {{ $isChecked ? 'is-selected' : '' }}"
                                    data-name="{{ strtolower($cand['name'] . ' ' . ($cand['nip'] ?? '')) }}"
                                    data-school="{{ strtolower($cand['school_name']) }}">
                                 <input type="checkbox"
@@ -271,11 +329,9 @@
         document.querySelectorAll('.committee-candidate-item').forEach(card => {
             const cb = card.querySelector('.committee-checkbox');
             if (cb && cb.checked) {
-                card.classList.remove('bg-slate-50/60', 'border-slate-200');
-                card.classList.add('bg-indigo-50', 'border-indigo-400');
+                card.classList.add('is-selected');
             } else {
-                card.classList.add('bg-slate-50/60', 'border-slate-200');
-                card.classList.remove('bg-indigo-50', 'border-indigo-400');
+                card.classList.remove('is-selected');
             }
         });
 
