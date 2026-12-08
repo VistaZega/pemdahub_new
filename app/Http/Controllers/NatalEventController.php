@@ -12,6 +12,7 @@ use App\Services\NatalAttendanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class NatalEventController extends Controller
@@ -77,8 +78,9 @@ class NatalEventController extends Controller
             }
         }
 
-        // Gallery items & quick stats
+        // Gallery items (12 initial items for fast mobile loading) & 30-second cached stats
         $gallery = collect();
+        $galleryHasMore = false;
         $stats = [
             'total_photos' => 0,
             'total_participants' => 0,
@@ -87,22 +89,32 @@ class NatalEventController extends Controller
         ];
 
         if (Schema::hasTable('natal_checkins')) {
-            $gallery = NatalCheckin::with(['members', 'school'])
+            $paginator = NatalCheckin::with(['members', 'school'])
                 ->where('event_year', $eventYear)
                 ->latest('checked_in_at')
-                ->limit(48)
-                ->get();
+                ->paginate(12);
 
-            $stats['total_photos'] = NatalCheckin::where('event_year', $eventYear)->count();
-            $stats['total_students'] = NatalCheckinMember::where('event_year', $eventYear)
-                ->where('member_type', 'student')
-                ->distinct('student_id')
-                ->count('student_id');
-            $stats['total_employees'] = NatalCheckinMember::where('event_year', $eventYear)
-                ->where('member_type', 'employee')
-                ->distinct('employee_id')
-                ->count('employee_id');
-            $stats['total_participants'] = $stats['total_students'] + $stats['total_employees'];
+            $gallery = collect($paginator->items());
+            $galleryHasMore = $paginator->hasMorePages();
+
+            $stats = Cache::remember("natal_stats_{$eventYear}", 30, function () use ($eventYear) {
+                $totalPhotos = NatalCheckin::where('event_year', $eventYear)->count();
+                $totalStudents = NatalCheckinMember::where('event_year', $eventYear)
+                    ->where('member_type', 'student')
+                    ->distinct('student_id')
+                    ->count('student_id');
+                $totalEmployees = NatalCheckinMember::where('event_year', $eventYear)
+                    ->where('member_type', 'employee')
+                    ->distinct('employee_id')
+                    ->count('employee_id');
+
+                return [
+                    'total_photos' => $totalPhotos,
+                    'total_students' => $totalStudents,
+                    'total_employees' => $totalEmployees,
+                    'total_participants' => $totalStudents + $totalEmployees,
+                ];
+            });
         }
 
         $likedIds = session('natal_liked_ids', []);
@@ -114,6 +126,7 @@ class NatalEventController extends Controller
             'currentParticipant',
             'myCheckin',
             'gallery',
+            'galleryHasMore',
             'stats',
             'eventDate',
             'eventYear',
@@ -244,6 +257,7 @@ class NatalEventController extends Controller
 
         try {
             $checkin = $service->launchCheckin($validated, Auth::user());
+            Cache::forget('natal_stats_' . NatalCheckin::getEventYear());
 
             // Save checkin ID in session so guest/quick-checkin users can also edit/view their card
             $ownedIds = session('natal_owned_checkin_ids', []);
@@ -317,6 +331,7 @@ class NatalEventController extends Controller
         }
 
         $service->deleteCheckin($checkin);
+        Cache::forget('natal_stats_' . $checkin->event_year);
 
         return response()->json([
             'success' => true,
@@ -351,7 +366,7 @@ class NatalEventController extends Controller
     }
 
     /**
-     * Lightweight JSON feed for Live Gallery & Stage Projector auto-refresh.
+     * Paginated & searchable JSON feed for Live Gallery (scalable for 1500+ students).
      */
     public function galleryJson(Request $request): JsonResponse
     {
@@ -365,6 +380,17 @@ class NatalEventController extends Controller
         if ($request->filled('checkin_type') && in_array($request->checkin_type, ['mandiri', 'grup'], true)) {
             $query->where('checkin_type', $request->checkin_type);
         }
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(function ($sub) use ($q) {
+                $sub->where('greeting_message', 'like', "%{$q}%")
+                    ->orWhere('pose_tag', 'like', "%{$q}%")
+                    ->orWhereHas('members', function ($mq) use ($q) {
+                        $mq->where('member_name', 'like', "%{$q}%")
+                           ->orWhere('member_label', 'like', "%{$q}%");
+                    });
+            });
+        }
 
         $sort = $request->query('sort', 'latest');
         if ($sort === 'popular') {
@@ -373,9 +399,17 @@ class NatalEventController extends Controller
             $query->latest('checked_in_at');
         }
 
-        $items = $query->limit(60)->get()->map(fn (NatalCheckin $c) => $this->formatCheckinResponse($c));
+        $perPage = min(24, max(6, (int) $request->query('per_page', 12)));
+        $paginator = $query->paginate($perPage);
+        $items = collect($paginator->items())->map(fn (NatalCheckin $c) => $this->formatCheckinResponse($c))->values();
 
-        return response()->json(['items' => $items]);
+        return response()->json([
+            'items' => $items,
+            'total' => $paginator->total(),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'has_more' => $paginator->hasMorePages(),
+        ]);
     }
 
     protected function canManageCheckin(NatalCheckin $checkin): bool

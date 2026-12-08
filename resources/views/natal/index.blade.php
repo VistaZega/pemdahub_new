@@ -156,10 +156,11 @@
                         </h2>
                         <p class="text-[11px] text-slate-300">Bebas jarak GPS & bebas jam masuk — langsung tercatat Hadir!</p>
                     </div>
-                    {{-- Aspect Ratio Switcher --}}
+                    {{-- Aspect Ratio Switcher: Story 9:16 | Feed 1:1 | Landscape 16:9 --}}
                     <div class="flex items-center bg-slate-900 rounded-xl p-0.5 border border-white/10 text-[11px] font-bold shrink-0">
-                        <button type="button" onclick="setRatio('9:16')" id="ratioBtn-916" class="px-2.5 py-1 rounded-lg chip-active">9:16</button>
-                        <button type="button" onclick="setRatio('1:1')" id="ratioBtn-11" class="px-2.5 py-1 rounded-lg text-slate-300">1:1</button>
+                        <button type="button" onclick="setRatio('9:16')" id="ratioBtn-916" class="px-2 py-1 rounded-lg chip-active" title="Story / TikTok">9:16</button>
+                        <button type="button" onclick="setRatio('1:1')" id="ratioBtn-11" class="px-2 py-1 rounded-lg text-slate-300" title="Feed IG / FB">1:1</button>
+                        <button type="button" onclick="setRatio('16:9')" id="ratioBtn-169" class="px-2 py-1 rounded-lg text-slate-300" title="Landscape / Grup">16:9</button>
                     </div>
                 </div>
 
@@ -190,7 +191,7 @@
 
                 {{-- Live Canvas Container --}}
                 <div id="canvasPreviewWrap" class="hidden space-y-3">
-                    <div class="relative mx-auto rounded-2xl overflow-hidden shadow-2xl border border-amber-400/40 bg-slate-950" style="max-width: 340px;">
+                    <div id="canvasFrameBox" class="relative mx-auto rounded-2xl overflow-hidden shadow-2xl border border-amber-400/40 bg-slate-950 transition-all" style="max-width: 340px;">
                         <canvas id="studioCanvas" class="w-full h-auto block"></canvas>
                     </div>
 
@@ -544,25 +545,33 @@
         </section>
 
         {{-- ================================================================= --}}
-        {{-- TAB 3: GALERI LIVE & UCAPAN NATAL (+ APPRECIATION LIKE)           --}}
+        {{-- TAB 3: GALERI LIVE & UCAPAN NATAL (+ SEARCH & LOAD MORE 1500+)    --}}
         {{-- ================================================================= --}}
         <section id="tab-galeri" class="hidden space-y-3.5">
-            <div class="glass-card rounded-2xl p-3 flex flex-wrap items-center gap-2">
-                <select id="galSchool" onchange="refreshGallery()" class="flex-1 min-w-[130px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
-                    <option value="">Semua Unit</option>
-                    @foreach($schools as $sch)
-                        <option value="{{ $sch->id }}">{{ $sch->name }}</option>
-                    @endforeach
-                </select>
-                <select id="galType" onchange="refreshGallery()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
-                    <option value="">Semua</option>
-                    <option value="mandiri">Mandiri</option>
-                    <option value="grup">Grup</option>
-                </select>
-                <select id="galSort" onchange="refreshGallery()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
-                    <option value="latest">Terbaru</option>
-                    <option value="popular">Terpopuler ❤️</option>
-                </select>
+            <div class="glass-card rounded-2xl p-3 space-y-2">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="galSearch" oninput="debouncedGallerySearch()"
+                           placeholder="Cari nama siswa, kelas, guru, atau ucapan..."
+                           class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="galSchool" onchange="refreshGallery(true)" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                        <option value="">Semua Unit</option>
+                        @foreach($schools as $sch)
+                            <option value="{{ $sch->id }}">{{ $sch->name }}</option>
+                        @endforeach
+                    </select>
+                    <select id="galType" onchange="refreshGallery(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                        <option value="">Semua</option>
+                        <option value="mandiri">Mandiri</option>
+                        <option value="grup">Grup</option>
+                    </select>
+                    <select id="galSort" onchange="refreshGallery(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                        <option value="latest">Terbaru</option>
+                        <option value="popular">Terpopuler ❤️</option>
+                    </select>
+                </div>
             </div>
 
             <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -600,6 +609,14 @@
                         Jadilah yang pertama meluncurkan Foto & Ucapan Natal Keluarga Besar Pembda Nias! 🎄
                     </div>
                 @endforelse
+            </div>
+
+            {{-- Load More Button (Scalable Pagination) --}}
+            <div id="galleryLoadMoreWrap" class="{{ !empty($galleryHasMore) ? '' : 'hidden' }} text-center pt-2">
+                <button type="button" id="galleryLoadMoreBtn" onclick="loadMoreGallery()"
+                        class="px-6 py-2.5 rounded-2xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs font-extrabold inline-flex items-center gap-2">
+                    <i class="fas fa-angles-down"></i><span>Muat Foto Lainnya</span>
+                </button>
             </div>
         </section>
     </main>
@@ -784,8 +801,13 @@
         // ====== EDITOR STATE CONTROLS ======
         function setRatio(r) {
             editorState.ratio = r;
-            document.getElementById('ratioBtn-916').className = 'px-2.5 py-1 rounded-lg ' + (r === '9:16' ? 'chip-active' : 'text-slate-300');
-            document.getElementById('ratioBtn-11').className = 'px-2.5 py-1 rounded-lg ' + (r === '1:1' ? 'chip-active' : 'text-slate-300');
+            document.getElementById('ratioBtn-916').className = 'px-2 py-1 rounded-lg ' + (r === '9:16' ? 'chip-active' : 'text-slate-300');
+            document.getElementById('ratioBtn-11').className = 'px-2 py-1 rounded-lg ' + (r === '1:1' ? 'chip-active' : 'text-slate-300');
+            document.getElementById('ratioBtn-169').className = 'px-2 py-1 rounded-lg ' + (r === '16:9' ? 'chip-active' : 'text-slate-300');
+            const frameBox = document.getElementById('canvasFrameBox');
+            if (frameBox) {
+                frameBox.style.maxWidth = (r === '16:9') ? '100%' : '340px';
+            }
             renderCanvas();
         }
 
@@ -880,7 +902,8 @@
             if (!rawImageObj) return;
             const canvas = document.getElementById('studioCanvas');
             const isStory = editorState.ratio === '9:16';
-            const W = 1080;
+            const isLandscape = editorState.ratio === '16:9';
+            const W = isLandscape ? 1920 : 1080;
             const H = isStory ? 1920 : 1080;
             canvas.width = W;
             canvas.height = H;
@@ -911,11 +934,11 @@
             // Define photo viewport
             let px = 0, py = 0, pw = W, ph = H;
             if (f === 'retro_polaroid') {
-                // Polaroid white card
-                const cardMargin = 64;
-                const cardTop = isStory ? 170 : 48;
+                // Polaroid white card (adapts for 9:16, 1:1, and 16:9 Landscape)
+                const cardMargin = isLandscape ? 90 : 64;
+                const cardTop = isStory ? 170 : (isLandscape ? 88 : 48);
                 const cardW = W - cardMargin * 2;
-                const cardH = isStory ? 1480 : 960;
+                const cardH = isStory ? 1480 : (isLandscape ? 930 : 960);
                 ctx.save();
                 ctx.shadowColor = 'rgba(0,0,0,0.45)';
                 ctx.shadowBlur = 40;
@@ -926,9 +949,9 @@
                 ctx.restore();
 
                 px = cardMargin + 36;
-                py = cardTop + 36;
+                py = cardTop + 32;
                 pw = cardW - 72;
-                ph = isStory ? 1050 : 660;
+                ph = isStory ? 1050 : (isLandscape ? 650 : 660);
             } else if (f === 'royal_christmas' || f === 'starry_pembda') {
                 px = 36; py = 36; pw = W - 72; ph = H - 72;
             }
@@ -1494,49 +1517,88 @@
             } catch (e) {}
         }
 
-        async function refreshGallery() {
+        // ====== LIVE GALLERY (SEARCH + PAGINATED LOAD MORE FOR 1500+ STUDENTS) ======
+        let galleryPage = 1;
+        let galleryHasMore = @js(!empty($galleryHasMore));
+        let gallerySearchTimer = null;
+
+        function debouncedGallerySearch() {
+            clearTimeout(gallerySearchTimer);
+            gallerySearchTimer = setTimeout(() => refreshGallery(true), 300);
+        }
+
+        function renderGalleryCardHtml(item) {
+            return `
+                <article class="glass-card rounded-2xl overflow-hidden flex flex-col">
+                    <div class="relative bg-slate-950">
+                        <img src="${item.rendered_photo_url}" alt="Foto Natal" loading="lazy" class="w-full h-64 object-cover">
+                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-950/75 text-[10px] font-extrabold text-amber-300 border border-amber-400/30">
+                            ${item.checkin_type === 'grup' ? '👥 Grup (' + item.members.length + ')' : '🎄 Mandiri'}
+                        </span>
+                        ${item.winner_category_label ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow">🏆 ${escapeHtml(item.winner_category_label)}</span>` : ''}
+                    </div>
+                    <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs font-extrabold text-white line-clamp-1">${escapeHtml(item.display_names)}</div>
+                            <div class="text-[10px] text-amber-300/90 font-semibold">${escapeHtml(item.school_name)} &bull; ${escapeHtml(item.checked_in_at)}</div>
+                            <p class="text-xs text-slate-200 mt-1.5 italic line-clamp-3">"${escapeHtml(item.greeting_message)}"</p>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                            <span class="text-[10px] text-slate-400 font-semibold">${escapeHtml(item.pose_tag || 'Natal Pembda 2026')}</span>
+                            <button type="button" onclick="toggleLike(${item.id}, this)"
+                                    class="px-2.5 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1 transition bg-white/10 text-slate-200 hover:bg-white/20">
+                                <i class="fas fa-heart text-rose-400"></i>
+                                <span class="like-count">${item.likes_count}</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        async function refreshGallery(reset = true) {
+            if (reset) galleryPage = 1;
+            const q = (document.getElementById('galSearch')?.value || '').trim();
             const school_id = document.getElementById('galSchool').value;
             const checkin_type = document.getElementById('galType').value;
             const sort = document.getElementById('galSort').value;
-            const params = new URLSearchParams({ school_id, checkin_type, sort });
+            const params = new URLSearchParams({ q, school_id, checkin_type, sort, page: galleryPage, per_page: 12 });
+
+            const loadMoreBtn = document.getElementById('galleryLoadMoreBtn');
+            if (loadMoreBtn) loadMoreBtn.disabled = true;
 
             try {
                 const res = await fetch(`${ROUTES.gallery}?${params.toString()}`);
                 const data = await res.json();
                 const items = data.items || [];
-                document.getElementById('statPhotos').textContent = items.length;
-                const grid = document.getElementById('galleryGrid');
-                if (!items.length) {
-                    grid.innerHTML = '<div class="col-span-full glass-card rounded-3xl p-8 text-center text-xs text-slate-300">Belum ada foto sesuai filter ini.</div>';
-                    return;
+                galleryHasMore = Boolean(data.has_more);
+
+                if (typeof data.total === 'number' && !q && !school_id && !checkin_type) {
+                    document.getElementById('statPhotos').textContent = data.total;
                 }
-                grid.innerHTML = items.map(item => `
-                    <article class="glass-card rounded-2xl overflow-hidden flex flex-col">
-                        <div class="relative bg-slate-950">
-                            <img src="${item.rendered_photo_url}" alt="Foto Natal" loading="lazy" class="w-full h-64 object-cover">
-                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-950/75 text-[10px] font-extrabold text-amber-300 border border-amber-400/30">
-                                ${item.checkin_type === 'grup' ? '👥 Grup (' + item.members.length + ')' : '🎄 Mandiri'}
-                            </span>
-                            ${item.winner_category_label ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow">🏆 ${escapeHtml(item.winner_category_label)}</span>` : ''}
-                        </div>
-                        <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
-                            <div>
-                                <div class="text-xs font-extrabold text-white line-clamp-1">${escapeHtml(item.display_names)}</div>
-                                <div class="text-[10px] text-amber-300/90 font-semibold">${escapeHtml(item.school_name)} &bull; ${escapeHtml(item.checked_in_at)}</div>
-                                <p class="text-xs text-slate-200 mt-1.5 italic line-clamp-3">"${escapeHtml(item.greeting_message)}"</p>
-                            </div>
-                            <div class="flex items-center justify-between pt-2 border-t border-white/10">
-                                <span class="text-[10px] text-slate-400 font-semibold">${escapeHtml(item.pose_tag || 'Natal Pembda 2026')}</span>
-                                <button type="button" onclick="toggleLike(${item.id}, this)"
-                                        class="px-2.5 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1 transition bg-white/10 text-slate-200 hover:bg-white/20">
-                                    <i class="fas fa-heart text-rose-400"></i>
-                                    <span class="like-count">${item.likes_count}</span>
-                                </button>
-                            </div>
-                        </div>
-                    </article>
-                `).join('');
-            } catch (e) {}
+
+                const grid = document.getElementById('galleryGrid');
+                if (reset && !items.length) {
+                    grid.innerHTML = '<div class="col-span-full glass-card rounded-3xl p-8 text-center text-xs text-slate-300">Belum ada foto sesuai pencarian / filter ini.</div>';
+                } else if (reset) {
+                    grid.innerHTML = items.map(renderGalleryCardHtml).join('');
+                } else {
+                    grid.insertAdjacentHTML('beforeend', items.map(renderGalleryCardHtml).join(''));
+                }
+
+                const wrap = document.getElementById('galleryLoadMoreWrap');
+                if (wrap) wrap.classList.toggle('hidden', !galleryHasMore);
+            } catch (e) {
+                console.error(e);
+            } finally {
+                if (loadMoreBtn) loadMoreBtn.disabled = false;
+            }
+        }
+
+        function loadMoreGallery() {
+            if (!galleryHasMore) return;
+            galleryPage += 1;
+            refreshGallery(false);
         }
 
         function escapeHtml(str) {
