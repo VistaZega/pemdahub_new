@@ -201,11 +201,11 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <button type="button" onclick="document.getElementById('cameraInput').click()"
+                        <button type="button" onclick="openPhotoPicker('cameraInput')"
                                 class="christmas-btn py-3 px-3 rounded-2xl text-xs font-extrabold text-white flex items-center justify-center gap-2">
                             <i class="fas fa-camera text-sm"></i><span>Kamera HP</span>
                         </button>
-                        <button type="button" onclick="document.getElementById('galleryInput').click()"
+                        <button type="button" onclick="openPhotoPicker('galleryInput')"
                                 class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center gap-2">
                             <i class="fas fa-images text-sm"></i><span>Galeri HP</span>
                         </button>
@@ -220,11 +220,11 @@
 
                     {{-- CRUD Quick Actions for Photo --}}
                     <div class="flex flex-wrap items-center justify-center gap-2">
-                        <button type="button" onclick="document.getElementById('cameraInput').click()"
+                        <button type="button" onclick="openPhotoPicker('cameraInput')"
                                 class="px-3 py-1.5 rounded-xl bg-red-600/90 hover:bg-red-600 text-[11px] font-bold text-white flex items-center gap-1.5">
                             <i class="fas fa-camera-rotate"></i>Retake Kamera
                         </button>
-                        <button type="button" onclick="document.getElementById('galleryInput').click()"
+                        <button type="button" onclick="openPhotoPicker('galleryInput')"
                                 class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white flex items-center gap-1.5">
                             <i class="fas fa-image"></i>Ganti Foto
                         </button>
@@ -775,16 +775,46 @@
             }
         }
 
-        // ====== PHOTO LOADING & COMPRESSION ======
+        // ====== MEMORY-SAFE PHOTO PICKER, OVERWRITE & COMPRESSION ======
+        function releasePhotoMemory() {
+            rawImageObj = null;
+            rawImageDataUrl = null;
+            const canvas = document.getElementById('studioCanvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                canvas.width = 1;
+                canvas.height = 1;
+            }
+        }
+
+        function openPhotoPicker(inputId) {
+            // Free GPU/RAM canvas & previous photo BEFORE opening native camera so Android Chrome never hits low-memory
+            releasePhotoMemory();
+            const input = document.getElementById(inputId);
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
         function handlePhotoSelected(event) {
             const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    // Compress raw photo client-side (max 1400px) so upload is fast on 4G
-                    const maxDim = 1400;
+            if (!file) {
+                // User cancelled camera without picking a new photo
+                if (!rawImageObj) {
+                    document.getElementById('canvasPreviewWrap').classList.add('hidden');
+                    document.getElementById('photoEmptyState').classList.remove('hidden');
+                }
+                return;
+            }
+
+            // Use ObjectURL (near-zero JS heap RAM) instead of FileReader base64 for 12-48MP phone cameras
+            const objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const maxDim = 1080;
                     let w = img.width, h = img.height;
                     if (w > maxDim || h > maxDim) {
                         const scale = maxDim / Math.max(w, h);
@@ -792,26 +822,35 @@
                         h = Math.round(h * scale);
                     }
                     const tmp = document.createElement('canvas');
-                    tmp.width = w; tmp.height = h;
+                    tmp.width = w;
+                    tmp.height = h;
                     tmp.getContext('2d').drawImage(img, 0, 0, w, h);
-                    rawImageDataUrl = tmp.toDataURL('image/jpeg', 0.84);
+                    rawImageDataUrl = tmp.toDataURL('image/jpeg', 0.80);
+                    // Immediately release temporary canvas buffer
+                    tmp.width = 1;
+                    tmp.height = 1;
+                } finally {
+                    URL.revokeObjectURL(objectUrl);
+                }
 
-                    const cleanImg = new Image();
-                    cleanImg.onload = () => {
-                        rawImageObj = cleanImg;
-                        document.getElementById('photoEmptyState').classList.add('hidden');
-                        document.getElementById('canvasPreviewWrap').classList.remove('hidden');
-                        // Auto-switch to 16:9 Landscape if photo is clearly horizontal and user hasn't picked 1:1
-                        if (cleanImg.width > cleanImg.height * 1.15 && editorState.ratio === '9:16') {
-                            setRatio('16:9');
-                        }
-                        resetPhotoPosition();
-                    };
-                    cleanImg.src = rawImageDataUrl;
+                const cleanImg = new Image();
+                cleanImg.onload = () => {
+                    rawImageObj = cleanImg;
+                    document.getElementById('photoEmptyState').classList.add('hidden');
+                    document.getElementById('canvasPreviewWrap').classList.remove('hidden');
+                    // Auto-switch to 16:9 Landscape if photo is clearly horizontal and user hasn't picked 1:1
+                    if (cleanImg.width > cleanImg.height * 1.15 && editorState.ratio === '9:16') {
+                        setRatio('16:9');
+                    }
+                    resetPhotoPosition();
                 };
-                img.src = e.target.result;
+                cleanImg.src = rawImageDataUrl;
             };
-            reader.readAsDataURL(file);
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                showToast('Gagal membaca foto. Silakan coba ambil foto lagi.', 'error');
+            };
+            img.src = objectUrl;
             event.target.value = '';
         }
 
@@ -823,8 +862,7 @@
         }
 
         function clearSelectedPhoto() {
-            rawImageObj = null;
-            rawImageDataUrl = null;
+            releasePhotoMemory();
             document.getElementById('canvasPreviewWrap').classList.add('hidden');
             document.getElementById('photoEmptyState').classList.remove('hidden');
         }
@@ -838,7 +876,9 @@
             tctx.translate(tmp.width / 2, tmp.height / 2);
             tctx.rotate(Math.PI / 2);
             tctx.drawImage(rawImageObj, -rawImageObj.width / 2, -rawImageObj.height / 2);
-            rawImageDataUrl = tmp.toDataURL('image/jpeg', 0.86);
+            rawImageDataUrl = tmp.toDataURL('image/jpeg', 0.82);
+            tmp.width = 1;
+            tmp.height = 1;
             const rotated = new Image();
             rotated.onload = () => {
                 rawImageObj = rotated;
@@ -963,11 +1003,15 @@
             const canvas = document.getElementById('studioCanvas');
             const isStory = editorState.ratio === '9:16';
             const isLandscape = editorState.ratio === '16:9';
+            // Logical layout coordinates remain 1080/1920, scaled to 0.7x physical pixels for >50% lower mobile RAM usage!
+            const SCALE = 0.7;
             const W = isLandscape ? 1920 : 1080;
             const H = isStory ? 1920 : 1080;
-            canvas.width = W;
-            canvas.height = H;
+            canvas.width = Math.round(W * SCALE);
+            canvas.height = Math.round(H * SCALE);
             const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.scale(SCALE, SCALE);
 
             // 1. Background based on frame
             const f = editorState.frame;
@@ -1253,6 +1297,7 @@
                 ctx.fillText(`${unitBadgeText} • #NatalPembdaNias2026`, W / 2, nameY + 34, W - 180);
             }
             ctx.restore();
+            ctx.restore(); // restore SCALE transform
         }
 
         // ====== MEMBER TAGGING (CRUD ANGGOTA GRUP) ======
