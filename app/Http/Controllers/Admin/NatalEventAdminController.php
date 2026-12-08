@@ -45,28 +45,8 @@ class NatalEventAdminController extends Controller
         $isTestMode = NatalCheckin::isTestMode();
         $accessMode = NatalCheckin::getAccessMode();
         $committeeUserIds = NatalCheckin::getCommitteeUserIds();
-        $committeeAdminAccess = NatalCheckin::isCommitteeCanManageAdmin();
+        $committeeCount = count($committeeUserIds);
         $isCoreAdmin = NatalCheckin::isCoreAdmin(auth()->user());
-
-        $staffCandidates = Employee::with(['school', 'teacher', 'user'])
-            ->where('is_active', true)
-            ->whereNotNull('user_id')
-            ->whereHas('user', fn ($uq) => $uq->where('is_active', true))
-            ->orderBy('full_name')
-            ->get()
-            ->map(function (Employee $emp) {
-                $roleLabel = $emp->teacher ? 'Guru' : 'Pegawai/Staf';
-                return [
-                    'user_id' => (int) $emp->user_id,
-                    'name' => $emp->full_name,
-                    'role_label' => $roleLabel,
-                    'school_id' => $emp->school_id,
-                    'school_name' => $emp->school?->name ?? 'Yayasan Perguruan Pembda',
-                    'nip' => $emp->nip ?: $emp->employee_code,
-                ];
-            })
-            ->unique('user_id')
-            ->values();
 
         $schools = School::schoolsOnly()->orderBy('name')->get();
         $checkins = collect();
@@ -154,15 +134,61 @@ class NatalEventAdminController extends Controller
             'isEnabled',
             'isTestMode',
             'accessMode',
-            'committeeUserIds',
-            'committeeAdminAccess',
+            'committeeCount',
             'isCoreAdmin',
-            'staffCandidates',
             'schools',
             'schoolBreakdown',
             'leaderboards',
             'checkins',
             'stats'
+        ));
+    }
+
+    /**
+     * Dedicated page for Natal Event Smart Switch, Accessibility Mode & Committee Appointment.
+     */
+    public function accessibility()
+    {
+        $this->authorizeAdmin();
+        $eventDate = NatalCheckin::getEventDate();
+        $eventYear = NatalCheckin::getEventYear();
+        $isEnabled = NatalCheckin::isEnabled();
+        $isTestMode = NatalCheckin::isTestMode();
+        $accessMode = NatalCheckin::getAccessMode();
+        $committeeUserIds = NatalCheckin::getCommitteeUserIds();
+        $committeeAdminAccess = NatalCheckin::isCommitteeCanManageAdmin();
+        $isCoreAdmin = NatalCheckin::isCoreAdmin(auth()->user());
+
+        $staffCandidates = Employee::with(['school', 'teacher', 'user'])
+            ->where('is_active', true)
+            ->whereNotNull('user_id')
+            ->whereHas('user', fn ($uq) => $uq->where('is_active', true))
+            ->orderBy('full_name')
+            ->get()
+            ->map(function (Employee $emp) {
+                $roleLabel = $emp->teacher ? 'Guru' : 'Pegawai/Staf';
+                return [
+                    'user_id' => (int) $emp->user_id,
+                    'name' => $emp->full_name,
+                    'role_label' => $roleLabel,
+                    'school_id' => $emp->school_id,
+                    'school_name' => $emp->school?->name ?? 'Yayasan Perguruan Pembda',
+                    'nip' => $emp->nip ?: $emp->employee_code,
+                ];
+            })
+            ->unique('user_id')
+            ->values();
+
+        return view('admin.natal.accessibility', compact(
+            'eventDate',
+            'eventYear',
+            'isEnabled',
+            'isTestMode',
+            'accessMode',
+            'committeeUserIds',
+            'committeeAdminAccess',
+            'isCoreAdmin',
+            'staffCandidates'
         ));
     }
 

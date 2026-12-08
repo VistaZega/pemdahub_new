@@ -128,6 +128,11 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 relative z-10">
+            <a href="{{ route('admin.natal.accessibility.page') }}"
+               class="natal-btn-pine px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                <i class="fas fa-user-shield" style="color: #fde047;"></i>
+                <span>Aksesibilitas &amp; Panitia ({{ $committeeCount }})</span>
+            </a>
             <a href="{{ route('natal.panduan') }}" target="_blank"
                class="natal-btn-pine px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
                 <i class="fas fa-book-open" style="color: #fde047;"></i>
@@ -157,10 +162,9 @@
         </div>
     @endif
 
-    {{-- STATS & SETTINGS ROW --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {{-- KPI CARDS --}}
-        <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+    {{-- STATS ROW (FULL WIDTH & RINGKAS) --}}
+    <div class="space-y-3.5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div class="natal-kpi-card" style="border-top-color: #15803d;">
                 <div style="font-size: 0.75rem; font-weight: 700; color: #475569;">Siswa Hadir</div>
                 <div style="font-size: 1.75rem; font-weight: 900; color: #15803d; margin-top: 0.2rem;">{{ $stats['total_students'] }}</div>
@@ -181,9 +185,18 @@
                 <div style="font-size: 1.75rem; font-weight: 900; color: #b45309; margin-top: 0.2rem;">{{ $stats['total_nominated'] }} / {{ $stats['total_winners'] }}</div>
                 <div style="font-size: 0.7rem; color: #64748b; margin-top: 0.15rem;">Kurasi Doorprize</div>
             </div>
+        </div>
 
-            {{-- Per-School Breakdown (3 Active Schools) --}}
-            <div class="col-span-2 sm:col-span-4 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center gap-2.5">
+        {{-- Per-School Breakdown + Compact Status Bar menuju Halaman Khusus Pengaturan --}}
+        @php
+            $modeShort = match($accessMode) {
+                'committee_only' => '🔒 Khusus Panitia',
+                'public_now' => '🌐 Terbuka Penuh',
+                default => '🔄 Otomatis',
+            };
+        @endphp
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
                 <span style="font-size: 0.75rem; font-weight: 800; color: #7f1d1d; text-transform: uppercase; letter-spacing: 0.04em;">
                     <i class="fas fa-school mr-1" style="color: #d97706;"></i>Rekap Siswa Per Unit:
                 </span>
@@ -193,194 +206,17 @@
                     </span>
                 @endforeach
             </div>
-        </div>
-
-        {{-- EVENT CONTROL FORM --}}
-        <form action="{{ route('admin.natal.settings') }}" method="POST" class="natal-settings-card space-y-3">
-            @csrf
-            <h3 style="font-size: 0.9rem; font-weight: 900; color: #7f1d1d; display: flex; align-items: center; gap: 0.5rem;">
-                <i class="fas fa-sliders" style="color: #b91c1c;"></i>
-                <span>Pengaturan Smart Switch Acara</span>
-            </h3>
-            <div>
-                <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Tanggal Acara Resmi</label>
-                <input type="date" name="natal_event_date" value="{{ $eventDate }}"
-                       style="width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.65rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #0f172a; background: #ffffff;">
-            </div>
-            <label class="flex items-start gap-2.5 text-xs font-bold cursor-pointer" style="color: #1e293b;">
-                <input type="checkbox" name="natal_event_enabled" value="1" {{ $isEnabled ? 'checked' : '' }} class="mt-0.5 rounded">
-                <span>Aktifkan Fitur Absensi Natal (Otomatis aktif di Tanggal Acara)</span>
-            </label>
-            <label class="flex items-start gap-2.5 text-xs font-bold cursor-pointer" style="color: #92400e;">
-                <input type="checkbox" name="natal_event_test_mode" value="1" {{ $isTestMode ? 'checked' : '' }} class="mt-0.5 rounded">
-                <span>Aktifkan <strong>Test Mode</strong> (Tampilkan tombol Natal sekarang untuk uji coba)</span>
-            </label>
-            <button type="submit" class="natal-btn-crimson w-full py-2.5 rounded-xl text-xs">
-                <i class="fas fa-save mr-1.5"></i>Simpan Pengaturan
-            </button>
-        </form>
-    </div>
-
-    {{-- PENGATURAN AKSESIBILITAS & PENUNJUKAN PANITIA / GURU NATAL --}}
-    @php
-        $selectedCommitteeList = $staffCandidates->whereIn('user_id', $committeeUserIds)->values();
-        $modeLabelMap = [
-            'auto' => ['label' => 'Otomatis (Tanggal Acara / Test Mode)', 'badge' => 'bg-emerald-100 text-emerald-800 border-emerald-300'],
-            'committee_only' => ['label' => 'Terkunci: Khusus Admin & Panitia Ditunjuk', 'badge' => 'bg-amber-100 text-amber-900 border-amber-300'],
-            'public_now' => ['label' => 'Terbuka Penuh Sekarang (Semua & QR)', 'badge' => 'bg-sky-100 text-sky-900 border-sky-300'],
-        ];
-        $activeModeInfo = $modeLabelMap[$accessMode] ?? $modeLabelMap['auto'];
-    @endphp
-    <div class="bg-white rounded-2xl p-5 border border-indigo-200 shadow-sm space-y-4" style="border-top: 4px solid #4338ca;">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <h2 style="font-size: 1.05rem; font-weight: 900; color: #1e1b4b;">
-                        🛡️ Pengaturan Aksesibilitas &amp; Penunjukan Panitia / Guru Natal
-                    </h2>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border {{ $activeModeInfo['badge'] }}">
-                        {{ $activeModeInfo['label'] }}
-                    </span>
-                </div>
-                <p style="font-size: 0.78rem; color: #475569; margin-top: 0.2rem;">
-                    Tunjuk guru atau pegawai tertentu sebagai <strong>Panitia Natal</strong> agar dapat langsung mengakses <code>perguruanpembda.com/natal</code>, membantu absen/foto peserta kapan saja, mencetak Poster QR, dan mengkurasi galeri tanpa admin harus terus terikat.
-                </p>
-            </div>
-            <div class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 shrink-0">
-                <i class="fas fa-user-shield mr-1"></i>Panitia Aktif: <span id="committeeCountBadge">{{ $selectedCommitteeList->count() }}</span> Orang
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+                    {{ $isEnabled ? '✅ Fitur Aktif' : '⛔ Nonaktif' }} &bull; {{ $modeShort }} {{ $isTestMode ? '• TEST' : '' }}
+                </span>
+                <a href="{{ route('admin.natal.accessibility.page') }}"
+                   class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-extrabold inline-flex items-center gap-1.5">
+                    <i class="fas fa-sliders"></i>
+                    <span>Pengaturan &amp; Panitia ({{ $committeeCount }}) &rarr;</span>
+                </a>
             </div>
         </div>
-
-        @if($isCoreAdmin)
-        <form action="{{ route('admin.natal.accessibility') }}" method="POST" class="space-y-4">
-            @csrf
-
-            {{-- MODE AKSES HALAMAN /natal --}}
-            <div>
-                <div style="font-size: 0.78rem; font-weight: 800; color: #1e293b; margin-bottom: 0.5rem;">
-                    1. Mode Akses Halaman <code>perguruanpembda.com/natal</code>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <label class="p-3 rounded-xl border-2 cursor-pointer transition {{ $accessMode === 'auto' ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300' }}">
-                        <div class="flex items-start gap-2.5">
-                            <input type="radio" name="natal_access_mode" value="auto" {{ $accessMode === 'auto' ? 'checked' : '' }} class="mt-0.5">
-                            <div>
-                                <div class="text-xs font-black text-slate-900">🔄 Otomatis (Jadwal / Test Mode)</div>
-                                <div class="text-[11px] text-slate-600 mt-0.5">Siswa, guru &amp; Scan QR akses saat Hari Acara atau Test Mode aktif. Admin &amp; Panitia bisa akses kapan saja.</div>
-                            </div>
-                        </div>
-                    </label>
-
-                    <label class="p-3 rounded-xl border-2 cursor-pointer transition {{ $accessMode === 'committee_only' ? 'border-amber-500 bg-amber-50/80' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300' }}">
-                        <div class="flex items-start gap-2.5">
-                            <input type="radio" name="natal_access_mode" value="committee_only" {{ $accessMode === 'committee_only' ? 'checked' : '' }} class="mt-0.5">
-                            <div>
-                                <div class="text-xs font-black text-slate-900">🔒 Khusus Admin &amp; Panitia Ditunjuk</div>
-                                <div class="text-[11px] text-slate-600 mt-0.5">Halaman <code>/natal</code> dikunci hanya untuk Admin &amp; Panitia/Guru terpilih di bawah (cocok untuk meja registrasi / gladi bersih).</div>
-                            </div>
-                        </div>
-                    </label>
-
-                    <label class="p-3 rounded-xl border-2 cursor-pointer transition {{ $accessMode === 'public_now' ? 'border-sky-500 bg-sky-50/80' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300' }}">
-                        <div class="flex items-start gap-2.5">
-                            <input type="radio" name="natal_access_mode" value="public_now" {{ $accessMode === 'public_now' ? 'checked' : '' }} class="mt-0.5">
-                            <div>
-                                <div class="text-xs font-black text-slate-900">🌐 Terbuka Penuh Sekarang</div>
-                                <div class="text-[11px] text-slate-600 mt-0.5">Semua siswa, guru, dan tamu Scan QR dapat langsung absen &amp; berfoto sekarang tanpa menunggu tanggal acara.</div>
-                            </div>
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            {{-- IZIN PANEL ADMIN UNTUK PANITIA --}}
-            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs font-bold text-indigo-950 cursor-pointer">
-                <input type="checkbox" name="natal_committee_admin_access" value="1" {{ $committeeAdminAccess ? 'checked' : '' }} class="rounded">
-                <span>Izinkan Guru/Panitia yang ditunjuk membuka <strong>Panel Kurasi, Rekap Hadir &amp; Cetak Poster QR</strong> (<code>/admin/natal</code>) dari menu Portal Guru</span>
-            </label>
-
-            {{-- PEMILIH GURU / PANITIA --}}
-            <div class="space-y-2.5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div style="font-size: 0.78rem; font-weight: 800; color: #1e293b;">
-                        2. Pilih Panitia / Guru yang Diberi Akses Khusus
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <input type="text" id="committeeSearchInput" oninput="filterCommitteeCandidates()"
-                               placeholder="Cari nama guru / pegawai / NIP..."
-                               style="padding: 0.45rem 0.75rem; border-radius: 0.65rem; border: 1.5px solid #cbd5e1; font-size: 0.78rem; min-width: 220px;">
-                        <select id="committeeSchoolFilter" onchange="filterCommitteeCandidates()"
-                                style="padding: 0.45rem 0.75rem; border-radius: 0.65rem; border: 1.5px solid #cbd5e1; font-size: 0.78rem; font-weight: 700;">
-                            <option value="">Semua Unit</option>
-                            @foreach($staffCandidates->pluck('school_name')->unique()->sort()->values() as $schName)
-                                <option value="{{ strtolower($schName) }}">{{ $schName }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                {{-- CHIP PANITIA TERPILIH --}}
-                <div id="selectedCommitteeChips" class="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-h-[42px]">
-                    @forelse($selectedCommitteeList as $picked)
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-300 text-[11px] font-extrabold"
-                              data-chip-id="{{ $picked['user_id'] }}">
-                            <span>👑 {{ $picked['name'] }}</span>
-                            <span class="text-[10px] font-semibold text-indigo-700">({{ $picked['school_name'] }})</span>
-                            <button type="button" onclick="uncheckCommittee({{ $picked['user_id'] }})" class="ml-0.5 text-rose-600 hover:text-rose-800 font-black">&times;</button>
-                        </span>
-                    @empty
-                        <span class="text-[11px] text-slate-400 italic" id="emptyCommitteePlaceholder">Belum ada Guru/Panitia yang ditunjuk. Silakan centang dari daftar di bawah.</span>
-                    @endforelse
-                </div>
-
-                {{-- DAFTAR KANDIDAT GURU / PEGAWAI --}}
-                <div id="committeeCandidateGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-60 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-white">
-                    @foreach($staffCandidates as $cand)
-                        @php $isChecked = in_array($cand['user_id'], $committeeUserIds, true); @endphp
-                        <label class="committee-candidate-item flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition {{ $isChecked ? 'bg-indigo-50 border-indigo-400' : 'bg-slate-50/60 border-slate-200 hover:border-indigo-300' }}"
-                               data-name="{{ strtolower($cand['name'] . ' ' . ($cand['nip'] ?? '')) }}"
-                               data-school="{{ strtolower($cand['school_name']) }}">
-                            <input type="checkbox"
-                                   name="natal_committee_user_ids[]"
-                                   value="{{ $cand['user_id'] }}"
-                                   data-cand-name="{{ $cand['name'] }}"
-                                   data-cand-school="{{ $cand['school_name'] }}"
-                                   onchange="syncCommitteeChips()"
-                                   {{ $isChecked ? 'checked' : '' }}
-                                   class="mt-0.5 rounded committee-checkbox">
-                            <div class="min-w-0 leading-tight">
-                                <div class="text-xs font-extrabold text-slate-900 truncate">{{ $cand['name'] }}</div>
-                                <div class="text-[10px] text-slate-600 truncate">{{ $cand['role_label'] }} &bull; {{ $cand['school_name'] }}</div>
-                            </div>
-                        </label>
-                    @endforeach
-                </div>
-            </div>
-
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                <div class="text-[11px] text-slate-500">
-                    💡 Guru yang ditunjuk cukup login akun PembdaHUB lalu buka menu <strong>Panitia Natal</strong> di Portal Guru atau langsung ke <code>perguruanpembda.com/natal</code>.
-                </div>
-                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-sm shrink-0"
-                        style="background: linear-gradient(135deg, #4338ca 0%, #312e81 100%);">
-                    <i class="fas fa-user-check mr-1.5"></i>Simpan Aksesibilitas &amp; Daftar Panitia
-                </button>
-            </div>
-        </form>
-        @else
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                <div class="text-xs font-bold text-slate-700">Daftar Panitia / Guru yang Ditunjuk Admin:</div>
-                <div class="flex flex-wrap gap-1.5">
-                    @forelse($selectedCommitteeList as $picked)
-                        <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-extrabold">
-                            👑 {{ $picked['name'] }} ({{ $picked['school_name'] }})
-                        </span>
-                    @empty
-                        <span class="text-xs text-slate-500">Belum ada panitia ditunjuk.</span>
-                    @endforelse
-                </div>
-            </div>
-        @endif
     </div>
 
     {{-- PANEL PEMENANG OTOMATIS (LIKE TERBANYAK + ANALISA SISTEM) --}}
@@ -621,64 +457,6 @@
                 ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;'
                 : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;';
         }
-    }
-
-    function filterCommitteeCandidates() {
-        const q = (document.getElementById('committeeSearchInput')?.value || '').trim().toLowerCase();
-        const school = (document.getElementById('committeeSchoolFilter')?.value || '').trim().toLowerCase();
-        document.querySelectorAll('.committee-candidate-item').forEach(el => {
-            const matchName = !q || (el.dataset.name || '').includes(q);
-            const matchSchool = !school || (el.dataset.school || '') === school;
-            el.style.display = (matchName && matchSchool) ? '' : 'none';
-        });
-    }
-
-    function uncheckCommittee(userId) {
-        const cb = document.querySelector(`.committee-checkbox[value="${userId}"]`);
-        if (cb) {
-            cb.checked = false;
-            syncCommitteeChips();
-        }
-    }
-
-    function syncCommitteeChips() {
-        const container = document.getElementById('selectedCommitteeChips');
-        const badge = document.getElementById('committeeCountBadge');
-        if (!container) return;
-
-        const checked = Array.from(document.querySelectorAll('.committee-checkbox:checked'));
-        if (badge) badge.textContent = checked.length;
-
-        document.querySelectorAll('.committee-candidate-item').forEach(card => {
-            const cb = card.querySelector('.committee-checkbox');
-            if (cb && cb.checked) {
-                card.classList.remove('bg-slate-50/60', 'border-slate-200');
-                card.classList.add('bg-indigo-50', 'border-indigo-400');
-            } else {
-                card.classList.add('bg-slate-50/60', 'border-slate-200');
-                card.classList.remove('bg-indigo-50', 'border-indigo-400');
-            }
-        });
-
-        if (checked.length === 0) {
-            container.innerHTML = '<span class="text-[11px] text-slate-400 italic" id="emptyCommitteePlaceholder">Belum ada Guru/Panitia yang ditunjuk. Silakan centang dari daftar di bawah.</span>';
-            return;
-        }
-
-        container.innerHTML = '';
-        checked.forEach(cb => {
-            const chip = document.createElement('span');
-            chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-300 text-[11px] font-extrabold';
-            const name = cb.dataset.candName || 'Guru';
-            const school = cb.dataset.candSchool || '';
-            const uid = cb.value;
-            chip.innerHTML = `<span>👑 ${escapeHtmlAdmin(name)}</span> <span class="text-[10px] font-semibold text-indigo-700">(${escapeHtmlAdmin(school)})</span> <button type="button" onclick="uncheckCommittee(${uid})" class="ml-0.5 text-rose-600 hover:text-rose-800 font-black">&times;</button>`;
-            container.appendChild(chip);
-        });
-    }
-
-    function escapeHtmlAdmin(str) {
-        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
     }
 </script>
 @endsection

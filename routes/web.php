@@ -3259,6 +3259,7 @@ Route::prefix('natal')->name('natal.')->group(function () {
 
 Route::middleware(['auth'])->prefix('admin/natal')->name('admin.natal.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'index'])->name('index');
+    Route::get('/aksesibilitas', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'accessibility'])->name('accessibility.page');
     Route::get('/poster-qr', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'qrPoster'])->name('poster-qr');
     Route::post('/settings', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'updateSettings'])->name('settings');
     Route::post('/accessibility', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'updateAccessibility'])->name('accessibility');
