@@ -11,23 +11,25 @@
 
     @if($isNatalEventActive)
         <!-- Banner Khusus Absensi Perayaan Natal Pembda 2026 -->
-        <div class="p-4 md:p-5 rounded-2xl bg-gradient-to-r from-red-700 via-red-800 to-amber-700 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4 border border-amber-300/60">
+        <div class="p-4 md:p-5 rounded-2xl shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4"
+             style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
             <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-2xl shrink-0">
+                <div style="width: 3rem; height: 3rem; border-radius: 1rem; background: rgba(254,240,138,0.18); border: 1.5px solid rgba(254,240,138,0.5); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
                     🎄
                 </div>
                 <div>
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider mb-1">
+                    <div style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.65rem; border-radius: 9999px; background: #fbbf24; color: #1c1917; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">
                         Perayaan Natal Keluarga Besar Pembda Nias 2026
                     </div>
-                    <h3 class="text-base font-black leading-tight">Absensi Hari Ini Menggunakan Photo Studio Natal!</h3>
-                    <p class="text-xs text-amber-100 mt-0.5">
+                    <h3 style="font-size: 1rem; font-weight: 900; color: #ffffff; line-height: 1.25;">Absensi Hari Ini Menggunakan Photo Studio Natal!</h3>
+                    <p style="font-size: 0.78rem; color: #fef3c7; margin-top: 0.2rem;">
                         Bebas jarak GPS &amp; bebas jam masuk. Ambil foto (mandiri atau grup), tulis ucapan Selamat Natal, ikuti Doorprize, dan bagikan ke WA/IG/FB/TikTok!
                     </p>
                 </div>
             </div>
             <div class="shrink-0">
-                <a href="{{ route('natal.index') }}" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-md transition inline-flex items-center gap-2">
+                <a href="{{ route('natal.index') }}"
+                   style="padding: 0.65rem 1.25rem; border-radius: 0.75rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-weight: 900; font-size: 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(0,0,0,0.22);">
                     <i class="fas fa-camera-retro"></i> Buka Absensi Natal &rarr;
                 </a>
             </div>

@@ -2,30 +2,147 @@
 @section('title', 'Kurasi Doorprize & Absensi Natal ' . $eventYear)
 
 @section('content')
-<div class="space-y-6">
-    {{-- HEADER --}}
-    <div class="rounded-2xl bg-gradient-to-r from-red-900 via-red-800 to-amber-700 p-6 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl shrink-0">🎄</div>
+<style>
+    .natal-admin-wrap {
+        --natal-crimson: #991b1b;
+        --natal-crimson-dark: #7f1d1d;
+        --natal-pine: #14532d;
+        --natal-pine-mid: #166534;
+        --natal-gold: #f59e0b;
+        --natal-gold-light: #fef08a;
+        --natal-ivory: #fffdf8;
+    }
+    .natal-hero-banner {
+        position: relative;
+        overflow: hidden;
+        border-radius: 1.25rem;
+        padding: 1.5rem 1.75rem;
+        background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 48%, #14532d 100%);
+        border: 2px solid #f59e0b;
+        color: #ffffff;
+        box-shadow: 0 12px 28px rgba(127, 29, 29, 0.25);
+    }
+    .natal-hero-banner::before {
+        content: '❄  ✦  ❄  ✦  ❄';
+        position: absolute;
+        top: 0.65rem;
+        right: 1.5rem;
+        font-size: 0.9rem;
+        letter-spacing: 0.9rem;
+        color: rgba(254, 240, 138, 0.28);
+        pointer-events: none;
+    }
+    .natal-hero-title {
+        color: #ffffff !important;
+        font-weight: 900;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    .natal-hero-sub {
+        color: #fef3c7 !important;
+    }
+    .natal-btn-gold {
+        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        color: #1c1917 !important;
+        border: 1px solid #fde68a;
+        font-weight: 800;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+        transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .natal-btn-gold:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+    }
+    .natal-btn-pine {
+        background: rgba(20, 83, 45, 0.92);
+        color: #ffffff !important;
+        border: 1.5px solid #fde047;
+        font-weight: 800;
+        transition: background 0.15s ease;
+    }
+    .natal-btn-pine:hover {
+        background: #166534;
+    }
+    .natal-btn-crimson {
+        background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);
+        color: #ffffff !important;
+        border: 1px solid #991b1b;
+        font-weight: 800;
+        box-shadow: 0 4px 10px rgba(153, 27, 27, 0.25);
+        transition: filter 0.15s ease;
+    }
+    .natal-btn-crimson:hover {
+        filter: brightness(1.08);
+    }
+    .natal-kpi-card {
+        background: #ffffff;
+        border-radius: 1rem;
+        padding: 1.1rem 1.2rem;
+        border: 1px solid #e2e8f0;
+        border-top-width: 4px;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+    .natal-settings-card {
+        background: #fffdf8;
+        border-radius: 1.15rem;
+        padding: 1.25rem;
+        border: 1.5px solid #fcd34d;
+        box-shadow: 0 4px 14px rgba(180, 83, 9, 0.08);
+    }
+    .natal-unit-pill {
+        background: #f0fdf4;
+        border: 1px solid #86efac;
+        color: #14532d;
+        border-radius: 0.75rem;
+        padding: 0.35rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+    .natal-filter-bar {
+        background: #ffffff;
+        border-radius: 1rem;
+        padding: 1rem;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #991b1b;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+</style>
+
+<div class="natal-admin-wrap space-y-6">
+    {{-- HERO HEADER NUANSA NATAL KONTRAS TINGGI --}}
+    <div class="natal-hero-banner flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 relative z-10">
+            <div style="width: 3.5rem; height: 3.5rem; border-radius: 1rem; background: rgba(255,255,255,0.16); border: 1.5px solid rgba(254, 240, 138, 0.55); display: flex; align-items: center; justify-content: center; font-size: 1.85rem; flex-shrink: 0;">
+                🎄
+            </div>
             <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold">Absensi &amp; Kurasi Doorprize Natal {{ $eventYear }}</h1>
-                <p class="text-xs sm:text-sm text-amber-100 mt-0.5">
-                    Perayaan Natal Keluarga Besar Yayasan Perguruan Pembda Nias &bull; Tanggal Acara: <strong>{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('d F Y') }}</strong>
+                <div style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.65rem; border-radius: 9999px; background: rgba(254, 240, 138, 0.2); border: 1px solid rgba(254, 240, 138, 0.5); color: #fef08a; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem;">
+                    <span>✦</span> Edisi Spesial Natal PembdaHUB {{ $eventYear }}
+                </div>
+                <h1 class="natal-hero-title text-xl sm:text-2xl leading-tight">
+                    Absensi &amp; Kurasi Doorprize Natal {{ $eventYear }}
+                </h1>
+                <p class="natal-hero-sub text-xs sm:text-sm mt-1">
+                    Perayaan Natal Keluarga Besar Yayasan Perguruan Pembda Nias &bull; Tanggal Acara:
+                    <strong style="color: #fde047;">{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('d F Y') }}</strong>
                 </p>
             </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-            <a href="{{ route('natal.index') }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold inline-flex items-center gap-2">
-                <i class="fas fa-camera-retro text-amber-300"></i>Buka Halaman /natal
+        <div class="flex flex-wrap items-center gap-2.5 relative z-10">
+            <a href="{{ route('natal.index') }}" target="_blank"
+               class="natal-btn-pine px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                <i class="fas fa-camera-retro" style="color: #fde047;"></i>
+                <span>Buka Halaman /natal</span>
             </a>
-            <a href="{{ route('natal.panggung') }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow inline-flex items-center gap-2">
-                <i class="fas fa-tv"></i>Buka Layar Proyektor Panggung
+            <a href="{{ route('natal.panggung') }}" target="_blank"
+               class="natal-btn-gold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                <i class="fas fa-tv"></i>
+                <span>Buka Layar Proyektor Panggung</span>
             </a>
         </div>
     </div>
 
     @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
+        <div style="padding: 0.9rem 1.15rem; border-radius: 0.85rem; background: #ecfdf5; border: 1.5px solid #34d399; color: #065f46; font-size: 0.875rem; font-weight: 700;">
             <i class="fas fa-check-circle mr-1.5"></i>{{ session('success') }}
         </div>
     @endif
@@ -34,117 +151,126 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {{-- KPI CARDS --}}
         <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                <div class="text-xs font-bold text-slate-500">Siswa Hadir</div>
-                <div class="text-2xl font-black text-emerald-600 mt-1">{{ $stats['total_students'] }}</div>
-                <div class="text-[11px] text-slate-400 mt-1">Tersinkron ke Absensi</div>
+            <div class="natal-kpi-card" style="border-top-color: #15803d;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #475569;">Siswa Hadir</div>
+                <div style="font-size: 1.75rem; font-weight: 900; color: #15803d; margin-top: 0.2rem;">{{ $stats['total_students'] }}</div>
+                <div style="font-size: 0.7rem; color: #64748b; margin-top: 0.15rem;">Tersinkron ke Absensi</div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                <div class="text-xs font-bold text-slate-500">Guru &amp; Staf Hadir</div>
-                <div class="text-2xl font-black text-indigo-600 mt-1">{{ $stats['total_employees'] }}</div>
-                <div class="text-[11px] text-slate-400 mt-1">Tersinkron ke Kepegawaian</div>
+            <div class="natal-kpi-card" style="border-top-color: #1d4ed8;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #475569;">Guru &amp; Staf Hadir</div>
+                <div style="font-size: 1.75rem; font-weight: 900; color: #1d4ed8; margin-top: 0.2rem;">{{ $stats['total_employees'] }}</div>
+                <div style="font-size: 0.7rem; color: #64748b; margin-top: 0.15rem;">Tersinkron ke Kepegawaian</div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                <div class="text-xs font-bold text-slate-500">Total Foto Masuk</div>
-                <div class="text-2xl font-black text-red-600 mt-1">{{ $stats['total_photos'] }}</div>
-                <div class="text-[11px] text-slate-400 mt-1">Mandiri &amp; Grup</div>
+            <div class="natal-kpi-card" style="border-top-color: #991b1b;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #475569;">Total Foto Masuk</div>
+                <div style="font-size: 1.75rem; font-weight: 900; color: #991b1b; margin-top: 0.2rem;">{{ $stats['total_photos'] }}</div>
+                <div style="font-size: 0.7rem; color: #64748b; margin-top: 0.15rem;">Mandiri &amp; Grup</div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                <div class="text-xs font-bold text-slate-500">Nominasi / Pemenang</div>
-                <div class="text-2xl font-black text-amber-600 mt-1">{{ $stats['total_nominated'] }} / {{ $stats['total_winners'] }}</div>
-                <div class="text-[11px] text-slate-400 mt-1">Kurasi Doorprize</div>
+            <div class="natal-kpi-card" style="border-top-color: #d97706;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #475569;">Nominasi / Pemenang</div>
+                <div style="font-size: 1.75rem; font-weight: 900; color: #b45309; margin-top: 0.2rem;">{{ $stats['total_nominated'] }} / {{ $stats['total_winners'] }}</div>
+                <div style="font-size: 0.7rem; color: #64748b; margin-top: 0.15rem;">Kurasi Doorprize</div>
             </div>
 
             {{-- Per-School Breakdown (3 Active Schools) --}}
-            <div class="col-span-2 sm:col-span-4 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center gap-3">
-                <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider"><i class="fas fa-school text-amber-500 mr-1.5"></i>Rekap Siswa Per Unit:</span>
+            <div class="col-span-2 sm:col-span-4 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center gap-2.5">
+                <span style="font-size: 0.75rem; font-weight: 800; color: #7f1d1d; text-transform: uppercase; letter-spacing: 0.04em;">
+                    <i class="fas fa-school mr-1" style="color: #d97706;"></i>Rekap Siswa Per Unit:
+                </span>
                 @foreach($schoolBreakdown as $sb)
-                    <span class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold text-slate-800">
-                        {{ $sb['name'] }}: <strong class="text-emerald-700">{{ $sb['students'] }}</strong>
+                    <span class="natal-unit-pill">
+                        {{ $sb['name'] }}: <strong style="color: #15803d;">{{ $sb['students'] }}</strong>
                     </span>
                 @endforeach
             </div>
         </div>
 
         {{-- EVENT CONTROL FORM --}}
-        <form action="{{ route('admin.natal.settings') }}" method="POST" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <form action="{{ route('admin.natal.settings') }}" method="POST" class="natal-settings-card space-y-3">
             @csrf
-            <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-                <i class="fas fa-sliders text-red-600"></i>Pengaturan Smart Switch Acara
+            <h3 style="font-size: 0.9rem; font-weight: 900; color: #7f1d1d; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-sliders" style="color: #b91c1c;"></i>
+                <span>Pengaturan Smart Switch Acara</span>
             </h3>
             <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Acara Resmi</label>
-                <input type="date" name="natal_event_date" value="{{ $eventDate }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Tanggal Acara Resmi</label>
+                <input type="date" name="natal_event_date" value="{{ $eventDate }}"
+                       style="width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.65rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #0f172a; background: #ffffff;">
             </div>
-            <label class="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
-                <input type="checkbox" name="natal_event_enabled" value="1" {{ $isEnabled ? 'checked' : '' }} class="rounded text-red-600">
-                <span>Aktifkan Fitur Absensi Natal (Otomatis di Tanggal Acara)</span>
+            <label class="flex items-start gap-2.5 text-xs font-bold cursor-pointer" style="color: #1e293b;">
+                <input type="checkbox" name="natal_event_enabled" value="1" {{ $isEnabled ? 'checked' : '' }} class="mt-0.5 rounded">
+                <span>Aktifkan Fitur Absensi Natal (Otomatis aktif di Tanggal Acara)</span>
             </label>
-            <label class="flex items-center gap-2.5 text-xs font-bold text-amber-700 cursor-pointer">
-                <input type="checkbox" name="natal_event_test_mode" value="1" {{ $isTestMode ? 'checked' : '' }} class="rounded text-amber-600">
+            <label class="flex items-start gap-2.5 text-xs font-bold cursor-pointer" style="color: #92400e;">
+                <input type="checkbox" name="natal_event_test_mode" value="1" {{ $isTestMode ? 'checked' : '' }} class="mt-0.5 rounded">
                 <span>Aktifkan <strong>Test Mode</strong> (Tampilkan tombol Natal sekarang untuk uji coba)</span>
             </label>
-            <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
-                Simpan Pengaturan
+            <button type="submit" class="natal-btn-crimson w-full py-2.5 rounded-xl text-xs">
+                <i class="fas fa-save mr-1.5"></i>Simpan Pengaturan
             </button>
         </form>
     </div>
 
     {{-- FILTER BAR --}}
-    <form method="GET" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center gap-2.5">
+    <form method="GET" class="natal-filter-bar flex flex-wrap items-center gap-2.5">
         <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama siswa/guru atau kata ucapan..."
-               class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs">
-        <select name="school_id" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+               style="flex: 1; min-width: 200px; padding: 0.55rem 0.85rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; color: #0f172a; background: #ffffff;">
+        <select name="school_id" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="">Semua Unit</option>
             @foreach($schools as $sch)
                 <option value="{{ $sch->id }}" {{ request('school_id') == $sch->id ? 'selected' : '' }}>{{ $sch->name }}</option>
             @endforeach
         </select>
-        <select name="checkin_type" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+        <select name="checkin_type" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="">Mandiri &amp; Grup</option>
             <option value="mandiri" {{ request('checkin_type') === 'mandiri' ? 'selected' : '' }}>Foto Mandiri</option>
             <option value="grup" {{ request('checkin_type') === 'grup' ? 'selected' : '' }}>Foto Grup</option>
         </select>
-        <select name="filter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+        <select name="filter" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="">Semua Karya</option>
             <option value="nominated" {{ request('filter') === 'nominated' ? 'selected' : '' }}>⭐ Nominasi Saja</option>
             <option value="winners" {{ request('filter') === 'winners' ? 'selected' : '' }}>🏆 Pemenang Saja</option>
         </select>
-        <select name="sort" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+        <select name="sort" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="latest" {{ request('sort', 'latest') === 'latest' ? 'selected' : '' }}>Terbaru</option>
             <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>Terbanyak Like ❤️</option>
         </select>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-extrabold">Filter</button>
+        <button type="submit" class="natal-btn-crimson px-5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <i class="fas fa-filter"></i><span>Filter</span>
+        </button>
     </form>
 
     {{-- CURATION GRID --}}
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         @forelse($checkins as $item)
-            <div class="bg-white rounded-2xl border {{ $item->winner_category ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200' }} shadow-sm overflow-hidden flex flex-col">
-                <div class="relative bg-slate-900">
+            <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col"
+                 style="border: {{ $item->winner_category ? '2px solid #f59e0b' : '1px solid #cbd5e1' }};">
+                <div class="relative" style="background: #0f172a;">
                     <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" class="w-full h-72 object-cover">
-                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/80 text-white text-[11px] font-extrabold">
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold"
+                          style="background: rgba(15, 23, 42, 0.85); color: #fef08a; border: 1px solid rgba(251, 191, 36, 0.5);">
                         {{ $item->checkin_type === 'grup' ? '👥 Grup (' . $item->members->count() . ' orang)' : '🎄 Mandiri' }}
                     </span>
-                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">
+                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold"
+                          style="background: #be123c; color: #ffffff;">
                         ❤️ {{ $item->likes_count }}
                     </span>
                 </div>
 
                 <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
                     <div class="space-y-1.5">
-                        <div class="text-sm font-extrabold text-slate-900">{{ $item->display_names }}</div>
-                        <div class="text-[11px] font-bold text-slate-500">
+                        <div class="text-sm font-extrabold" style="color: #0f172a;">{{ $item->display_names }}</div>
+                        <div class="text-[11px] font-bold" style="color: #475569;">
                             {{ $item->school?->name ?? 'Yayasan Perguruan Pembda' }} &bull; {{ $item->checked_in_at?->format('H:i') }} WIB
-                            @if($item->pose_tag) &bull; <span class="text-red-600">{{ $item->pose_tag }}</span> @endif
+                            @if($item->pose_tag) &bull; <span style="color: #991b1b;">{{ $item->pose_tag }}</span> @endif
                         </div>
-                        <p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100 italic">
+                        <p class="text-xs p-2.5 rounded-xl italic" style="color: #1e293b; background: #fffdf8; border: 1px solid #fde68a;">
                             "{{ $item->greeting_message }}"
                         </p>
                         @if($item->members->count() > 1)
                             <div class="flex flex-wrap gap-1 pt-1">
                                 @foreach($item->members as $m)
-                                    <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-700">{{ $m->member_name }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold" style="background: #f1f5f9; color: #334155;">{{ $m->member_name }}</span>
                                 @endforeach
                             </div>
                         @endif
@@ -154,20 +280,23 @@
                     <div class="space-y-2 pt-3 border-t border-slate-100">
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="toggleNomination({{ $item->id }}, this)"
-                                    class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold border transition {{ $item->is_nominated ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100' }}">
+                                    class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition"
+                                    style="{{ $item->is_nominated ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;' : 'background: #f8fafc; border: 1px solid #cbd5e1; color: #334155;' }}">
                                 {{ $item->is_nominated ? '⭐ Masuk Nominasi' : '☆ Tandai Nominasi' }}
                             </button>
                             <form action="{{ route('admin.natal.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus foto ini dari galeri?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200" title="Hapus">
+                                <button type="submit" class="py-2 px-3 rounded-xl text-xs font-bold"
+                                        style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3;" title="Hapus">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </form>
                         </div>
 
                         <select onchange="setWinner({{ $item->id }}, this.value, this)"
-                                class="w-full px-3 py-2 rounded-xl border text-xs font-extrabold {{ $item->winner_category ? 'bg-amber-50 border-amber-400 text-amber-900' : 'bg-white border-slate-300 text-slate-700' }}">
+                                class="w-full px-3 py-2 rounded-xl text-xs font-extrabold"
+                                style="{{ $item->winner_category ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;' : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;' }}">
                             <option value="">-- Tetapkan Pemenang Doorprize --</option>
                             @foreach(\App\Models\NatalCheckin::WINNER_CATEGORIES as $catKey => $catLabel)
                                 <option value="{{ $catKey }}" {{ $item->winner_category === $catKey ? 'selected' : '' }}>🏆 {{ $catLabel }}</option>
@@ -177,8 +306,11 @@
                 </div>
             </div>
         @empty
-            <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200 text-sm text-slate-500">
-                Belum ada foto &amp; ucapan Natal yang masuk sesuai filter ini.
+            <div class="col-span-full rounded-2xl p-10 text-center space-y-2"
+                 style="background: #fffdf8; border: 1.5px dashed #fcd34d; color: #78350f;">
+                <div style="font-size: 2rem;">🎄</div>
+                <div style="font-size: 0.9rem; font-weight: 800; color: #7f1d1d;">Belum ada foto &amp; ucapan Natal yang masuk</div>
+                <div style="font-size: 0.78rem; color: #64748b;">Aktifkan <strong>Test Mode</strong> lalu klik <strong>Buka Halaman /natal</strong> untuk mencoba mengunggah foto pertama.</div>
             </div>
         @endforelse
     </div>
@@ -200,10 +332,10 @@
         if (data.success) {
             if (data.is_nominated) {
                 btn.textContent = '⭐ Masuk Nominasi';
-                btn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-extrabold border transition bg-amber-100 border-amber-400 text-amber-900';
+                btn.style.cssText = 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;';
             } else {
                 btn.textContent = '☆ Tandai Nominasi';
-                btn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-extrabold border transition bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
+                btn.style.cssText = 'background: #f8fafc; border: 1px solid #cbd5e1; color: #334155;';
             }
         }
     }
@@ -220,8 +352,9 @@
         });
         const data = await res.json();
         if (data.success) {
-            selectEl.className = 'w-full px-3 py-2 rounded-xl border text-xs font-extrabold ' +
-                (data.winner_category ? 'bg-amber-50 border-amber-400 text-amber-900' : 'bg-white border-slate-300 text-slate-700');
+            selectEl.style.cssText = data.winner_category
+                ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;'
+                : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;';
         }
     }
 </script>
