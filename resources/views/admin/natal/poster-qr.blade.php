@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Poster QR Absensi &amp; Snap Hadir Natal {{ $eventYear }} — PembdaHUB</title>
+    <title>Poster QR Snap Hadir &amp; Absensi Natal {{ $eventYear }} — PembdaHUB</title>
     <link rel="icon" href="{{ asset('images/logo-yayasan.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -12,7 +12,7 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background: #0f172a;
+            background: #0b1120;
         }
         .title-font { font-family: 'Cinzel', serif; }
         .serif-italic { font-family: 'Playfair Display', serif; font-style: italic; }
@@ -21,49 +21,59 @@
             width: 210mm;
             height: 297mm;
             margin: 20px auto;
-            padding: 13mm 14mm 11mm;
+            padding: 15mm 14mm 10mm;
             background:
-                radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0) 56%),
-                radial-gradient(circle at 12% 15%, rgba(220, 38, 38, 0.45) 0%, transparent 45%),
-                radial-gradient(circle at 88% 85%, rgba(22, 163, 74, 0.35) 0%, transparent 45%),
-                linear-gradient(158deg, #450a0a 0%, #881317 38%, #7f1d1d 60%, #0f3f24 100%);
+                radial-gradient(circle at 50% 44%, rgba(253, 224, 71, 0.24) 0%, rgba(253, 224, 71, 0.05) 38%, transparent 64%),
+                radial-gradient(circle at 12% 14%, rgba(220, 38, 38, 0.5) 0%, transparent 45%),
+                radial-gradient(circle at 88% 84%, rgba(21, 128, 61, 0.45) 0%, transparent 48%),
+                linear-gradient(162deg, #3b0712 0%, #7f1d1d 34%, #681318 58%, #0c3b20 100%);
             color: #ffffff;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 35px 80px rgba(0, 0, 0, 0.72);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             box-sizing: border-box;
         }
 
-        /* Double Gold Foil Frame */
-        .poster-outer-border {
+        /* Luxury Gold Foil Border System */
+        .poster-frame-outer {
             position: absolute;
-            inset: 5.5mm;
-            border: 3px solid #fbbf24;
-            border-radius: 18px;
+            inset: 5mm;
+            border: 3.5px solid #fbbf24;
+            border-radius: 20px;
             pointer-events: none;
-            z-index: 4;
-            box-shadow: inset 0 0 0 2px rgba(254, 240, 138, 0.35);
+            z-index: 6;
+            box-shadow: inset 0 0 0 1.5px rgba(254, 240, 138, 0.45);
         }
-        .poster-inner-border {
+        .poster-frame-inner {
             position: absolute;
-            inset: 8mm;
-            border: 1.5px dashed rgba(253, 224, 71, 0.55);
-            border-radius: 13px;
+            inset: 7.8mm;
+            border: 1.25px solid rgba(253, 224, 71, 0.45);
+            border-radius: 14px;
             pointer-events: none;
-            z-index: 4;
+            z-index: 6;
         }
 
-        /* QR Card */
-        .qr-luxury-card {
-            background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+        /* Hero QR Card */
+        .qr-pedestal {
+            background: linear-gradient(180deg, #ffffff 0%, #fffdf5 100%);
             border: 4px solid #f59e0b;
-            border-radius: 28px;
+            border-radius: 30px;
             box-shadow:
-                0 22px 45px rgba(0, 0, 0, 0.45),
-                0 0 0 6px rgba(251, 191, 36, 0.22);
+                0 24px 50px rgba(0, 0, 0, 0.5),
+                0 0 0 7px rgba(251, 191, 36, 0.2),
+                inset 0 0 0 2px rgba(253, 230, 138, 0.55);
+        }
+
+        /* Bottom Step Cards */
+        .step-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
+            border: 2px solid #fbbf24;
+            border-radius: 20px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+            position: relative;
         }
 
         @media print {
@@ -99,7 +109,7 @@
                 <i class="fas fa-arrow-left"></i><span>Kembali ke Admin Natal</span>
             </a>
             <span class="text-xs text-amber-200 font-bold hidden sm:inline">
-                🎄 Format Kertas A4 (1 Halaman Penuh — Gerbang, Meja Registrasi, &amp; Panggung)
+                Siap Cetak Kertas A4 (1 Halaman Penuh — Gerbang, Meja Registrasi, &amp; Samping Panggung)
             </span>
         </div>
         <div class="flex items-center gap-2">
@@ -115,134 +125,189 @@
     </div>
 
     {{-- ===================================================================== --}}
-    {{-- PRINTABLE A4 CHRISTMAS QR POSTER                                      --}}
+    {{-- PRINTABLE A4 LUXURY CHRISTMAS QR POSTER                               --}}
     {{-- ===================================================================== --}}
     <div class="poster-sheet">
-        <div class="poster-outer-border"></div>
-        <div class="poster-inner-border"></div>
+        <div class="poster-frame-outer"></div>
+        <div class="poster-frame-inner"></div>
 
-        {{-- TOP FESTIVE PINE GARLAND & HANGING BAUBLES SVG --}}
-        <svg viewBox="0 0 800 115" class="w-full pointer-events-none" style="position: absolute; top: 0; left: 0; z-index: 5;" aria-hidden="true">
+        {{-- LUSH TOP PINE GARLAND, GOLDEN BELLS, STARS & POINSETTIA --}}
+        <svg viewBox="0 0 800 135" class="w-full pointer-events-none" style="position: absolute; top: 0; left: 0; z-index: 7;" aria-hidden="true">
             <defs>
-                <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#fef08a"/>
-                    <stop offset="50%" stop-color="#f59e0b"/>
+                <linearGradient id="goldShine" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fef9c3"/>
+                    <stop offset="45%" stop-color="#f59e0b"/>
                     <stop offset="100%" stop-color="#b45309"/>
                 </linearGradient>
-                <linearGradient id="redBall" x1="0.2" y1="0.1" x2="0.8" y2="0.9">
-                    <stop offset="0%" stop-color="#fca5a5"/>
-                    <stop offset="40%" stop-color="#dc2626"/>
+                <radialGradient id="crimsonOrb" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#fecaca"/>
+                    <stop offset="45%" stop-color="#dc2626"/>
                     <stop offset="100%" stop-color="#7f1d1d"/>
-                </linearGradient>
-                <linearGradient id="pineGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#166534"/>
+                </radialGradient>
+                <radialGradient id="emeraldOrb" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#bbf7d0"/>
+                    <stop offset="50%" stop-color="#15803d"/>
                     <stop offset="100%" stop-color="#052e16"/>
-                </linearGradient>
+                </radialGradient>
+                <radialGradient id="warmGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+                    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                </radialGradient>
             </defs>
-            <!-- Draped pine garlands -->
-            <path d="M-10,8 Q130,68 270,12 Q400,68 530,12 Q670,68 810,8 L810,-10 L-10,-10 Z" fill="url(#pineGrad)" opacity="0.94"/>
-            <path d="M-10,14 Q130,74 270,18 Q400,74 530,18 Q670,74 810,14" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" stroke-dasharray="3 10"/>
-            <!-- Fairy Light Wire -->
-            <path d="M0,18 Q135,76 270,22 Q400,76 530,22 Q665,76 800,18" fill="none" stroke="#fde047" stroke-width="1.8" opacity="0.85"/>
-            <!-- Glowing Bulbs -->
-            <circle cx="65" cy="42" r="5" fill="#fef08a"/>
-            <circle cx="135" cy="48" r="5.5" fill="#fca5a5"/>
-            <circle cx="205" cy="40" r="5" fill="#fef08a"/>
-            <circle cx="335" cy="44" r="5" fill="#86efac"/>
-            <circle cx="400" cy="49" r="6" fill="#fef08a"/>
-            <circle cx="465" cy="44" r="5" fill="#fca5a5"/>
-            <circle cx="595" cy="40" r="5" fill="#fef08a"/>
-            <circle cx="665" cy="48" r="5.5" fill="#86efac"/>
-            <circle cx="735" cy="42" r="5" fill="#fef08a"/>
-            <!-- Hanging Ornaments Left & Right -->
-            <line x1="78" y1="45" x2="78" y2="82" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="78" cy="92" r="14" fill="url(#redBall)" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="73" cy="87" r="3.5" fill="#ffffff" opacity="0.5"/>
 
-            <line x1="158" y1="46" x2="158" y2="70" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="158" cy="79" r="10.5" fill="url(#goldGrad)" stroke="#fffbeb" stroke-width="1.2"/>
+            <!-- Layered evergreen pine garlands -->
+            <path d="M-10,12 Q125,74 265,18 Q400,72 535,18 Q675,74 810,12 L810,-12 L-10,-12 Z" fill="#052e16"/>
+            <path d="M-10,16 Q125,78 265,22 Q400,76 535,22 Q675,78 810,16" fill="none" stroke="#14532d" stroke-width="18" stroke-linecap="round"/>
+            <path d="M-10,16 Q125,78 265,22 Q400,76 535,22 Q675,78 810,16" fill="none" stroke="#16a34a" stroke-width="7" stroke-dasharray="2 9" stroke-linecap="round" opacity="0.75"/>
 
-            <line x1="642" y1="46" x2="642" y2="70" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="642" cy="79" r="10.5" fill="url(#goldGrad)" stroke="#fffbeb" stroke-width="1.2"/>
+            <!-- Golden fairy-light garland wire -->
+            <path d="M0,22 Q130,82 265,26 Q400,80 535,26 Q670,82 800,22" fill="none" stroke="#fde047" stroke-width="2"/>
 
-            <line x1="722" y1="45" x2="722" y2="82" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="722" cy="92" r="14" fill="url(#redBall)" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="717" cy="87" r="3.5" fill="#ffffff" opacity="0.5"/>
-        </svg>
+            <!-- Glowing light bulbs with soft halos -->
+            <g>
+                <circle cx="62" cy="44" r="12" fill="url(#warmGlow)"/><circle cx="62" cy="44" r="4.5" fill="#fef9c3"/>
+                <circle cx="132" cy="52" r="13" fill="url(#warmGlow)"/><circle cx="132" cy="52" r="5" fill="#fca5a5"/>
+                <circle cx="204" cy="44" r="12" fill="url(#warmGlow)"/><circle cx="204" cy="44" r="4.5" fill="#fef08a"/>
+                <circle cx="332" cy="48" r="12" fill="url(#warmGlow)"/><circle cx="332" cy="48" r="4.5" fill="#86efac"/>
+                <circle cx="400" cy="54" r="14" fill="url(#warmGlow)"/><circle cx="400" cy="54" r="5.5" fill="#fef9c3"/>
+                <circle cx="468" cy="48" r="12" fill="url(#warmGlow)"/><circle cx="468" cy="48" r="4.5" fill="#fca5a5"/>
+                <circle cx="596" cy="44" r="12" fill="url(#warmGlow)"/><circle cx="596" cy="44" r="4.5" fill="#fef08a"/>
+                <circle cx="668" cy="52" r="13" fill="url(#warmGlow)"/><circle cx="668" cy="52" r="5" fill="#86efac"/>
+                <circle cx="738" cy="44" r="12" fill="url(#warmGlow)"/><circle cx="738" cy="44" r="4.5" fill="#fef9c3"/>
+            </g>
 
-        {{-- SUBTLE SNOWFLAKES & STARS BACKGROUND --}}
-        <svg viewBox="0 0 800 1120" class="w-full h-full pointer-events-none" style="position: absolute; inset: 0; z-index: 2; opacity: 0.28;" aria-hidden="true">
-            <g fill="#fef08a">
-                <text x="55" y="195" font-size="22">❄</text>
-                <text x="715" y="185" font-size="24">❄</text>
-                <text x="42" y="420" font-size="18">✦</text>
-                <text x="735" y="395" font-size="20">✦</text>
-                <text x="65" y="640" font-size="24">❄</text>
-                <text x="705" y="670" font-size="22">❄</text>
-                <text x="48" y="830" font-size="18">✧</text>
-                <text x="730" y="845" font-size="18">✧</text>
-                <circle cx="115" cy="270" r="3"/>
-                <circle cx="680" cy="285" r="3"/>
-                <circle cx="95" cy="520" r="2.5"/>
-                <circle cx="695" cy="545" r="3.5"/>
+            <!-- Left hanging ornaments -->
+            <line x1="88" y1="50" x2="88" y2="90" stroke="#fde047" stroke-width="1.6"/>
+            <rect x="83" y="88" width="10" height="5" rx="1.5" fill="url(#goldShine)"/>
+            <circle cx="88" cy="105" r="14" fill="url(#crimsonOrb)" stroke="#fde047" stroke-width="1.4"/>
+            <circle cx="83" cy="99" r="3.5" fill="#ffffff" opacity="0.55"/>
+
+            <line x1="170" y1="52" x2="170" y2="80" stroke="#fde047" stroke-width="1.4"/>
+            <circle cx="170" cy="90" r="10.5" fill="url(#goldShine)" stroke="#fffbeb" stroke-width="1.2"/>
+
+            <!-- Right hanging ornaments -->
+            <line x1="630" y1="52" x2="630" y2="80" stroke="#fde047" stroke-width="1.4"/>
+            <circle cx="630" cy="90" r="10.5" fill="url(#goldShine)" stroke="#fffbeb" stroke-width="1.2"/>
+
+            <line x1="712" y1="50" x2="712" y2="90" stroke="#fde047" stroke-width="1.6"/>
+            <rect x="707" y="88" width="10" height="5" rx="1.5" fill="url(#goldShine)"/>
+            <circle cx="712" cy="105" r="14" fill="url(#emeraldOrb)" stroke="#fde047" stroke-width="1.4"/>
+            <circle cx="707" cy="99" r="3.5" fill="#ffffff" opacity="0.45"/>
+
+            <!-- Center North Star Crest -->
+            <g transform="translate(400, 62)">
+                <path d="M0,-16 L4,-4 L16,0 L4,4 L0,16 L-4,4 L-16,0 L-4,-4 Z" fill="url(#goldShine)" stroke="#fffbeb" stroke-width="1"/>
+            </g>
+
+            <!-- Top-Left & Top-Right Poinsettia Corner Clusters -->
+            <g transform="translate(36, 36)">
+                <ellipse cx="14" cy="6" rx="14" ry="7" transform="rotate(20)" fill="#15803d" stroke="#fde047" stroke-width="0.9"/>
+                <ellipse cx="6" cy="16" rx="14" ry="7" transform="rotate(65)" fill="#166534" stroke="#fde047" stroke-width="0.9"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#dc2626" stroke="#fef08a" stroke-width="0.8" transform="rotate(15)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#ef4444" stroke="#fef08a" stroke-width="0.8" transform="rotate(85)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="0.8" transform="rotate(155)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#dc2626" stroke="#fef08a" stroke-width="0.8" transform="rotate(225)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#ef4444" stroke="#fef08a" stroke-width="0.8" transform="rotate(295)"/>
+                <circle cx="0" cy="0" r="3.5" fill="#fde047"/>
+            </g>
+            <g transform="translate(764, 36) scale(-1, 1)">
+                <ellipse cx="14" cy="6" rx="14" ry="7" transform="rotate(20)" fill="#15803d" stroke="#fde047" stroke-width="0.9"/>
+                <ellipse cx="6" cy="16" rx="14" ry="7" transform="rotate(65)" fill="#166534" stroke="#fde047" stroke-width="0.9"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#dc2626" stroke="#fef08a" stroke-width="0.8" transform="rotate(15)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#ef4444" stroke="#fef08a" stroke-width="0.8" transform="rotate(85)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="0.8" transform="rotate(155)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#dc2626" stroke="#fef08a" stroke-width="0.8" transform="rotate(225)"/>
+                <path d="M0,-16 C6,-8 6,0 0,0 C-6,0 -6,-8 0,-16 Z" fill="#ef4444" stroke="#fef08a" stroke-width="0.8" transform="rotate(295)"/>
+                <circle cx="0" cy="0" r="3.5" fill="#fde047"/>
             </g>
         </svg>
 
-        {{-- CORNER HOLLY & BERRIES DECORATION (BOTTOM LEFT & BOTTOM RIGHT) --}}
-        <svg viewBox="0 0 140 140" style="position: absolute; bottom: 8mm; left: 8mm; width: 76px; height: 76px; z-index: 6;" aria-hidden="true">
-            <path d="M12,126 C22,95 45,84 68,94 C54,114 34,126 12,126 Z" fill="#15803d" stroke="#fde047" stroke-width="1.5"/>
-            <path d="M16,122 C16,92 32,68 58,64 C52,90 38,110 16,122 Z" fill="#16a34a" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="24" cy="112" r="7" fill="#dc2626" stroke="#fef08a" stroke-width="1.2"/>
-            <circle cx="38" cy="116" r="6" fill="#ef4444" stroke="#fef08a" stroke-width="1.2"/>
+        {{-- CRISP VECTOR SNOWFLAKES & GOLDEN SPARKLES BACKDROP --}}
+        <svg viewBox="0 0 800 1120" class="w-full h-full pointer-events-none" style="position: absolute; inset: 0; z-index: 2; opacity: 0.28;" aria-hidden="true">
+            <g stroke="#fef08a" stroke-width="1.5" stroke-linecap="round">
+                <g transform="translate(56, 230) scale(0.9)"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="0" y1="-12" x2="0" y2="12"/><line x1="-8" y1="-8" x2="8" y2="8"/><line x1="-8" y1="8" x2="8" y2="-8"/></g>
+                <g transform="translate(744, 240) scale(1.0)"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="0" y1="-12" x2="0" y2="12"/><line x1="-8" y1="-8" x2="8" y2="8"/><line x1="-8" y1="8" x2="8" y2="-8"/></g>
+                <g transform="translate(46, 540) scale(0.85)"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="0" y1="-12" x2="0" y2="12"/><line x1="-8" y1="-8" x2="8" y2="8"/><line x1="-8" y1="8" x2="8" y2="-8"/></g>
+                <g transform="translate(754, 520) scale(0.95)"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="0" y1="-12" x2="0" y2="12"/><line x1="-8" y1="-8" x2="8" y2="8"/><line x1="-8" y1="8" x2="8" y2="-8"/></g>
+                <g transform="translate(64, 770) scale(0.8)"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="0" y1="-12" x2="0" y2="12"/><line x1="-8" y1="-8" x2="8" y2="8"/><line x1="-8" y1="8" x2="8" y2="-8"/></g>
+                <g transform="translate(736, 760) scale(0.85)"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="0" y1="-12" x2="0" y2="12"/><line x1="-8" y1="-8" x2="8" y2="8"/><line x1="-8" y1="8" x2="8" y2="-8"/></g>
+            </g>
+            <g fill="#fef9c3">
+                <path d="M98,370 L101,378 L109,381 L101,384 L98,392 L95,384 L87,381 L95,378 Z"/>
+                <path d="M702,380 L705,388 L713,391 L705,394 L702,402 L699,394 L691,391 L699,388 Z"/>
+                <circle cx="88" cy="650" r="2.5"/>
+                <circle cx="712" cy="640" r="3"/>
+                <circle cx="118" cy="180" r="2.2"/>
+                <circle cx="684" cy="192" r="2.2"/>
+            </g>
+        </svg>
+
+        {{-- BOTTOM-LEFT & BOTTOM-RIGHT HOLLY BERRY VECTOR CORNERS --}}
+        <svg viewBox="0 0 140 140" style="position: absolute; bottom: 8mm; left: 8mm; width: 72px; height: 72px; z-index: 7;" aria-hidden="true">
+            <path d="M10,128 C20,94 46,82 72,94 C56,116 34,128 10,128 Z" fill="#15803d" stroke="#fde047" stroke-width="1.4"/>
+            <path d="M14,124 C14,90 32,64 60,60 C54,88 38,110 14,124 Z" fill="#16a34a" stroke="#fde047" stroke-width="1.4"/>
+            <circle cx="24" cy="113" r="7" fill="#dc2626" stroke="#fef08a" stroke-width="1.2"/>
+            <circle cx="38" cy="117" r="6" fill="#ef4444" stroke="#fef08a" stroke-width="1.2"/>
             <circle cx="31" cy="100" r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2"/>
         </svg>
-        <svg viewBox="0 0 140 140" style="position: absolute; bottom: 8mm; right: 8mm; width: 76px; height: 76px; transform: scaleX(-1); z-index: 6;" aria-hidden="true">
-            <path d="M12,126 C22,95 45,84 68,94 C54,114 34,126 12,126 Z" fill="#15803d" stroke="#fde047" stroke-width="1.5"/>
-            <path d="M16,122 C16,92 32,68 58,64 C52,90 38,110 16,122 Z" fill="#16a34a" stroke="#fde047" stroke-width="1.5"/>
-            <circle cx="24" cy="112" r="7" fill="#dc2626" stroke="#fef08a" stroke-width="1.2"/>
-            <circle cx="38" cy="116" r="6" fill="#ef4444" stroke="#fef08a" stroke-width="1.2"/>
+        <svg viewBox="0 0 140 140" style="position: absolute; bottom: 8mm; right: 8mm; width: 72px; height: 72px; transform: scaleX(-1); z-index: 7;" aria-hidden="true">
+            <path d="M10,128 C20,94 46,82 72,94 C56,116 34,128 10,128 Z" fill="#15803d" stroke="#fde047" stroke-width="1.4"/>
+            <path d="M14,124 C14,90 32,64 60,60 C54,88 38,110 14,124 Z" fill="#16a34a" stroke="#fde047" stroke-width="1.4"/>
+            <circle cx="24" cy="113" r="7" fill="#dc2626" stroke="#fef08a" stroke-width="1.2"/>
+            <circle cx="38" cy="117" r="6" fill="#ef4444" stroke="#fef08a" stroke-width="1.2"/>
             <circle cx="31" cy="100" r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2"/>
         </svg>
 
-        {{-- 1. HEADER SECTION --}}
-        <div class="text-center space-y-2 pt-7 relative z-10">
-            <div class="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-black/30 border border-amber-300/75 shadow">
+        {{-- ================================================================= --}}
+        {{-- 1. HEADER SECTION                                                 --}}
+        {{-- ================================================================= --}}
+        <div class="text-center space-y-2 pt-8 relative z-10">
+            <div class="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-black/35 border border-amber-300/80 shadow-md">
                 <img src="{{ asset('images/logo-yayasan.png') }}" alt="Logo Yayasan" class="w-8 h-8 rounded-full bg-white p-0.5 object-contain">
-                <span class="text-xs font-black tracking-widest text-amber-200 uppercase">Yayasan Perguruan Pembda Nias</span>
+                <span class="text-xs font-black tracking-widest text-amber-100 uppercase">Yayasan Perguruan Pembda Nias</span>
             </div>
 
-            <div class="serif-italic text-sm text-amber-200 tracking-wide">
-                ✦ Merry Christmas &amp; Happy New Year {{ $eventYear }} ✦
+            <div class="serif-italic text-[15px] text-amber-200 tracking-wide">
+                &#10022; Merry Christmas &amp; Happy New Year {{ $eventYear }} &#10022;
             </div>
 
-            <h1 class="title-font text-[34px] font-black text-amber-300 leading-tight drop-shadow-lg tracking-wide">
+            <h1 class="title-font text-[35px] font-black text-amber-300 leading-[1.12] tracking-wide"
+                style="text-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);">
                 SNAP HADIR &amp; ABSENSI<br>PERAYAAN NATAL {{ $eventYear }}
             </h1>
 
-            <div class="inline-flex items-center gap-2 px-4 py-1 rounded-xl bg-emerald-950/65 border border-emerald-400/50 text-xs font-extrabold text-emerald-100">
-                <span>📅 {{ \Carbon\Carbon::parse($eventDate)->translatedFormat('l, d F Y') }}</span>
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/75 border border-emerald-400/55 text-xs font-extrabold text-emerald-100 shadow">
+                <i class="fas fa-calendar-check text-amber-300"></i>
+                <span>{{ \Carbon\Carbon::parse($eventDate)->translatedFormat('l, d F Y') }}</span>
                 <span class="text-amber-300">&bull;</span>
                 <span>Bebas Radius GPS &amp; Bebas Jam Masuk</span>
             </div>
         </div>
 
-        {{-- 2. CENTER HERO: LARGE SCANNABLE QR CODE CARD --}}
-        <div class="relative z-10 mx-auto w-full max-w-[500px] my-1">
-            {{-- Festive Holly Top Accent on QR Card --}}
+        {{-- ================================================================= --}}
+        {{-- 2. CENTER HERO: HUGE CRISP SCANNABLE QR CODE                      --}}
+        {{-- ================================================================= --}}
+        <div class="relative z-10 mx-auto w-full max-w-[495px]">
+            {{-- Crimson Gold Ribbon Above QR --}}
             <div class="text-center -mb-3.5 relative z-20">
                 <span class="inline-flex items-center gap-2 px-6 py-1.5 rounded-full text-xs font-black uppercase tracking-wider text-white shadow-lg border-2 border-amber-300"
                       style="background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);">
-                    <span>📱</span>
+                    <i class="fas fa-qrcode text-amber-300"></i>
                     <span>Scan QR Dengan Kamera HP / Google Lens</span>
-                    <span>🎄</span>
+                    <i class="fas fa-star text-amber-300"></i>
                 </span>
             </div>
 
-            <div class="qr-luxury-card px-7 pt-7 pb-5 text-center space-y-3 text-slate-900 relative">
-                {{-- Huge QR Wrapper + Center Branded Crest --}}
-                <div class="relative inline-flex items-center justify-center p-4 bg-white rounded-3xl border-2 border-amber-200 shadow-inner">
+            <div class="qr-pedestal px-7 pt-7 pb-5 text-center space-y-3 text-slate-900 relative">
+                {{-- Ornamental Inner Corners on QR Card --}}
+                <div style="position: absolute; top: 14px; left: 14px; width: 20px; height: 20px; border-top: 3px solid #b91c1c; border-left: 3px solid #b91c1c; border-top-left-radius: 8px;"></div>
+                <div style="position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; border-top: 3px solid #b91c1c; border-right: 3px solid #b91c1c; border-top-right-radius: 8px;"></div>
+                <div style="position: absolute; bottom: 14px; left: 14px; width: 20px; height: 20px; border-bottom: 3px solid #15803d; border-left: 3px solid #15803d; border-bottom-left-radius: 8px;"></div>
+                <div style="position: absolute; bottom: 14px; right: 14px; width: 20px; height: 20px; border-bottom: 3px solid #15803d; border-right: 3px solid #15803d; border-bottom-right-radius: 8px;"></div>
+
+                {{-- BIG 385px QR + Safe Center Crest --}}
+                <div class="relative inline-flex items-center justify-center p-3.5 bg-white rounded-3xl border-2 border-amber-200 shadow-inner">
                     <div id="qrcodeCanvasBox" class="flex items-center justify-center"></div>
-                    {{-- Small center medallion (safe under QR Level H 30% ECC) --}}
                     <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <div class="w-12 h-12 rounded-2xl bg-white p-1 shadow-md border-2 border-amber-400 flex items-center justify-center">
                             <img src="{{ asset('images/logo-yayasan.png') }}" alt="Pembda" class="w-full h-full object-contain">
@@ -252,56 +317,89 @@
 
                 <div class="space-y-1.5">
                     <div class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Atau buka langsung di browser HP:</div>
-                    <div class="inline-block px-5 py-1.5 rounded-2xl bg-red-50 border-2 border-red-200 text-2xl font-black text-red-800 tracking-tight">
+                    <div class="inline-block px-6 py-1.5 rounded-2xl bg-red-50 border-2 border-red-200 text-2xl font-black text-red-800 tracking-tight">
                         {{ preg_replace('#^https?://#', '', $targetUrl) }}
                     </div>
                     <div>
-                        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-black">
-                            ✅ Absen Cepat TANPA Login &bull; Cari Nama + Foto Profil &bull; Langsung Foto!
+                        <span class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black whitespace-nowrap">
+                            <i class="fas fa-circle-check text-emerald-700"></i>
+                            <span>Absen Cepat Tanpa Login &bull; Cek Foto Profil &bull; Langsung Snap!</span>
                         </span>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- 3. BOTTOM: 3-STEP ILLUSTRATED GUIDE --}}
+        {{-- ================================================================= --}}
+        {{-- 3. BOTTOM: 3 ICON-ONLY ILLUSTRATED STEP CARDS (NO DUPLICATE NOS!) --}}
+        {{-- ================================================================= --}}
         <div class="space-y-2.5 relative z-10">
             <div class="text-center text-xs font-black uppercase tracking-widest text-amber-300">
-                ✦ 3 Langkah Mudah Absen &amp; Ikut Doorprize Natal ✦
+                &#10022; 3 Langkah Mudah Absen &amp; Ikut Doorprize Natal &#10022;
             </div>
 
-            <div class="grid grid-cols-3 gap-3 text-slate-900">
-                <div class="bg-white/95 rounded-2xl p-3.5 text-center space-y-1.5 border-2 border-amber-300 shadow-md">
-                    <div class="w-8 h-8 mx-auto rounded-full bg-red-700 text-white font-black text-sm flex items-center justify-center shadow">1</div>
-                    <div class="text-xl leading-none">📷</div>
+            <div class="grid grid-cols-3 gap-3.5 text-slate-900">
+                {{-- STEP 1 ICON: QR SCAN VECTOR --}}
+                <div class="step-card p-3.5 text-center flex flex-col items-center justify-start gap-2">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-300"
+                         style="background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 text-amber-200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                            <rect x="7" y="7" width="4" height="4" rx="0.5"/>
+                            <rect x="13" y="7" width="4" height="4" rx="0.5"/>
+                            <rect x="7" y="13" width="4" height="4" rx="0.5"/>
+                            <path d="M13 13h4v4h-2"/>
+                        </svg>
+                    </div>
                     <div class="text-xs font-black text-red-900">Scan QR Code</div>
                     <p class="text-[10.5px] font-semibold text-slate-600 leading-snug">
-                        Scan QR besar di atas (atau lewat tombol <strong>Absen Natal</strong> di Dashboard PembdaHUB).
+                        Scan QR besar di atas atau tekan tombol <strong>Absen Natal</strong> di Dashboard PembdaHUB.
                     </p>
                 </div>
 
-                <div class="bg-white/95 rounded-2xl p-3.5 text-center space-y-1.5 border-2 border-amber-300 shadow-md">
-                    <div class="w-8 h-8 mx-auto rounded-full bg-emerald-700 text-white font-black text-sm flex items-center justify-center shadow">2</div>
-                    <div class="text-xl leading-none">🤳</div>
+                {{-- STEP 2 ICON: SELFIE / SNAP PHOTO VECTOR --}}
+                <div class="step-card p-3.5 text-center flex flex-col items-center justify-start gap-2">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-300"
+                         style="background: linear-gradient(135deg, #15803d 0%, #064e3b 100%);">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 text-amber-200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                            <circle cx="12" cy="13" r="3.5"/>
+                            <path d="M19 4v2m-1-1h2" stroke="#fde047"/>
+                        </svg>
+                    </div>
                     <div class="text-xs font-black text-emerald-900">Pilih Nama &amp; Snap</div>
                     <p class="text-[10.5px] font-semibold text-slate-600 leading-snug">
                         Cek foto profil &amp; nama Anda, lalu ambil <strong>Foto Pribadi</strong> atau <strong>Foto Grup</strong> berbingkai Natal!
                     </p>
                 </div>
 
-                <div class="bg-white/95 rounded-2xl p-3.5 text-center space-y-1.5 border-2 border-amber-300 shadow-md">
-                    <div class="w-8 h-8 mx-auto rounded-full bg-amber-500 text-slate-950 font-black text-sm flex items-center justify-center shadow">3</div>
-                    <div class="text-xl leading-none">🏆</div>
+                {{-- STEP 3 ICON: CHRISTMAS GIFT / TROPHY VECTOR --}}
+                <div class="step-card p-3.5 text-center flex flex-col items-center justify-start gap-2">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md border-2 border-amber-200"
+                         style="background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);">
+                        <svg viewBox="0 0 24 24" class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                            <path d="M4 22h16"/>
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                        </svg>
+                    </div>
                     <div class="text-xs font-black text-amber-900">Ucapan &amp; Menang</div>
                     <p class="text-[10.5px] font-semibold text-slate-600 leading-snug">
-                        Tulis ucapan terbaik, klik <strong>Launch</strong>, dan share ke <strong>WA / IG / FB / TikTok</strong>!
+                        Tulis ucapan Natal terbaik, klik <strong>Launch</strong>, dan share ke <strong>WA / IG / FB / TikTok</strong>!
                     </p>
                 </div>
             </div>
 
             {{-- FOOTER --}}
-            <div class="text-center text-[10.5px] text-amber-100/95 font-bold pt-2 border-t border-amber-300/35">
-                🎁 Doorprize: Foto Pribadi Terbaik (Siswa/Guru Putra-Putri) &bull; Foto Grup Terbaik &bull; Pesan Natal Terbaik (Like Terbanyak &amp; Analisa Sistem)
+            <div class="text-center text-[10.5px] text-amber-100/95 font-bold pt-1.5 border-t border-amber-300/35 flex items-center justify-center gap-1.5">
+                <i class="fas fa-gift text-amber-300"></i>
+                <span>Doorprize: Foto Pribadi Terbaik (Siswa/Guru Putra-Putri) &bull; Foto Grup Terbaik &bull; Pesan Natal Terbaik (Like Terbanyak &amp; Analisa Sistem)</span>
             </div>
         </div>
     </div>
@@ -309,7 +407,7 @@
     <script>
         const TARGET_URL = @js($targetUrl);
         const LOGO_URL = @js(asset('images/logo-yayasan.png'));
-        const QR_SIZE = 370;
+        const QR_SIZE = 385;
 
         document.addEventListener('DOMContentLoaded', () => {
             const box = document.getElementById('qrcodeCanvasBox');
@@ -340,7 +438,6 @@
                 return;
             }
 
-            // Compose festive high-resolution 1000x1160 PNG with QR + title + logo
             const out = document.createElement('canvas');
             out.width = 1000;
             out.height = 1160;
@@ -366,7 +463,6 @@
             ctx.font = 'bold 26px sans-serif';
             ctx.fillText('Yayasan Perguruan Pembda Nias', 500, 145);
 
-            // White QR card
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
             ctx.roundRect(110, 190, 780, 780, 42);
