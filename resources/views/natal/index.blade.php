@@ -209,6 +209,17 @@
                 <div class="relative mx-auto rounded-2xl overflow-hidden bg-black border border-amber-400/50 flex items-center justify-center" style="max-height: 52vh;">
                     <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-auto max-h-[52vh] object-cover block"></video>
                     <img id="liveCameraFrameOverlay" src="" alt="" class="hidden absolute inset-0 w-full h-full object-fill pointer-events-none">
+
+                    {{-- Live Camera Left / Right Frame Switcher --}}
+                    <button type="button" onclick="cycleLiveCameraFrame(-1)" class="photobox-arrow absolute left-2 top-1/2 -translate-y-1/2 z-20" aria-label="Frame Sebelumnya">
+                        <i class="fas fa-chevron-left text-sm"></i>
+                    </button>
+                    <button type="button" onclick="cycleLiveCameraFrame(1)" class="photobox-arrow absolute right-2 top-1/2 -translate-y-1/2 z-20" aria-label="Frame Berikutnya">
+                        <i class="fas fa-chevron-right text-sm"></i>
+                    </button>
+                    <div id="liveCameraFrameBadge" class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-3 py-0.5 rounded-full bg-slate-950/80 border border-amber-400/50 text-[10px] font-extrabold text-amber-200 whitespace-nowrap pointer-events-none">
+                        📷 Polos (Geser ◀ ▶ untuk coba Frame)
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2 items-center">
@@ -537,34 +548,42 @@
                 </div>
             </div>
 
-            <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                @forelse($gallery as $item)
-                    <article class="glass-card rounded-2xl overflow-hidden flex flex-col">
-                        <div class="relative bg-slate-950">
-                            <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" loading="lazy" class="w-full h-60 object-cover">
-                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-950/75 text-[10px] font-extrabold text-amber-300 border border-amber-400/30">
-                                {{ $item->checkin_type === 'grup' ? '👥 Grup (' . $item->members->count() . ')' : '🎄 Mandiri' }}
-                            </span>
-                            @if($item->winner_category_label)
-                                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow">🏆 {{ $item->winner_category_label }}</span>
-                            @endif
+            <div id="galleryGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                @forelse($gallery as $idx => $item)
+                    @php
+                        $thumbPayload = [
+                            'id' => $item->id,
+                            'rendered_photo_url' => $item->rendered_photo_url,
+                            'checkin_type' => $item->checkin_type,
+                            'members_count' => $item->members->count(),
+                            'display_names' => $item->display_names,
+                            'school_name' => $item->school?->name ?? 'Yayasan Perguruan Pembda',
+                            'checked_in_at' => $item->checked_in_at?->format('H:i') . ' WIB',
+                            'greeting_message' => $item->greeting_message,
+                            'pose_tag' => $item->pose_tag ?: 'Natal Pembda 2026',
+                            'likes_count' => $item->likes_count,
+                            'liked' => in_array($item->id, $likedIds),
+                            'winner_category_label' => $item->winner_category_label,
+                            'member_names' => $item->members->pluck('member_name')->values()->all(),
+                        ];
+                    @endphp
+                    <button type="button" onclick="openGalleryLightbox({{ $item->id }})"
+                            data-gallery-item='@json($thumbPayload)'
+                            class="gallery-thumb-card group relative rounded-xl overflow-hidden bg-slate-950 border border-amber-400/25 hover:border-amber-400 transition text-left focus:outline-none">
+                        <div class="aspect-square w-full bg-slate-950 flex items-center justify-center overflow-hidden">
+                            <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition duration-200">
                         </div>
-                        <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
-                            <div>
-                                <div class="text-xs font-extrabold text-white line-clamp-1">{{ $item->display_names }}</div>
-                                <div class="text-[10px] text-amber-300/90 font-semibold">{{ $item->school?->name ?? 'Yayasan Perguruan Pembda' }} &bull; {{ $item->checked_in_at?->format('H:i') }} WIB</div>
-                                <p class="text-xs text-slate-200 mt-1.5 italic line-clamp-3">"{{ $item->greeting_message }}"</p>
-                            </div>
-                            <div class="flex items-center justify-between pt-2 border-t border-white/10">
-                                <span class="text-[10px] text-slate-400 font-semibold">{{ $item->pose_tag ?: 'Natal Pembda 2026' }}</span>
-                                <button type="button" onclick="toggleLike({{ $item->id }}, this)"
-                                        class="px-2.5 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1 transition {{ in_array($item->id, $likedIds) ? 'bg-rose-500/25 text-rose-300 border border-rose-400/40' : 'bg-white/10 text-slate-200 hover:bg-white/20' }}">
-                                    <i class="fas fa-heart {{ in_array($item->id, $likedIds) ? 'text-rose-400' : 'text-slate-400' }}"></i>
-                                    <span class="like-count">{{ $item->likes_count }}</span>
-                                </button>
-                            </div>
+                        <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/80 text-[9px] font-extrabold text-amber-300">
+                            {{ $item->checkin_type === 'grup' ? '👥' . $item->members->count() : '🎄' }}
+                        </span>
+                        @if($item->winner_category_label)
+                            <span class="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black">🏆</span>
+                        @endif
+                        <div class="px-1.5 py-1 bg-slate-900/95 border-t border-white/10 flex items-center justify-between gap-1">
+                            <span class="text-[9px] font-bold text-slate-100 truncate">{{ explode(' ', trim($item->display_names))[0] }}</span>
+                            <span class="text-[9px] font-extrabold text-rose-300 shrink-0"><i class="fas fa-heart text-[8px] mr-0.5"></i><span class="thumb-like-{{ $item->id }}">{{ $item->likes_count }}</span></span>
                         </div>
-                    </article>
+                    </button>
                 @empty
                     <div class="col-span-full glass-card rounded-3xl p-8 text-center text-xs text-slate-300">
                         Jadilah yang pertama meluncurkan Foto &amp; Ucapan Natal Keluarga Besar Pembda Nias! 🎄
@@ -580,6 +599,41 @@
             </div>
         </section>
     </main>
+
+    {{-- FULL-VIEW LIGHTBOX MODAL FOR GALLERY THUMBNAILS --}}
+    <div id="galleryLightbox" class="hidden fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex flex-col justify-between p-3 sm:p-5" onclick="if(event.target === this) closeGalleryLightbox()">
+        <div class="max-w-2xl w-full mx-auto flex items-center justify-between gap-2 text-white">
+            <div class="min-w-0">
+                <div id="lbNames" class="text-sm font-black text-amber-300 truncate"></div>
+                <div id="lbMeta" class="text-[11px] text-slate-300 truncate"></div>
+            </div>
+            <button type="button" onclick="closeGalleryLightbox()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0">
+                <i class="fas fa-xmark text-base"></i>
+            </button>
+        </div>
+
+        <div class="relative flex-1 my-2 flex items-center justify-center max-w-3xl w-full mx-auto min-h-0">
+            <button type="button" onclick="stepLightbox(-1)" class="photobox-arrow absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20" aria-label="Foto Sebelumnya">
+                <i class="fas fa-chevron-left text-sm"></i>
+            </button>
+            <img id="lbImage" src="" alt="Foto Natal Utuh" class="max-h-[64vh] max-w-full w-auto h-auto object-contain rounded-2xl border border-amber-400/40 shadow-2xl bg-slate-950">
+            <button type="button" onclick="stepLightbox(1)" class="photobox-arrow absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20" aria-label="Foto Berikutnya">
+                <i class="fas fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+
+        <div class="max-w-2xl w-full mx-auto glass-card rounded-2xl p-3 space-y-2">
+            <p id="lbGreeting" class="text-xs sm:text-sm text-amber-100 italic leading-relaxed"></p>
+            <div id="lbMembers" class="flex flex-wrap gap-1"></div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-white/10">
+                <span id="lbPose" class="text-[11px] font-bold text-slate-300"></span>
+                <button type="button" id="lbLikeBtn" onclick="likeFromLightbox()"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500/25 text-rose-200 border border-rose-400/40 flex items-center gap-1.5">
+                    <i class="fas fa-heart text-rose-400"></i><span id="lbLikeCount">0</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     @php
         $myCheckinPayload = $myCheckin ? [
@@ -623,14 +677,15 @@
         // ====== RICH PHOTO BOX PRESET CATALOG (6 PHOTOREALISTIC ARTISTIC FRAMES + 2 EDITORIAL) ======
         const FRAME_BASE_URL = @js(asset('images/natal_frames'));
         const FRAMES = [
-            { id: 'poinsettia_pine',        label: '🌺 Bunga Poinsettia', img: 'poinsettia_pine.webp' },
-            { id: 'festive_lights_garland', label: '✨ Rangkai Lampu',    img: 'festive_lights_garland.webp' },
-            { id: 'golden_baubles',         label: '🎄 Ornamen Emas',     img: 'golden_baubles.webp' },
-            { id: 'snowy_wreath',           label: '🌿 Karangan Pinus',   img: 'snowy_wreath.webp' },
-            { id: 'velvet_ribbon_holly',    label: '🎀 Pita & Holly',     img: 'velvet_ribbon_holly.webp' },
-            { id: 'crystal_winter',         label: '❄️ Kristal Salju',    img: 'crystal_winter.webp' },
-            { id: 'retro_polaroid',         label: '📷 Polaroid Estetik', img: null },
-            { id: 'magazine_cover',         label: '📰 Magazine Cover',   img: null },
+            { id: 'none',                   label: '📷 Polos (Tanpa Frame)', img: null },
+            { id: 'poinsettia_pine',        label: '🌺 Bunga Poinsettia',    img: 'poinsettia_pine.webp' },
+            { id: 'festive_lights_garland', label: '✨ Rangkai Lampu',       img: 'festive_lights_garland.webp' },
+            { id: 'golden_baubles',         label: '🎄 Ornamen Emas',        img: 'golden_baubles.webp' },
+            { id: 'snowy_wreath',           label: '🌿 Karangan Pinus',      img: 'snowy_wreath.webp' },
+            { id: 'velvet_ribbon_holly',    label: '🎀 Pita & Holly',        img: 'velvet_ribbon_holly.webp' },
+            { id: 'crystal_winter',         label: '❄️ Kristal Salju',       img: 'crystal_winter.webp' },
+            { id: 'retro_polaroid',         label: '🎞️ Polaroid Estetik',   img: null },
+            { id: 'magazine_cover',         label: '📰 Magazine Cover',      img: null },
         ];
         const frameImgCache = {};
 
@@ -681,7 +736,7 @@
 
         const editorState = {
             ratio: '9:16',
-            frame: 'poinsettia_pine',
+            frame: 'none',
             filter: 'original',
             effect: 'snow_bokeh',
             pose: 'Selfie Ceria',
@@ -860,15 +915,8 @@
                 video.srcObject = liveCameraStream;
                 video.style.transform = currentFacingMode === 'user' ? 'scaleX(-1)' : 'none';
 
-                // Show active artistic Christmas frame live on top of camera viewfinder!
-                const overlay = document.getElementById('liveCameraFrameOverlay');
-                const def = FRAMES.find(x => x.id === editorState.frame);
-                if (overlay && def && def.img) {
-                    overlay.src = `${FRAME_BASE_URL}/${def.img}`;
-                    overlay.classList.remove('hidden');
-                } else if (overlay) {
-                    overlay.classList.add('hidden');
-                }
+                // Sync live camera frame overlay (starts clean/Polos unless user switches with ◀ ▶)
+                syncLiveCameraFrameOverlay();
 
                 document.getElementById('photoEmptyState').classList.add('hidden');
                 document.getElementById('canvasPreviewWrap').classList.add('hidden');
@@ -878,6 +926,36 @@
                 showToast('Izin kamera browser ditolak, membuka kamera perangkat...', 'error');
                 openPhotoPicker('cameraInput');
             }
+        }
+
+        const LIVE_CAMERA_FRAMES = FRAMES.filter(x => x.id === 'none' || Boolean(x.img));
+
+        function syncLiveCameraFrameOverlay() {
+            const overlay = document.getElementById('liveCameraFrameOverlay');
+            const badge = document.getElementById('liveCameraFrameBadge');
+            const def = LIVE_CAMERA_FRAMES.find(x => x.id === editorState.frame) || LIVE_CAMERA_FRAMES[0];
+            if (overlay) {
+                if (def && def.img) {
+                    overlay.src = `${FRAME_BASE_URL}/${def.img}`;
+                    overlay.classList.remove('hidden');
+                } else {
+                    overlay.classList.add('hidden');
+                }
+            }
+            if (badge) {
+                badge.textContent = def.id === 'none'
+                    ? '📷 Polos (Geser ◀ ▶ untuk coba Frame)'
+                    : `${def.label} (◀ ▶ tukar frame)`;
+            }
+        }
+
+        function cycleLiveCameraFrame(step) {
+            const idx = Math.max(0, LIVE_CAMERA_FRAMES.findIndex(x => x.id === editorState.frame));
+            const next = (idx + step + LIVE_CAMERA_FRAMES.length) % LIVE_CAMERA_FRAMES.length;
+            editorState.frame = LIVE_CAMERA_FRAMES[next].id;
+            renderPresetStrips();
+            updateActiveDecorBadge();
+            syncLiveCameraFrameOverlay();
         }
 
         function flipLiveCamera() {
@@ -1670,52 +1748,111 @@
             await downloadMyCard();
         }
 
-        // ====== GALLERY (PAGINATED 1500+) ======
+        // ====== GALLERY THUMBNAIL GRID + FULL-VIEW LIGHTBOX (PAGINATED 1500+) ======
         let galleryPage = 1;
         let galleryHasMore = @js(!empty($galleryHasMore));
         let gallerySearchTimer = null;
+        let galleryItemsCache = [];
+        let activeLightboxIndex = -1;
+
+        function syncGalleryCacheFromDom() {
+            galleryItemsCache = Array.from(document.querySelectorAll('.gallery-thumb-card')).map(el => {
+                try { return JSON.parse(el.getAttribute('data-gallery-item') || '{}'); } catch (e) { return null; }
+            }).filter(Boolean);
+        }
+
+        function openGalleryLightbox(id) {
+            syncGalleryCacheFromDom();
+            const idx = galleryItemsCache.findIndex(x => Number(x.id) === Number(id));
+            if (idx < 0) return;
+            activeLightboxIndex = idx;
+            renderLightboxItem();
+            document.getElementById('galleryLightbox').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeGalleryLightbox() {
+            document.getElementById('galleryLightbox').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function stepLightbox(dir) {
+            if (!galleryItemsCache.length) return;
+            activeLightboxIndex = (activeLightboxIndex + dir + galleryItemsCache.length) % galleryItemsCache.length;
+            renderLightboxItem();
+        }
+
+        function renderLightboxItem() {
+            const item = galleryItemsCache[activeLightboxIndex];
+            if (!item) return;
+            document.getElementById('lbImage').src = item.rendered_photo_url;
+            document.getElementById('lbNames').textContent = item.display_names || '';
+            document.getElementById('lbMeta').textContent = `${item.school_name || ''} • ${item.checked_in_at || ''}`;
+            document.getElementById('lbGreeting').textContent = `"${item.greeting_message || ''}"`;
+            document.getElementById('lbPose').textContent = item.winner_category_label
+                ? `🏆 ${item.winner_category_label}`
+                : (item.pose_tag || 'Natal Pembda 2026');
+            document.getElementById('lbLikeCount').textContent = item.likes_count ?? 0;
+            const members = item.member_names || [];
+            document.getElementById('lbMembers').innerHTML = members.length > 1
+                ? members.map(n => `<span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold text-slate-200">${escapeHtml(n)}</span>`).join('')
+                : '';
+        }
+
+        async function likeFromLightbox() {
+            const item = galleryItemsCache[activeLightboxIndex];
+            if (!item) return;
+            try {
+                const res = await fetch(`${ROUTES.likeBase}/${item.id}`, { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN } });
+                const data = await res.json();
+                if (data.success) {
+                    item.likes_count = data.likes_count;
+                    item.liked = data.liked;
+                    document.getElementById('lbLikeCount').textContent = data.likes_count;
+                    document.querySelectorAll(`.thumb-like-${item.id}`).forEach(el => el.textContent = data.likes_count);
+                    const card = document.querySelector(`.gallery-thumb-card[onclick="openGalleryLightbox(${item.id})"]`);
+                    if (card) card.setAttribute('data-gallery-item', JSON.stringify(item));
+                }
+            } catch (e) {}
+        }
 
         function debouncedGallerySearch() {
             clearTimeout(gallerySearchTimer);
             gallerySearchTimer = setTimeout(() => refreshGallery(true), 300);
         }
 
-        async function toggleLike(id, btn) {
-            try {
-                const res = await fetch(`${ROUTES.likeBase}/${id}`, { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN } });
-                const data = await res.json();
-                if (data.success) {
-                    btn.querySelector('.like-count').textContent = data.likes_count;
-                    btn.className = 'px-2.5 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1 transition ' +
-                        (data.liked ? 'bg-rose-500/25 text-rose-300 border border-rose-400/40' : 'bg-white/10 text-slate-200 hover:bg-white/20');
-                }
-            } catch (e) {}
-        }
-
         function renderGalleryCardHtml(item) {
+            const firstName = (item.display_names || 'Peserta').trim().split(' ')[0];
+            const payload = {
+                id: item.id,
+                rendered_photo_url: item.rendered_photo_url,
+                checkin_type: item.checkin_type,
+                members_count: (item.members || []).length,
+                display_names: item.display_names,
+                school_name: item.school_name,
+                checked_in_at: item.checked_in_at,
+                greeting_message: item.greeting_message,
+                pose_tag: item.pose_tag || 'Natal Pembda 2026',
+                likes_count: item.likes_count,
+                winner_category_label: item.winner_category_label,
+                member_names: (item.members || []).map(m => m.name),
+            };
+            const jsonAttr = escapeHtml(JSON.stringify(payload));
             return `
-                <article class="glass-card rounded-2xl overflow-hidden flex flex-col">
-                    <div class="relative bg-slate-950">
-                        <img src="${item.rendered_photo_url}" alt="Foto Natal" loading="lazy" class="w-full h-60 object-cover">
-                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-950/75 text-[10px] font-extrabold text-amber-300 border border-amber-400/30">
-                            ${item.checkin_type === 'grup' ? '👥 Grup (' + item.members.length + ')' : '🎄 Mandiri'}
-                        </span>
-                        ${item.winner_category_label ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow">🏆 ${escapeHtml(item.winner_category_label)}</span>` : ''}
+                <button type="button" onclick="openGalleryLightbox(${item.id})" data-gallery-item="${jsonAttr}"
+                        class="gallery-thumb-card group relative rounded-xl overflow-hidden bg-slate-950 border border-amber-400/25 hover:border-amber-400 transition text-left focus:outline-none">
+                    <div class="aspect-square w-full bg-slate-950 flex items-center justify-center overflow-hidden">
+                        <img src="${item.rendered_photo_url}" alt="Foto Natal" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition duration-200">
                     </div>
-                    <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
-                        <div>
-                            <div class="text-xs font-extrabold text-white line-clamp-1">${escapeHtml(item.display_names)}</div>
-                            <div class="text-[10px] text-amber-300/90 font-semibold">${escapeHtml(item.school_name)} &bull; ${escapeHtml(item.checked_in_at)}</div>
-                            <p class="text-xs text-slate-200 mt-1.5 italic line-clamp-3">"${escapeHtml(item.greeting_message)}"</p>
-                        </div>
-                        <div class="flex items-center justify-between pt-2 border-t border-white/10">
-                            <span class="text-[10px] text-slate-400 font-semibold">${escapeHtml(item.pose_tag || 'Natal Pembda 2026')}</span>
-                            <button type="button" onclick="toggleLike(${item.id}, this)" class="px-2.5 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1 transition bg-white/10 text-slate-200 hover:bg-white/20">
-                                <i class="fas fa-heart text-rose-400"></i><span class="like-count">${item.likes_count}</span>
-                            </button>
-                        </div>
+                    <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/80 text-[9px] font-extrabold text-amber-300">
+                        ${item.checkin_type === 'grup' ? '👥' + (item.members || []).length : '🎄'}
+                    </span>
+                    ${item.winner_category_label ? '<span class="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black">🏆</span>' : ''}
+                    <div class="px-1.5 py-1 bg-slate-900/95 border-t border-white/10 flex items-center justify-between gap-1">
+                        <span class="text-[9px] font-bold text-slate-100 truncate">${escapeHtml(firstName)}</span>
+                        <span class="text-[9px] font-extrabold text-rose-300 shrink-0"><i class="fas fa-heart text-[8px] mr-0.5"></i><span class="thumb-like-${item.id}">${item.likes_count}</span></span>
                     </div>
-                </article>
+                </button>
             `;
         }
 
