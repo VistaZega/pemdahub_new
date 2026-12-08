@@ -398,6 +398,8 @@ class NatalEventController extends Controller
         }
 
         $service->deleteCheckin($checkin);
+        $ownedIds = array_values(array_diff(session('natal_owned_checkin_ids', []), [$checkin->id]));
+        session(['natal_owned_checkin_ids' => $ownedIds]);
         NatalDoorprizeService::clearCaches((int) $checkin->event_year);
 
         return response()->json([
@@ -566,19 +568,30 @@ class NatalEventController extends Controller
             return null; // Admin/panitia bebas membuat beberapa foto
         }
 
-        $owned = session('natal_owned_checkin_ids', []);
-        if (!empty($owned)) {
-            $ownCheckin = NatalCheckin::where('event_year', $year)->whereIn('id', $owned)->latest('id')->first();
-            if ($ownCheckin) {
-                return $ownCheckin;
-            }
-        }
+        // Guest QR Scan (unauthenticated):
+        // 1. Solo (mandiri) check-in for a student/employee replaces ONLY that exact person's prior solo photo
+        //    (safe even when borrowing a friend's phone or clicking "Ganti Nama").
+        if (count($members) === 1 && !empty($members[0]['type']) && !empty($members[0]['id'])) {
+            $mType = $members[0]['type'] === 'employee' ? 'employee' : 'student';
+            $mCol = $mType === 'employee' ? 'employee_id' : 'student_id';
 
-        // Guest QR Scan solo check-in: if that exact student already has a solo (mandiri) photo, replace it cleanly
-        if (count($members) === 1 && ($members[0]['type'] ?? '') === 'student' && !empty($members[0]['id'])) {
             return NatalCheckin::where('event_year', $year)
                 ->where('checkin_type', 'mandiri')
-                ->whereHas('members', fn ($m) => $m->where('member_type', 'student')->where('student_id', (int) $members[0]['id']))
+                ->whereHas('members', fn ($m) => $m->where('member_type', $mType)->where($mCol, (int) $members[0]['id']))
+                ->latest('id')
+                ->first();
+        }
+
+        // 2. Group photo by guest: only replace session's owned group checkin if it shares the same primary member
+        $owned = session('natal_owned_checkin_ids', []);
+        if (!empty($owned) && !empty($members[0]['type']) && !empty($members[0]['id'])) {
+            $mType = $members[0]['type'] === 'employee' ? 'employee' : 'student';
+            $mCol = $mType === 'employee' ? 'employee_id' : 'student_id';
+
+            return NatalCheckin::where('event_year', $year)
+                ->whereIn('id', $owned)
+                ->where('checkin_type', 'grup')
+                ->whereHas('members', fn ($m) => $m->where('member_type', $mType)->where($mCol, (int) $members[0]['id']))
                 ->latest('id')
                 ->first();
         }

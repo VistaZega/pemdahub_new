@@ -961,6 +961,7 @@
         let activeParticipant = CURRENT_PARTICIPANT;
         let pendingGuestCandidate = null;
         let lastGuestResults = [];
+        let lastMemberSearchResults = [];
         let guestSearchTimer = null;
         let editingCheckinId = null;
         let rawImageObj = null;
@@ -1148,6 +1149,9 @@
             if (CURRENT_PARTICIPANT) return;
             activeParticipant = null;
             pendingGuestCandidate = null;
+            myCheckin = null;
+            editingCheckinId = null;
+            updateMyCardUI();
             wasLiveCameraOpen = false;
             stopLiveCameraStream();
             releasePhotoMemory();
@@ -1944,6 +1948,7 @@
                 ctx.font = `700 ${fontSize}px "${fontFamily}", sans-serif`;
                 ctx.textAlign = 'center';
                 let ty;
+                const isInstax = (f === 'pop_04_instax_y2k');
                 if (isLightCard) {
                     ty = py + ph + (isStory ? 95 : 68);
                 } else if (editorState.textPos === 'top') {
@@ -1951,7 +1956,7 @@
                 } else if (editorState.textPos === 'center') {
                     ty = H * 0.52;
                 } else {
-                    ty = isStory ? H - 360 : H - 245;
+                    ty = isInstax ? (isStory ? H - 415 : H - 305) : (isStory ? H - 360 : H - 245);
                 }
 
                 if (!isLightCard && !textStyle.endsWith('_clean')) {
@@ -1983,13 +1988,14 @@
 
             ctx.save();
             ctx.textAlign = 'center';
-            const footerBaseY = isLightCard ? (py + ph + (isStory ? 165 : 120)) : (isStory ? H - 265 : H - 170);
+            const isInstaxFrame = (f === 'pop_04_instax_y2k');
+            const footerBaseY = isLightCard ? (py + ph + (isStory ? 165 : 120)) : (isInstaxFrame ? (isStory ? H - 320 : H - 230) : (isStory ? H - 265 : H - 170));
             if (greeting) {
                 ctx.fillStyle = isLightCard ? '#334155' : '#f1f5f9';
                 ctx.font = 'italic 600 24px "Plus Jakarta Sans", sans-serif';
                 drawWrappedText(ctx, `"${greeting}"`, W / 2, footerBaseY, W - 210, 32, isStory ? 3 : 2);
             }
-            const nameY = isLightCard ? (py + ph + (isStory ? 305 : 210)) : (isStory ? H - 118 : H - 70);
+            const nameY = isLightCard ? (py + ph + (isStory ? 305 : 210)) : (isInstaxFrame ? (isStory ? H - 175 : H - 138) : (isStory ? H - 118 : H - 70));
             ctx.fillStyle = isLightCard ? '#0f172a' : '#fde68a';
             ctx.font = '800 27px "Plus Jakarta Sans", sans-serif';
             ctx.fillText(memberNames, W / 2, nameY, W - 180);
@@ -2064,8 +2070,9 @@
                 const res = await fetch(`${ROUTES.search}?${new URLSearchParams({ type, q, school_id: schoolId })}`);
                 const data = await res.json();
                 const items = data.items || [];
-                box.innerHTML = items.length ? items.map(item => `
-                    <button type="button" onclick='addMember(${JSON.stringify(item)})'
+                lastMemberSearchResults = items;
+                box.innerHTML = items.length ? items.map((item, idx) => `
+                    <button type="button" onclick="addMemberByIndex(${idx})"
                             class="w-full text-left px-3 py-2 hover:bg-amber-400/15 flex items-center justify-between gap-2">
                         <div>
                             <div class="text-xs font-extrabold text-white">${escapeHtml(item.name)}</div>
@@ -2076,6 +2083,11 @@
                 `).join('') : '<div class="p-3 text-xs text-slate-400 text-center">Tidak ditemukan.</div>';
                 box.classList.remove('hidden');
             } catch (e) {}
+        }
+
+        function addMemberByIndex(idx) {
+            const item = lastMemberSearchResults[idx];
+            if (item) addMember(item);
         }
 
         // ====== LAUNCH / UPDATE / DELETE ======
@@ -2425,7 +2437,7 @@
                 const data = await (await fetch(`${ROUTES.gallery}?${params.toString()}`)).json();
                 const items = data.items || [];
                 galleryHasMore = Boolean(data.has_more);
-                if (typeof data.total === 'number' && !q && !school_id && !checkin_type) {
+                if (typeof data.total === 'number' && !q && !school_id && !checkin_type && !participant_type && !gender) {
                     document.getElementById('statPhotos').textContent = data.total;
                 }
                 const grid = document.getElementById('galleryGrid');
