@@ -20,6 +20,7 @@
     </style>
 </head>
 <body class="p-6 lg:p-10 flex flex-col justify-between min-h-screen">
+    {{-- Stage Projector v20261208r4 --}}
     {{-- TOP STAGE BAR --}}
     <header class="flex flex-wrap items-center justify-between gap-4 border-b border-amber-400/25 pb-4">
         <div class="flex items-center gap-4">

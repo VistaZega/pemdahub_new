@@ -272,14 +272,36 @@ if ($fetchStatus === 0) {
     @shell_exec("git -C {$root} reset --soft origin/main 2>/dev/null");
     @shell_exec("git -C {$root} checkout -f origin/main -- firmware/update_firmware 2>/dev/null");
 
+    // Checkout per-direktori agar permission error di satu folder lama (misal rapor_mapel_tambahan) TIDAK memblokir folder lain (natal, mobile, siswa, routes)
+    $resetFailedDirs = [];
+    foreach (['app', 'bootstrap', 'config', 'database', 'public', 'routes'] as $dir) {
+        @exec("git -C " . escapeshellarg($root) . " checkout -f origin/main -- " . escapeshellarg($dir) . " 2>&1", $dirOut, $dirCode);
+        if ($dirCode !== 0) {
+            $resetFailedDirs[] = $dir;
+        }
+    }
+
+    // Untuk resources/, checkout per subfolder penting secara terpisah
+    $resTargets = [
+        'resources/css', 'resources/js',
+        'resources/views/admin', 'resources/views/auth', 'resources/views/components',
+        'resources/views/guru/dashboard.blade.php',
+        'resources/views/layouts', 'resources/views/mobile',
+        'resources/views/natal', 'resources/views/siswa',
+        'resources/views/welcome.blade.php',
+    ];
+    foreach ($resTargets as $rt) {
+        @exec("git -C " . escapeshellarg($root) . " checkout -f origin/main -- " . escapeshellarg($rt) . " 2>/dev/null", $rtOut, $rtCode);
+    }
+
     $resetStatus = execCmd(
-        "git -C {$root} checkout -f origin/main -- app bootstrap config database public resources routes",
+        "git -C {$root} checkout -f origin/main -- app bootstrap config database public routes resources/views/natal resources/views/mobile resources/views/siswa resources/views/admin/natal resources/views/guru/dashboard.blade.php",
         "5. Menerapkan Update Kode (Git Reset Hard)"
     );
 
     if ($resetStatus !== 0) {
-        if ($beforeSha !== '' && $beforeSha === $afterSha) {
-            echo "<div class='notice-box'><span class='ok'>✔ Commit server sudah sama dengan GitHub (origin/main). Melewati fallback unduhan penuh agar cepat.</span></div>";
+        if ($beforeSha !== '' && $beforeSha === $afterSha && empty($resetFailedDirs)) {
+            echo "<div class='notice-box'><span class='ok'>✔ Seluruh direktori inti &amp; modul Natal/Mobile/Siswa/Routes berhasil disinkronkan dengan GitHub (origin/main).</span></div>";
         } elseif (!empty($changedFiles)) {
             $failedChanged = [];
             foreach ($changedFiles as $cf) {

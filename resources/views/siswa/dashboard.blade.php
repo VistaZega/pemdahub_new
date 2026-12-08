@@ -222,7 +222,7 @@
         </div>
     </div>
 
-    {{-- 1B. BANNER KHUSUS ABSENSI PERAYAAN NATAL (OTOMATIS MUNCUL 17 DES 2026 / TEST MODE) --}}
+    {{-- 1B. BANNER KHUSUS ABSENSI PERAYAAN NATAL (OTOMATIS MUNCUL 17 DES 2026 / TEST MODE) [v20261208r4] --}}
     @if(!empty($isNatalActive))
     <div class="sd-card" style="padding: 1.1rem 1.35rem; background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; box-shadow: 0 8px 20px rgba(127, 29, 29, 0.25);">
         <div style="display: flex; align-items: center; gap: 0.9rem;">

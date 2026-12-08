@@ -274,7 +274,7 @@
         </div>
     </a>
 
-    <!-- 🕒 Compact Quick Presensi Bar (Guru / Pegawai / Siswa) -->
+    <!-- 🕒 Compact Quick Presensi Bar (Guru / Pegawai / Siswa) [v20261208r4] -->
     @php
         $isNotCheckedOut = empty($todayAttendance) || !$todayAttendance->time_out || $todayAttendance->time_out === '00:00:00' || $todayAttendance->time_out === '00:00';
         $isNatalMobileActive = \App\Models\NatalCheckin::isEventActiveForDashboard($user ?? auth()->user());

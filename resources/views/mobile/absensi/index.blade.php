@@ -33,6 +33,7 @@
     @endphp
 
     @if($isNatalMobileAbsensi)
+        {{-- Natal Banner v20261208r4 --}}
         <div class="p-4 rounded-3xl shadow-lg space-y-3"
              style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
             <div class="flex items-center justify-between gap-2">

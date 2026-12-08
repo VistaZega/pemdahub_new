@@ -711,7 +711,7 @@
 
         // ====== RICH PHOTO BOX CATALOG: 10 REALISTIS + 10 VEKTOR (+ POLOS), 14 FILTERS, 12 EFFECTS ======
         const FRAME_BASE_URL = @js(asset('images/natal_frames'));
-        const FRAME_ASSET_VER = '20261208r3';
+        const FRAME_ASSET_VER = '20261208r4';
         const FRAMES = [
             { id: 'none',                       group: 'all',    label: '📷 Polos (Tanpa Frame)',       img: null },
             // 10 Model Realistis (Slim borders, >=82% open photo area)
