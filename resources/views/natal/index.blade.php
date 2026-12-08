@@ -318,8 +318,15 @@
                         </button>
                     </div>
 
-                    {{-- DOCK PANEL 1: FRAME (1-ROW COMPACT) --}}
+                    {{-- DOCK PANEL 1: FRAME (10 REALISTIS + 10 VEKTOR) --}}
                     <div id="dock-frame" class="dock-panel space-y-1.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1 text-[10px] font-bold">
+                                <button type="button" onclick="setFrameGroup('all')" id="fgBtn-all" class="px-2 py-0.5 rounded-lg border border-white/15 chip-active">Semua (20)</button>
+                                <button type="button" onclick="setFrameGroup('real')" id="fgBtn-real" class="px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">📸 Realistis (10)</button>
+                                <button type="button" onclick="setFrameGroup('vector')" id="fgBtn-vector" class="px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">🎨 Vektor (10)</button>
+                            </div>
+                        </div>
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="frameStrip"></div>
                         <div class="grid grid-cols-3 gap-2 px-1 text-[10px] font-bold text-slate-300">
                             <label class="flex items-center gap-1.5"><span>Zoom</span><input type="range" id="ctrlZoom" min="1" max="2.2" step="0.05" value="1" oninput="updateEditor()" class="w-full accent-amber-400"></label>
@@ -676,21 +683,57 @@
             gallery: @js(route('natal.api.gallery')),
         };
 
-        // ====== RICH PHOTO BOX CATALOG: 15 FRAMES (+ POLOS), 14 FILTERS, 12 EFFECTS ======
+        // ====== RICH PHOTO BOX CATALOG: 10 REALISTIS + 10 VEKTOR (+ POLOS), 14 FILTERS, 12 EFFECTS ======
         const FRAME_BASE_URL = @js(asset('images/natal_frames'));
         const FRAMES = [
-            { id: 'none',                    label: '📷 Polos (Tanpa Frame)', img: null },
-            { id: 'slim_fairy_stars',        label: '✨ Lampu Bintang Tipis', img: 'slim_fairy_stars.webp' },
-            { id: 'poinsettia_pine',         label: '🌺 Bunga Poinsettia',    img: 'poinsettia_pine.webp' },
-            { id: 'festive_lights_garland',  label: '💡 Rangkai Lampu',       img: 'festive_lights_garland.webp' },
-            { id: 'golden_baubles',          label: '🎄 Ornamen Emas',        img: 'golden_baubles.webp' },
-            { id: 'snowy_wreath',            label: '🌿 Karangan Pinus',      img: 'snowy_wreath.webp' },
-            { id: 'velvet_ribbon_holly',     label: '🎀 Pita & Holly',        img: 'velvet_ribbon_holly.webp' },
-            { id: 'crystal_winter',          label: '❄️ Kristal Salju',       img: 'crystal_winter.webp' },
-            { id: 'retro_polaroid',          label: '🎞️ Polaroid Estetik',   img: null },
-            { id: 'magazine_cover',          label: '📰 Magazine Cover',      img: null },
+            { id: 'none',                       group: 'all',    label: '📷 Polos (Tanpa Frame)',       img: null },
+            // 10 Model Realistis (Slim borders, >=82% open photo area)
+            { id: 'real_01_fairy_lights',       group: 'real',   label: '✨ Lampu Peri Emas',           img: 'real_01_fairy_lights.webp' },
+            { id: 'real_02_poinsettia_corners', group: 'real',   label: '🌺 Poinsettia 2 Sudut',        img: 'real_02_poinsettia_corners.webp' },
+            { id: 'real_03_golden_baubles',     group: 'real',   label: '🎄 Ornamen Emas & Ruby',       img: 'real_03_golden_baubles.webp' },
+            { id: 'real_04_garland_arch',       group: 'real',   label: '💡 Rangkai Lampu Cemara',      img: 'real_04_garland_arch.webp' },
+            { id: 'real_05_velvet_bow_holly',   group: 'real',   label: '🎀 Pita Beludru & Holly',      img: 'real_05_velvet_bow_holly.webp' },
+            { id: 'real_06_crystal_winter',     group: 'real',   label: '❄️ Kristal & Eucalyptus',      img: 'real_06_crystal_winter.webp' },
+            { id: 'real_07_candy_bells',        group: 'real',   label: '🍬 Permen & Lonceng Sudut',    img: 'real_07_candy_bells.webp' },
+            { id: 'real_08_winter_roses',       group: 'real',   label: '🤍 Mawar Putih & Pinus',       img: 'real_08_winter_roses.webp' },
+            { id: 'real_09_poinsettia_4corner', group: 'real',   label: '🌹 4 Sudut Bunga Natal',       img: 'real_09_poinsettia_4corner.webp' },
+            { id: 'real_10_gold_stars_pine',    group: 'real',   label: '⭐ Bintang Emas & Pinus',      img: 'real_10_gold_stars_pine.webp' },
+            // 10 Model Vektor SVG (Crisp vector art, slim outer corners/edges)
+            { id: 'vec_01_botanical_poinsettia', group: 'vector', label: '🎨 Vektor Poinsettia',        img: 'vec_01_botanical_poinsettia.svg' },
+            { id: 'vec_02_golden_hanging_stars', group: 'vector', label: '🎨 Vektor Bintang Lonceng',   img: 'vec_02_golden_hanging_stars.svg' },
+            { id: 'vec_03_holly_ribbon_corners', group: 'vector', label: '🎨 Vektor Pita & Holly',      img: 'vec_03_holly_ribbon_corners.svg' },
+            { id: 'vec_04_nordic_snowflakes',    group: 'vector', label: '🎨 Vektor Kristal Nordik',    img: 'vec_04_nordic_snowflakes.svg' },
+            { id: 'vec_05_fairy_lights_swirl',   group: 'vector', label: '🎨 Vektor Lampu Warna',       img: 'vec_05_fairy_lights_swirl.svg' },
+            { id: 'vec_06_pine_cone_garland',    group: 'vector', label: '🎨 Vektor Cemara & Berry',    img: 'vec_06_pine_cone_garland.svg' },
+            { id: 'vec_07_bethlehem_celestial',  group: 'vector', label: '🎨 Vektor Bintang Betlehem',  img: 'vec_07_bethlehem_celestial.svg' },
+            { id: 'vec_08_candy_peppermint',     group: 'vector', label: '🎨 Vektor Permen & Salju',    img: 'vec_08_candy_peppermint.svg' },
+            { id: 'vec_09_art_deco_natal',       group: 'vector', label: '🎨 Vektor Emas Elegan',       img: 'vec_09_art_deco_natal.svg' },
+            { id: 'vec_10_pembda_festive_crest', group: 'vector', label: '🎨 Vektor Pita Pembda',       img: 'vec_10_pembda_festive_crest.svg' },
         ];
+        const CORNER_ONLY_FRAMES = new Set([
+            'real_02_poinsettia_corners', 'real_06_crystal_winter', 'real_07_candy_bells', 'real_09_poinsettia_4corner',
+            'vec_01_botanical_poinsettia', 'vec_03_holly_ribbon_corners', 'vec_04_nordic_snowflakes',
+            'vec_06_pine_cone_garland', 'vec_08_candy_peppermint', 'vec_09_art_deco_natal', 'vec_10_pembda_festive_crest'
+        ]);
+        let activeFrameGroup = 'all';
         const frameImgCache = {};
+
+        function getFilteredFrames() {
+            if (activeFrameGroup === 'all') return FRAMES;
+            return FRAMES.filter(x => x.id === 'none' || x.group === activeFrameGroup);
+        }
+
+        function setFrameGroup(grp) {
+            activeFrameGroup = grp;
+            ['all', 'real', 'vector'].forEach(g => {
+                const b = document.getElementById('fgBtn-' + g);
+                if (b) {
+                    b.className = 'px-2 py-0.5 rounded-lg border border-white/15 ' +
+                        (g === grp ? 'chip-active' : 'bg-slate-900 text-slate-300');
+                }
+            });
+            renderPresetStrips();
+        }
 
         function getOrLoadFrameImage(frameId) {
             const def = FRAMES.find(x => x.id === frameId);
@@ -802,7 +845,8 @@
         });
 
         function renderPresetStrips() {
-            document.getElementById('frameStrip').innerHTML = FRAMES.map(f => `
+            const visibleFrames = getFilteredFrames();
+            document.getElementById('frameStrip').innerHTML = visibleFrames.map(f => `
                 <button type="button" onclick="setFrame('${f.id}')" data-frame="${f.id}"
                         class="frame-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.frame === f.id ? 'chip-active' : 'border-white/15 bg-slate-900 text-slate-200'}">
                     ${f.label}
@@ -841,9 +885,10 @@
 
         function cycleActiveDecor(step) {
             if (activeDock === 'frame') {
-                const idx = FRAMES.findIndex(x => x.id === editorState.frame);
-                const next = (idx + step + FRAMES.length) % FRAMES.length;
-                setFrame(FRAMES[next].id);
+                const list = getFilteredFrames();
+                const idx = Math.max(0, list.findIndex(x => x.id === editorState.frame));
+                const next = (idx + step + list.length) % list.length;
+                setFrame(list[next].id);
             } else if (activeDock === 'filter') {
                 const idx = FILTERS.findIndex(x => x.id === editorState.filter);
                 const next = (idx + step + FILTERS.length) % FILTERS.length;
@@ -1464,12 +1509,32 @@
             }
             ctx.restore();
 
-            // 5. Draw Photorealistic Artistic Transparent Overlay Frame (flowers, pine, baubles, fairy lights, wreath, crystals)
+            // 5. Draw Photorealistic or Vector Artistic Transparent Overlay Frame (zero distortion on 9:16 & 16:9!)
             if (isArtisticOverlay) {
                 const artImg = getOrLoadFrameImage(f);
                 if (artImg) {
                     ctx.save();
-                    ctx.drawImage(artImg, 0, 0, W, H);
+                    const sw = artImg.naturalWidth || 1000;
+                    const sh = artImg.naturalHeight || 1000;
+                    if (W === H || f === 'real_08_winter_roses') {
+                        ctx.drawImage(artImg, 0, 0, W, H);
+                    } else if (H > W) {
+                        // 9:16 Portrait: draw top half & bottom half at 1:1 ratio so flowers/stars stay crisp & undistorted
+                        const bandH = Math.round(W * 0.5);
+                        ctx.drawImage(artImg, 0, 0, sw, sh / 2, 0, 0, W, bandH);
+                        ctx.drawImage(artImg, 0, sh / 2, sw, sh / 2, 0, H - bandH, W, bandH);
+                    } else {
+                        // 16:9 Landscape: draw 4 corners without horizontal stretch for corner frames; full top-bottom for garlands
+                        if (CORNER_ONLY_FRAMES.has(f)) {
+                            const q = Math.round(H * 0.5);
+                            ctx.drawImage(artImg, 0, 0, sw / 2, sh / 2, 0, 0, q, q);
+                            ctx.drawImage(artImg, sw / 2, 0, sw / 2, sh / 2, W - q, 0, q, q);
+                            ctx.drawImage(artImg, 0, sh / 2, sw / 2, sh / 2, 0, H - q, q, q);
+                            ctx.drawImage(artImg, sw / 2, sh / 2, sw / 2, sh / 2, W - q, H - q, q, q);
+                        } else {
+                            ctx.drawImage(artImg, 0, 0, W, H);
+                        }
+                    }
                     ctx.restore();
                 }
             }
