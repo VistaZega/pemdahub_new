@@ -736,13 +736,12 @@
             { id: 'vec_09_art_deco_natal',       group: 'vector', label: '🎨 Vektor Emas Elegan',       img: 'vec_09_art_deco_natal.svg' },
             { id: 'vec_10_pembda_festive_crest', group: 'vector', label: '🎨 Vektor Pita Pembda',       img: 'vec_10_pembda_festive_crest.svg' },
         ];
-        const CORNER_ONLY_FRAMES = new Set([
-            'real_02_poinsettia_corners', 'real_06_crystal_winter', 'real_07_candy_bells', 'real_09_poinsettia_4corner',
-            'vec_01_botanical_poinsettia', 'vec_03_holly_ribbon_corners', 'vec_04_nordic_snowflakes',
-            'vec_06_pine_cone_garland', 'vec_08_candy_peppermint', 'vec_09_art_deco_natal', 'vec_10_pembda_festive_crest'
-        ]);
         let activeFrameGroup = 'all';
         const frameImgCache = {};
+
+        function getRatioFolder(r = editorState.ratio) {
+            return r === '16:9' ? '16x9' : (r === '1:1' ? '1x1' : '9x16');
+        }
 
         function getFilteredFrames() {
             if (activeFrameGroup === 'all') return FRAMES;
@@ -761,18 +760,20 @@
             renderPresetStrips();
         }
 
-        function getOrLoadFrameImage(frameId) {
+        function getOrLoadFrameImage(frameId, ratio = editorState.ratio) {
             const def = FRAMES.find(x => x.id === frameId);
             if (!def || !def.img) return null;
-            if (frameImgCache[frameId]?.complete && frameImgCache[frameId].naturalWidth > 0) {
-                return frameImgCache[frameId];
+            const folder = getRatioFolder(ratio);
+            const cacheKey = `${folder}:${frameId}`;
+            if (frameImgCache[cacheKey]?.complete && frameImgCache[cacheKey].naturalWidth > 0) {
+                return frameImgCache[cacheKey];
             }
-            if (!frameImgCache[frameId]) {
+            if (!frameImgCache[cacheKey]) {
                 const im = new Image();
                 im.crossOrigin = 'anonymous';
                 im.onload = () => { if (rawImageObj) renderCanvas(); };
-                im.src = `${FRAME_BASE_URL}/${def.img}`;
-                frameImgCache[frameId] = im;
+                im.src = `${FRAME_BASE_URL}/${folder}/${def.img}`;
+                frameImgCache[cacheKey] = im;
             }
             return null;
         }
@@ -1023,7 +1024,7 @@
             const def = LIVE_CAMERA_FRAMES.find(x => x.id === editorState.frame) || LIVE_CAMERA_FRAMES[0];
             if (overlay) {
                 if (def && def.img) {
-                    overlay.src = `${FRAME_BASE_URL}/${def.img}`;
+                    overlay.src = `${FRAME_BASE_URL}/${getRatioFolder()}/${def.img}`;
                     overlay.classList.remove('hidden');
                 } else {
                     overlay.classList.add('hidden');
@@ -1032,7 +1033,7 @@
             if (badge) {
                 badge.textContent = def.id === 'none'
                     ? '📷 Polos (Geser ◀ ▶ untuk coba Frame)'
-                    : `${def.label} (◀ ▶ tukar frame)`;
+                    : `${def.label} (${editorState.ratio})`;
             }
         }
 
@@ -1253,6 +1254,7 @@
                     : (r === '1:1' ? '🟦 Square 1:1 (Feed IG & Postingan FB)' : '📱 Story 9:16 (WA Status / IG Story / TikTok)');
             }
             syncLiveCameraRatio();
+            syncLiveCameraFrameOverlay();
             renderCanvas();
         }
 
@@ -1535,32 +1537,12 @@
             }
             ctx.restore();
 
-            // 5. Draw Photorealistic or Vector Artistic Transparent Overlay Frame (zero distortion on 9:16 & 16:9!)
+            // 5. Draw dedicated ratio-specific Frame Overlay (9:16, 1:1, or 16:9 — 100% native aspect ratio, zero distortion!)
             if (isArtisticOverlay) {
-                const artImg = getOrLoadFrameImage(f);
+                const artImg = getOrLoadFrameImage(f, editorState.ratio);
                 if (artImg) {
                     ctx.save();
-                    const sw = artImg.naturalWidth || 1000;
-                    const sh = artImg.naturalHeight || 1000;
-                    if (W === H || f === 'real_08_winter_roses') {
-                        ctx.drawImage(artImg, 0, 0, W, H);
-                    } else if (H > W) {
-                        // 9:16 Portrait: draw top half & bottom half at 1:1 ratio so flowers/stars stay crisp & undistorted
-                        const bandH = Math.round(W * 0.5);
-                        ctx.drawImage(artImg, 0, 0, sw, sh / 2, 0, 0, W, bandH);
-                        ctx.drawImage(artImg, 0, sh / 2, sw, sh / 2, 0, H - bandH, W, bandH);
-                    } else {
-                        // 16:9 Landscape: draw 4 corners without horizontal stretch for corner frames; full top-bottom for garlands
-                        if (CORNER_ONLY_FRAMES.has(f)) {
-                            const q = Math.round(H * 0.5);
-                            ctx.drawImage(artImg, 0, 0, sw / 2, sh / 2, 0, 0, q, q);
-                            ctx.drawImage(artImg, sw / 2, 0, sw / 2, sh / 2, W - q, 0, q, q);
-                            ctx.drawImage(artImg, 0, sh / 2, sw / 2, sh / 2, 0, H - q, q, q);
-                            ctx.drawImage(artImg, sw / 2, sh / 2, sw / 2, sh / 2, W - q, H - q, q, q);
-                        } else {
-                            ctx.drawImage(artImg, 0, 0, W, H);
-                        }
-                    }
+                    ctx.drawImage(artImg, 0, 0, W, H);
                     ctx.restore();
                 }
             }

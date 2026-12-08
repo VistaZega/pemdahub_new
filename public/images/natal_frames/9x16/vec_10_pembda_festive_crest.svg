@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" width="900" height="1600">
+  <defs>
+    <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+    <filter id="glow" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="40%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="pineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="45%" stop-color="#15803d"/><stop offset="100%" stop-color="#052e16"/>
+    </linearGradient>
+    <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  
+      <g transform="translate(0,0) rotate(0) scale(0.900)" filter="url(#softShadow)">
+          <path d="M0,0 L185,0 C125,42 62,62 0,165 Z" fill="url(#redGrad)" opacity="0.94"/>
+          <path d="M0,0 L132,0 C90,32 42,46 0,118 Z" fill="url(#pineGrad)" opacity="0.92"/>
+          <path d="M0,165 C62,62 125,42 185,0" fill="none" stroke="url(#goldGrad)" stroke-width="6" stroke-linecap="round"/>
+        </g><g transform="translate(900,0) rotate(90) scale(0.900)" filter="url(#softShadow)">
+          <path d="M0,0 L185,0 C125,42 62,62 0,165 Z" fill="url(#redGrad)" opacity="0.94"/>
+          <path d="M0,0 L132,0 C90,32 42,46 0,118 Z" fill="url(#pineGrad)" opacity="0.92"/>
+          <path d="M0,165 C62,62 125,42 185,0" fill="none" stroke="url(#goldGrad)" stroke-width="6" stroke-linecap="round"/>
+        </g><g transform="translate(900,1600) rotate(180) scale(0.900)" filter="url(#softShadow)">
+          <path d="M0,0 L185,0 C125,42 62,62 0,165 Z" fill="url(#redGrad)" opacity="0.94"/>
+          <path d="M0,0 L132,0 C90,32 42,46 0,118 Z" fill="url(#pineGrad)" opacity="0.92"/>
+          <path d="M0,165 C62,62 125,42 185,0" fill="none" stroke="url(#goldGrad)" stroke-width="6" stroke-linecap="round"/>
+        </g><g transform="translate(0,1600) rotate(270) scale(0.900)" filter="url(#softShadow)">
+          <path d="M0,0 L185,0 C125,42 62,62 0,165 Z" fill="url(#redGrad)" opacity="0.94"/>
+          <path d="M0,0 L132,0 C90,32 42,46 0,118 Z" fill="url(#pineGrad)" opacity="0.92"/>
+          <path d="M0,165 C62,62 125,42 185,0" fill="none" stroke="url(#goldGrad)" stroke-width="6" stroke-linecap="round"/>
+        </g>
+      <rect x="72.0" y="21.6" width="11.7" height="6.3" rx="2" fill="#fde047" transform="rotate(0 72.0 21.6)"/><rect x="126.0" y="36.0" width="11.7" height="6.3" rx="2" fill="#ef4444" transform="rotate(35 126.0 36.0)"/><rect x="180.0" y="50.4" width="11.7" height="6.3" rx="2" fill="#4ade80" transform="rotate(70 180.0 50.4)"/><rect x="234.0" y="21.6" width="11.7" height="6.3" rx="2" fill="#ffffff" transform="rotate(105 234.0 21.6)"/><rect x="288.0" y="36.0" width="11.7" height="6.3" rx="2" fill="#fde047" transform="rotate(140 288.0 36.0)"/><rect x="342.0" y="50.4" width="11.7" height="6.3" rx="2" fill="#ef4444" transform="rotate(175 342.0 50.4)"/><rect x="396.0" y="21.6" width="11.7" height="6.3" rx="2" fill="#4ade80" transform="rotate(210 396.0 21.6)"/><rect x="450.0" y="36.0" width="11.7" height="6.3" rx="2" fill="#ffffff" transform="rotate(245 450.0 36.0)"/><rect x="504.0" y="50.4" width="11.7" height="6.3" rx="2" fill="#fde047" transform="rotate(280 504.0 50.4)"/><rect x="558.0" y="21.6" width="11.7" height="6.3" rx="2" fill="#ef4444" transform="rotate(315 558.0 21.6)"/><rect x="612.0" y="36.0" width="11.7" height="6.3" rx="2" fill="#4ade80" transform="rotate(350 612.0 36.0)"/><rect x="666.0" y="50.4" width="11.7" height="6.3" rx="2" fill="#ffffff" transform="rotate(385 666.0 50.4)"/><rect x="720.0" y="21.6" width="11.7" height="6.3" rx="2" fill="#fde047" transform="rotate(420 720.0 21.6)"/><rect x="774.0" y="36.0" width="11.7" height="6.3" rx="2" fill="#ef4444" transform="rotate(455 774.0 36.0)"/><polygon points="450.0,13.5 454.2,24.8 466.3,25.3 456.8,32.8 460.1,44.4 450.0,37.8 439.9,44.4 443.2,32.8 433.7,25.3 445.8,24.8" fill="url(#goldGrad)" stroke="#92400e" stroke-width="1" filter="url(#softShadow)"/>
+    
+</svg>

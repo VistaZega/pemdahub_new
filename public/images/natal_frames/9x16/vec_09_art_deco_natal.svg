@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" width="900" height="1600">
+  <defs>
+    <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+    <filter id="glow" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="40%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="pineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="45%" stop-color="#15803d"/><stop offset="100%" stop-color="#052e16"/>
+    </linearGradient>
+    <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  
+      <g transform="translate(0,0) scale(0.900,0.900)" filter="url(#softShadow)">
+          <path d="M18,195 C18,75 75,18 195,18" fill="none" stroke="url(#goldGrad)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M32,145 C38,65 65,38 145,32" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M52,52 C88,24 122,40 100,68 C76,78 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <path d="M52,52 C24,88 40,122 68,100 C78,76 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <circle cx="30" cy="30" r="10" fill="#fde047"/>
+        </g><g transform="translate(900,0) scale(-0.900,0.900)" filter="url(#softShadow)">
+          <path d="M18,195 C18,75 75,18 195,18" fill="none" stroke="url(#goldGrad)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M32,145 C38,65 65,38 145,32" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M52,52 C88,24 122,40 100,68 C76,78 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <path d="M52,52 C24,88 40,122 68,100 C78,76 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <circle cx="30" cy="30" r="10" fill="#fde047"/>
+        </g><g transform="translate(0,1600) scale(0.900,-0.900)" filter="url(#softShadow)">
+          <path d="M18,195 C18,75 75,18 195,18" fill="none" stroke="url(#goldGrad)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M32,145 C38,65 65,38 145,32" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M52,52 C88,24 122,40 100,68 C76,78 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <path d="M52,52 C24,88 40,122 68,100 C78,76 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <circle cx="30" cy="30" r="10" fill="#fde047"/>
+        </g><g transform="translate(900,1600) scale(-0.900,-0.900)" filter="url(#softShadow)">
+          <path d="M18,195 C18,75 75,18 195,18" fill="none" stroke="url(#goldGrad)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M32,145 C38,65 65,38 145,32" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M52,52 C88,24 122,40 100,68 C76,78 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <path d="M52,52 C24,88 40,122 68,100 C78,76 52,52 52,52 Z" fill="url(#goldGrad)"/>
+          <circle cx="30" cy="30" r="10" fill="#fde047"/>
+        </g>
+      <polygon points="450.0,11.7 455.1,25.4 469.7,26.0 458.3,35.1 462.2,49.1 450.0,41.1 437.8,49.1 441.7,35.1 430.3,26.0 444.9,25.4" fill="url(#goldGrad)" stroke="#92400e" stroke-width="1" filter="url(#softShadow)"/><polygon points="450.0,1546.9 455.1,1560.6 469.7,1561.2 458.3,1570.3 462.2,1584.3 450.0,1576.3 437.8,1584.3 441.7,1570.3 430.3,1561.2 444.9,1560.6" fill="url(#goldGrad)" stroke="#92400e" stroke-width="1" filter="url(#softShadow)"/><path d="M288.0,18.9 L291.3,27.3 L299.7,30.6 L291.3,33.9 L288.0,42.3 L284.7,33.9 L276.3,30.6 L284.7,27.3 Z" fill="#fde047" filter="url(#glow)"/><path d="M612.0,18.9 L615.3,27.3 L623.7,30.6 L615.3,33.9 L612.0,42.3 L608.7,33.9 L600.3,30.6 L608.7,27.3 Z" fill="#fde047" filter="url(#glow)"/>
+    
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" width="900" height="1600">
+  <defs>
+    <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+    <filter id="glow" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="40%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="pineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="45%" stop-color="#15803d"/><stop offset="100%" stop-color="#052e16"/>
+    </linearGradient>
+    <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  
+      <path d="M85.5,63.0 Q405.0,9.0 828.0,58.5" fill="none" stroke="url(#goldGrad)" stroke-width="2.2" stroke-dasharray="6,8" opacity="0.8"/>
+      <path d="M72.0,1550.5 Q450.0,1586.5 837.0,1537.0" fill="none" stroke="url(#goldGrad)" stroke-width="2.2" stroke-dasharray="5,9" opacity="0.75"/>
+      <path d="M79.2,18.0 L94.3,56.9 L133.2,72.0 L94.3,87.1 L79.2,126.0 L64.1,87.1 L25.2,72.0 L64.1,56.9 Z" fill="#fde047" filter="url(#glow)"/><path d="M79.2,45.0 L86.8,64.4 L106.2,72.0 L86.8,79.6 L79.2,99.0 L71.6,79.6 L52.2,72.0 L71.6,64.4 Z" fill="#ffffff" filter="url(#glow)"/>
+      <polygon points="828.0,1499.2 835.1,1518.2 855.4,1519.1 839.5,1531.7 844.9,1551.3 828.0,1540.1 811.1,1551.3 816.5,1531.7 800.6,1519.1 820.9,1518.2" fill="url(#goldGrad)" stroke="#92400e" stroke-width="1" filter="url(#softShadow)"/><path d="M841.5,41.4 L847.5,57.0 L863.1,63.0 L847.5,69.0 L841.5,84.6 L835.5,69.0 L819.9,63.0 L835.5,57.0 Z" fill="#fde047" filter="url(#glow)"/><path d="M63.0,1519.9 L69.0,1535.5 L84.6,1541.5 L69.0,1547.5 L63.0,1563.1 L57.0,1547.5 L41.4,1541.5 L57.0,1535.5 Z" fill="#fde047" filter="url(#glow)"/><circle cx="72.0" cy="39.6" r="2.2" fill="#fef08a" opacity="0.9"/><circle cx="126.0" cy="56.4" r="3.5" fill="#fef08a" opacity="0.9"/><circle cx="180.0" cy="63.0" r="4.8" fill="#fef08a" opacity="0.9"/><circle cx="234.0" cy="55.4" r="6.0" fill="#fef08a" opacity="0.9"/><circle cx="288.0" cy="38.2" r="2.2" fill="#fef08a" opacity="0.9"/><circle cx="342.0" cy="21.9" r="3.5" fill="#fef08a" opacity="0.9"/><circle cx="396.0" cy="16.3" r="4.8" fill="#fef08a" opacity="0.9"/><circle cx="450.0" cy="24.8" r="6.0" fill="#fef08a" opacity="0.9"/><circle cx="504.0" cy="42.3" r="2.2" fill="#fef08a" opacity="0.9"/><circle cx="558.0" cy="58.2" r="3.5" fill="#fef08a" opacity="0.9"/><circle cx="612.0" cy="62.8" r="4.8" fill="#fef08a" opacity="0.9"/><circle cx="666.0" cy="53.3" r="6.0" fill="#fef08a" opacity="0.9"/><circle cx="720.0" cy="35.5" r="2.2" fill="#fef08a" opacity="0.9"/><circle cx="774.0" cy="20.2" r="3.5" fill="#fef08a" opacity="0.9"/><circle cx="828.0" cy="16.7" r="4.8" fill="#fef08a" opacity="0.9"/>
+    
+</svg>
