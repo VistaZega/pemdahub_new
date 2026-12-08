@@ -568,7 +568,7 @@
                 </div>
             </div>
 
-            <div id="galleryGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+            <div id="galleryGrid" class="columns-3 sm:columns-4 -mx-3 sm:mx-0" style="column-gap: 2px;">
                 @forelse($gallery as $idx => $item)
                     @php
                         $thumbPayload = [
@@ -593,27 +593,27 @@
                     @endphp
                     <button type="button" onclick="openGalleryLightbox({{ $item->id }})"
                             data-gallery-item='@json($thumbPayload)'
-                            class="gallery-thumb-card group relative rounded-xl overflow-hidden bg-slate-950 border border-amber-400/25 hover:border-amber-400 transition text-left focus:outline-none">
-                        <div class="aspect-square w-full bg-slate-950 flex items-center justify-center overflow-hidden">
-                            <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition duration-200">
-                        </div>
-                        <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/80 text-[9px] font-extrabold text-amber-300">
-                            {{ $item->checkin_type === 'grup' ? '👥' . $item->members->count() : '🎄' }}
-                        </span>
+                            class="gallery-thumb-card group relative block w-full mb-[2px] break-inside-avoid overflow-hidden text-left focus:outline-none">
+                        <img src="{{ $item->rendered_photo_url }}" alt="Foto Natal" loading="lazy" class="w-full h-auto block group-hover:scale-[1.03] transition duration-200">
+                        @if($item->checkin_type === 'grup')
+                            <span class="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[9px] font-extrabold text-amber-300">
+                                👥{{ $item->members->count() }}
+                            </span>
+                        @endif
                         @if($item->winner_category_label)
                             <span class="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black">🏆</span>
                         @endif
-                        <div class="px-1.5 py-1 bg-slate-900/95 border-t border-white/10 flex items-center justify-between gap-1">
-                            <span class="text-[9px] font-bold text-slate-100 truncate">{{ explode(' ', trim($item->display_names))[0] }}</span>
-                            <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1">
+                        <div class="absolute inset-x-0 bottom-0 px-1.5 py-1 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-center justify-between gap-1">
+                            <span class="text-[9px] font-bold text-white truncate drop-shadow">{{ explode(' ', trim($item->display_names))[0] }}</span>
+                            <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1 drop-shadow">
                                 <span>❤️<span class="thumb-like-{{ $item->id }}">{{ $item->likes_count }}</span></span>
                                 <span class="text-amber-300">💌<span class="thumb-glike-{{ $item->id }}">{{ $item->greeting_likes_count ?? 0 }}</span></span>
                             </span>
                         </div>
                     </button>
                 @empty
-                    <div class="col-span-full glass-card rounded-3xl p-8 text-center text-xs text-slate-300">
-                        Jadilah yang pertama meluncurkan Foto &amp; Ucapan Natal Keluarga Besar Pembda Nias! 🎄
+                    <div class="glass-card rounded-3xl p-8 text-center text-xs text-slate-300" style="column-span: all;">
+                        Jadilah yang pertama meluncurkan Foto &amp; Ucapan Natal Keluarga Besar Pembda Nias!
                     </div>
                 @endforelse
             </div>
@@ -2089,17 +2089,13 @@
             const jsonAttr = escapeHtml(JSON.stringify(payload));
             return `
                 <button type="button" onclick="openGalleryLightbox(${item.id})" data-gallery-item="${jsonAttr}"
-                        class="gallery-thumb-card group relative rounded-xl overflow-hidden bg-slate-950 border border-amber-400/25 hover:border-amber-400 transition text-left focus:outline-none">
-                    <div class="aspect-square w-full bg-slate-950 flex items-center justify-center overflow-hidden">
-                        <img src="${item.rendered_photo_url}" alt="Foto Natal" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition duration-200">
-                    </div>
-                    <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/80 text-[9px] font-extrabold text-amber-300">
-                        ${item.checkin_type === 'grup' ? '👥' + (item.members || []).length : '🎄'}
-                    </span>
+                        class="gallery-thumb-card group relative block w-full mb-[2px] break-inside-avoid overflow-hidden text-left focus:outline-none">
+                    <img src="${item.rendered_photo_url}" alt="Foto Natal" loading="lazy" class="w-full h-auto block group-hover:scale-[1.03] transition duration-200">
+                    ${item.checkin_type === 'grup' ? `<span class="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[9px] font-extrabold text-amber-300">👥${(item.members || []).length}</span>` : ''}
                     ${item.winner_category_label ? '<span class="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black">🏆</span>' : ''}
-                    <div class="px-1.5 py-1 bg-slate-900/95 border-t border-white/10 flex items-center justify-between gap-1">
-                        <span class="text-[9px] font-bold text-slate-100 truncate">${escapeHtml(firstName)}</span>
-                        <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1">
+                    <div class="absolute inset-x-0 bottom-0 px-1.5 py-1 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-center justify-between gap-1">
+                        <span class="text-[9px] font-bold text-white truncate drop-shadow">${escapeHtml(firstName)}</span>
+                        <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1 drop-shadow">
                             <span>❤️<span class="thumb-like-${item.id}">${item.likes_count || 0}</span></span>
                             <span class="text-amber-300">💌<span class="thumb-glike-${item.id}">${item.greeting_likes_count || 0}</span></span>
                         </span>
@@ -2128,7 +2124,7 @@
                 }
                 const grid = document.getElementById('galleryGrid');
                 if (reset && !items.length) {
-                    grid.innerHTML = '<div class="col-span-full glass-card rounded-3xl p-8 text-center text-xs text-slate-300">Belum ada foto sesuai pencarian / filter ini.</div>';
+                    grid.innerHTML = '<div class="glass-card rounded-3xl p-8 text-center text-xs text-slate-300" style="column-span: all;">Belum ada foto sesuai pencarian / filter ini.</div>';
                 } else if (reset) {
                     grid.innerHTML = items.map(renderGalleryCardHtml).join('');
                 } else {
