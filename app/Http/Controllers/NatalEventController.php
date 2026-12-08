@@ -256,7 +256,19 @@ class NatalEventController extends Controller
         ]);
 
         try {
-            $checkin = $service->launchCheckin($validated, Auth::user());
+            $actor = Auth::user();
+            $replaceable = $this->findReplaceableCheckin($actor, $validated['members']);
+
+            if ($replaceable) {
+                // Aturan "1 orang = 1 foto aktif": foto baru MENIMPA foto lama (tidak menambah galeri)
+                $checkin = $service->updateCheckin($replaceable, $validated, $actor);
+                $checkin->update(['checked_in_at' => now()]);
+                $this->cleanupExtraStudentCheckins($actor, $checkin->id, $service);
+                $message = 'Foto Natal kamu berhasil diganti! Foto lama otomatis dihapus dari galeri.';
+            } else {
+                $checkin = $service->launchCheckin($validated, $actor);
+                $message = 'Puji Tuhan! Absensi Natal berhasil dicatat & Foto telah di-Launch!';
+            }
             Cache::forget('natal_stats_' . NatalCheckin::getEventYear());
 
             // Save checkin ID in session so guest/quick-checkin users can also edit/view their card
@@ -266,8 +278,9 @@ class NatalEventController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Puji Tuhan! Absensi Natal berhasil dicatat & Foto telah di-Launch!',
-                'checkin' => $this->formatCheckinResponse($checkin),
+                'replaced' => (bool) $replaceable,
+                'message' => $message,
+                'checkin' => $this->formatCheckinResponse($checkin->fresh(['members', 'school'])),
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -410,6 +423,72 @@ class NatalEventController extends Controller
             'last_page' => $paginator->lastPage(),
             'has_more' => $paginator->hasMorePages(),
         ]);
+    }
+
+    /**
+     * Cari foto lama yang harus DITIMPA agar tidak terjadi foto dobel di galeri.
+     * - Siswa: maksimal 1 foto aktif (foto kiriman sendiri / foto mandiri dirinya).
+     * - Guru/Pegawai: foto yang memuat dirinya sendiri ditimpa; foto "Bantu Absen Siswa" (tanpa dirinya) tetap boleh banyak.
+     * - Tamu (belum login): foto terakhir milik sesi ini ditimpa.
+     */
+    protected function findReplaceableCheckin($actor, array $members): ?NatalCheckin
+    {
+        $year = NatalCheckin::getEventYear();
+
+        if ($actor) {
+            $studentId = Student::where('user_id', $actor->id)->value('id');
+            if ($studentId) {
+                return NatalCheckin::where('event_year', $year)
+                    ->where(function ($q) use ($actor, $studentId) {
+                        $q->where('submitted_by_user_id', $actor->id)
+                          ->orWhere(function ($q2) use ($studentId) {
+                              $q2->where('checkin_type', 'mandiri')
+                                 ->whereHas('members', fn ($m) => $m->where('member_type', 'student')->where('student_id', $studentId));
+                          });
+                    })
+                    ->latest('id')
+                    ->first();
+            }
+
+            $employeeId = Employee::where('user_id', $actor->id)->value('id');
+            if ($employeeId) {
+                $includesSelf = collect($members)->contains(
+                    fn ($m) => ($m['type'] ?? '') === 'employee' && (int) ($m['id'] ?? 0) === (int) $employeeId
+                );
+                if (!$includesSelf) {
+                    return null;
+                }
+                return NatalCheckin::where('event_year', $year)
+                    ->where('submitted_by_user_id', $actor->id)
+                    ->whereHas('members', fn ($m) => $m->where('member_type', 'employee')->where('employee_id', $employeeId))
+                    ->latest('id')
+                    ->first();
+            }
+
+            return null; // Admin/panitia bebas membuat beberapa foto
+        }
+
+        $owned = session('natal_owned_checkin_ids', []);
+        if (!empty($owned)) {
+            return NatalCheckin::where('event_year', $year)->whereIn('id', $owned)->latest('id')->first();
+        }
+
+        return null;
+    }
+
+    /**
+     * Bersihkan foto dobel lama milik siswa (sisa sebelum aturan 1 foto aktif diterapkan).
+     */
+    protected function cleanupExtraStudentCheckins($actor, int $keepId, NatalAttendanceService $service): void
+    {
+        if (!$actor || !Student::where('user_id', $actor->id)->exists()) {
+            return;
+        }
+        NatalCheckin::where('event_year', NatalCheckin::getEventYear())
+            ->where('submitted_by_user_id', $actor->id)
+            ->where('id', '!=', $keepId)
+            ->get()
+            ->each(fn ($old) => $service->deleteCheckin($old));
     }
 
     protected function canManageCheckin(NatalCheckin $checkin): bool

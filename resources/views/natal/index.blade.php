@@ -681,18 +681,12 @@
         const FRAMES = [
             { id: 'none',                    label: '📷 Polos (Tanpa Frame)', img: null },
             { id: 'slim_fairy_stars',        label: '✨ Lampu Bintang Tipis', img: 'slim_fairy_stars.webp' },
-            { id: 'slim_poinsettia_corners', label: '🌺 Sudut Poinsettia',    img: 'slim_poinsettia_corners.webp' },
-            { id: 'slim_top_lights',         label: '💡 Untaian Atas Tipis',  img: 'slim_top_lights.webp' },
-            { id: 'slim_gold_baubles_top',   label: '🔔 Ornamen Atas Tipis',  img: 'slim_gold_baubles_top.webp' },
-            { id: 'slim_holly_corners',      label: '🎀 Sudut Holly Tipis',   img: 'slim_holly_corners.webp' },
-            { id: 'slim_crystal_corners',    label: '❄️ Sudut Kristal Tipis', img: 'slim_crystal_corners.webp' },
-            { id: 'slim_rose_floral',        label: '🌸 Bunga Rose Gold',     img: 'slim_rose_floral.webp' },
-            { id: 'slim_emerald_garland',    label: '🌲 Pinus Atas-Bawah',    img: 'slim_emerald_garland.webp' },
             { id: 'poinsettia_pine',         label: '🌺 Bunga Poinsettia',    img: 'poinsettia_pine.webp' },
-            { id: 'festive_lights_garland',  label: '✨ Rangkai Lampu',       img: 'festive_lights_garland.webp' },
+            { id: 'festive_lights_garland',  label: '💡 Rangkai Lampu',       img: 'festive_lights_garland.webp' },
             { id: 'golden_baubles',          label: '🎄 Ornamen Emas',        img: 'golden_baubles.webp' },
             { id: 'snowy_wreath',            label: '🌿 Karangan Pinus',      img: 'snowy_wreath.webp' },
             { id: 'velvet_ribbon_holly',     label: '🎀 Pita & Holly',        img: 'velvet_ribbon_holly.webp' },
+            { id: 'crystal_winter',          label: '❄️ Kristal Salju',       img: 'crystal_winter.webp' },
             { id: 'retro_polaroid',          label: '🎞️ Polaroid Estetik',   img: null },
             { id: 'magazine_cover',          label: '📰 Magazine Cover',      img: null },
         ];
@@ -1702,6 +1696,11 @@
                 setDock('grup');
                 showToast('Pilih minimal 1 peserta di tab Grup!', 'error');
                 return;
+            }
+            if (!editingCheckinId && myCheckin && CURRENT_PARTICIPANT?.type === 'student') {
+                if (!confirm('Kamu sudah punya foto Natal. Foto baru ini akan MENGGANTIKAN foto lama kamu di galeri. Lanjutkan?')) {
+                    return;
+                }
             }
 
             const btn = document.getElementById('launchBtn');
