@@ -581,17 +581,35 @@
             gallery: @js(route('natal.api.gallery')),
         };
 
-        // ====== RICH PHOTO BOX PRESET CATALOG (8 FRAMES, 8 FILTERS, 6 EFFECTS) ======
+        // ====== RICH PHOTO BOX PRESET CATALOG (6 PHOTOREALISTIC ARTISTIC FRAMES + 2 EDITORIAL) ======
+        const FRAME_BASE_URL = @js(asset('images/natal_frames'));
         const FRAMES = [
-            { id: 'royal_christmas', label: '👑 Royal Natal' },
-            { id: 'starry_pembda',   label: '🌌 Starry Pembda' },
-            { id: 'retro_polaroid',  label: '📷 Retro Polaroid' },
-            { id: 'magazine_cover',  label: '📰 Magazine Cover' },
-            { id: 'emerald_pine',    label: '🌲 Emerald Pine' },
-            { id: 'golden_wreath',   label: '✨ Golden Luxury' },
-            { id: 'snow_globe',      label: '❄️ Winter Frost' },
-            { id: 'minimal_classic', label: '🤍 Minimal Classic' },
+            { id: 'poinsettia_pine',        label: '🌺 Bunga Poinsettia', img: 'poinsettia_pine.webp' },
+            { id: 'festive_lights_garland', label: '✨ Rangkai Lampu',    img: 'festive_lights_garland.webp' },
+            { id: 'golden_baubles',         label: '🎄 Ornamen Emas',     img: 'golden_baubles.webp' },
+            { id: 'snowy_wreath',           label: '🌿 Karangan Pinus',   img: 'snowy_wreath.webp' },
+            { id: 'velvet_ribbon_holly',    label: '🎀 Pita & Holly',     img: 'velvet_ribbon_holly.webp' },
+            { id: 'crystal_winter',         label: '❄️ Kristal Salju',    img: 'crystal_winter.webp' },
+            { id: 'retro_polaroid',         label: '📷 Polaroid Estetik', img: null },
+            { id: 'magazine_cover',         label: '📰 Magazine Cover',   img: null },
         ];
+        const frameImgCache = {};
+
+        function getOrLoadFrameImage(frameId) {
+            const def = FRAMES.find(x => x.id === frameId);
+            if (!def || !def.img) return null;
+            if (frameImgCache[frameId]?.complete && frameImgCache[frameId].naturalWidth > 0) {
+                return frameImgCache[frameId];
+            }
+            if (!frameImgCache[frameId]) {
+                const im = new Image();
+                im.crossOrigin = 'anonymous';
+                im.onload = () => { if (rawImageObj) renderCanvas(); };
+                im.src = `${FRAME_BASE_URL}/${def.img}`;
+                frameImgCache[frameId] = im;
+            }
+            return null;
+        }
 
         const FILTERS = [
             { id: 'original',      label: 'Original' },
@@ -624,7 +642,7 @@
 
         const editorState = {
             ratio: '9:16',
-            frame: 'royal_christmas',
+            frame: 'poinsettia_pine',
             filter: 'original',
             effect: 'snow_bokeh',
             pose: 'Selfie Ceria',
@@ -988,27 +1006,24 @@
             ctx.scale(SCALE, SCALE);
 
             const f = editorState.frame;
-            // 1. Background Palette by Frame
-            const bgGrads = {
-                royal_christmas: ['#5c0c0c', '#1c0a0a'],
-                starry_pembda:   ['#0f172a', '#1e3a8a'],
-                retro_polaroid:  ['#7f1d1d', '#1e1b4b'],
-                magazine_cover:  ['#3b0707', '#090d16'],
-                emerald_pine:    ['#064e3b', '#052e16'],
-                golden_wreath:   ['#451a03', '#1c1917'],
-                snow_globe:      ['#0c4a6e', '#1e293b'],
-                minimal_classic: ['#fafaf9', '#e7e5e4'],
-            };
-            const [c1, c2] = bgGrads[f] || bgGrads.royal_christmas;
+            const frameDef = FRAMES.find(x => x.id === f);
+            const isArtisticOverlay = Boolean(frameDef && frameDef.img);
+            const isLightCard = (f === 'retro_polaroid');
+
+            // 1. Background Palette
             const bg = ctx.createLinearGradient(0, 0, isLandscape ? W : 0, H);
-            bg.addColorStop(0, c1);
-            bg.addColorStop(1, c2);
+            if (f === 'retro_polaroid') {
+                bg.addColorStop(0, '#7f1d1d');
+                bg.addColorStop(1, '#1e1b4b');
+            } else {
+                bg.addColorStop(0, '#3b0707');
+                bg.addColorStop(1, '#090d16');
+            }
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, H);
 
-            // 2. Photo Viewport
-            let px = 36, py = 36, pw = W - 72, ph = H - 72;
-            const isLightCard = (f === 'retro_polaroid' || f === 'minimal_classic');
+            // 2. Photo Viewport — Full-bleed natural canvas for all artistic frames (NO boxy straight corners!)
+            let px = 0, py = 0, pw = W, ph = H;
             if (f === 'retro_polaroid') {
                 const cm = isLandscape ? 90 : 64;
                 const ct = isStory ? 170 : (isLandscape ? 86 : 48);
@@ -1023,10 +1038,6 @@
                 ctx.fill();
                 ctx.restore();
                 px = cm + 36; py = ct + 32; pw = cw - 72; ph = isStory ? 1050 : (isLandscape ? 650 : 660);
-            } else if (f === 'minimal_classic') {
-                px = 54; py = isLandscape ? 96 : 165; pw = W - 108; ph = H - (isLandscape ? 320 : (isStory ? 560 : 390));
-            } else if (f === 'magazine_cover') {
-                px = 0; py = 0; pw = W; ph = H;
             }
 
             // 3. Draw Photo
@@ -1036,7 +1047,7 @@
 
             ctx.save();
             ctx.beginPath();
-            ctx.roundRect(px, py, pw, ph, f === 'magazine_cover' ? 0 : (f === 'snow_globe' ? 64 : 28));
+            ctx.roundRect(px, py, pw, ph, f === 'retro_polaroid' ? 18 : 0);
             ctx.clip();
 
             ctx.filter = getCanvasFilterString();
@@ -1082,35 +1093,22 @@
             }
 
             if (!isLightCard) {
-                const scrim = ctx.createLinearGradient(0, py + ph * 0.54, 0, py + ph);
+                const scrim = ctx.createLinearGradient(0, py + ph * 0.58, 0, py + ph);
                 scrim.addColorStop(0, 'rgba(0,0,0,0)');
-                const scrimEnd = f === 'emerald_pine' ? 'rgba(5,46,22,0.9)' : (f === 'snow_globe' ? 'rgba(12,74,110,0.88)' : (f === 'starry_pembda' ? 'rgba(15,23,42,0.88)' : 'rgba(40,6,6,0.88)'));
-                scrim.addColorStop(1, scrimEnd);
+                scrim.addColorStop(1, 'rgba(15, 10, 12, 0.84)');
                 ctx.fillStyle = scrim;
-                ctx.fillRect(px, py + ph * 0.54, pw, ph * 0.46);
+                ctx.fillRect(px, py + ph * 0.58, pw, ph * 0.42);
             }
             ctx.restore();
 
-            // 5. Frame Borders
-            const borderColors = {
-                royal_christmas: '#fbbf24',
-                starry_pembda:   '#fde047',
-                emerald_pine:    '#86efac',
-                golden_wreath:   '#fcd34d',
-                snow_globe:      '#bae6fd',
-            };
-            if (borderColors[f]) {
-                ctx.strokeStyle = borderColors[f];
-                ctx.lineWidth = f === 'golden_wreath' ? 10 : 6;
-                ctx.beginPath();
-                ctx.roundRect(36, 36, W - 72, H - 72, f === 'snow_globe' ? 64 : 28);
-                ctx.stroke();
-
-                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.roundRect(52, 52, W - 104, H - 104, f === 'snow_globe' ? 54 : 20);
-                ctx.stroke();
+            // 5. Draw Photorealistic Artistic Transparent Overlay Frame (flowers, pine, baubles, fairy lights, wreath, crystals)
+            if (isArtisticOverlay) {
+                const artImg = getOrLoadFrameImage(f);
+                if (artImg) {
+                    ctx.save();
+                    ctx.drawImage(artImg, 0, 0, W, H);
+                    ctx.restore();
+                }
             }
 
             // 6. Top Brand Pill + Logo (compact top-left in 16:9 Landscape)
