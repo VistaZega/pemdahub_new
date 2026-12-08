@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <filter id="sh" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="gl" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="gPine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="16" y="16" width="1568" height="868" rx="23" fill="none" stroke="#fde047" stroke-width="7"/>
+  <rect x="16" y="16" width="1568" height="868" rx="23" fill="none" stroke="#0f172a" stroke-width="3"/>
+  <!-- Comic Speech Bubble Top-Left -->
+  <g transform="translate(140, 68) rotate(-6) scale(0.900)" filter="url(#sh)">
+    <path d="M-125,-34 H125 A18,18 0 0 1 143,-16 V16 A18,18 0 0 1 125,34 H-35 L-62,58 L-58,34 H-125 A18,18 0 0 1 -143,16 V-16 A18,18 0 0 1 -125,-34 Z" fill="#fef08a" stroke="#0f172a" stroke-width="5"/>
+    <text x="0" y="9" text-anchor="middle" fill="#b91c1c" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="26">MERRY XMAS!</text>
+  </g>
+  <!-- Starburst Top-Right -->
+  <g transform="translate(1532, 70) scale(0.900)" filter="url(#sh)">
+    <polygon points="0,-52 15,-18 52,-22 25,6 42,40 4,24 -22,50 -20,12 -52,-8 -15,-18" fill="#ef4444" stroke="#0f172a" stroke-width="4"/>
+    <text x="0" y="7" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="20">2026</text>
+  </g>
+  <!-- Comic Speech Bubble Bottom-Right -->
+  <g transform="translate(1463, 832) rotate(5) scale(0.900)" filter="url(#sh)">
+    <path d="M-118,-32 H118 A16,16 0 0 1 134,-16 V16 A16,16 0 0 1 118,32 H55 L74,56 L32,32 H-118 A16,16 0 0 1 -134,16 V-16 A16,16 0 0 1 -118,-32 Z" fill="#4ade80" stroke="#0f172a" stroke-width="5"/>
+    <text x="0" y="9" text-anchor="middle" fill="#052e16" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="24">BEST SQUAD!</text>
+  </g>
+  <!-- Gift Pop Bottom-Left -->
+  <g transform="translate(70, 832) rotate(-10) scale(0.900)" filter="url(#sh)">
+    <rect x="-40" y="-32" width="80" height="66" rx="10" fill="#dc2626" stroke="#0f172a" stroke-width="5"/>
+    <rect x="-8" y="-32" width="16" height="66" fill="#fde047"/>
+    <rect x="-40" y="-8" width="80" height="16" fill="#fde047"/>
+  </g>
+
+</svg>

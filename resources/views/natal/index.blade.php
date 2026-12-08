@@ -306,7 +306,7 @@
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-3xl shadow-lg">📸</div>
                 <div>
                     <p class="text-sm font-black text-white">Ambil Foto &amp; Hias Langsung!</p>
-                    <p class="text-[11px] text-slate-300 mt-0.5">8 Frame Natal &bull; 8 Filter &bull; 6 Effect &bull; Bebas GPS &amp; Jam Masuk</p>
+                    <p class="text-[11px] text-slate-300 mt-0.5">28 Frame Natal Kekinian &bull; 14 Filter &bull; 12 Effect &bull; Bebas GPS &amp; Jam Masuk</p>
                     <div id="ratioHintBadge" class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[10px] font-bold text-amber-200">
                         📱 Story 9:16 (WA Status / IG Story / TikTok)
                     </div>
@@ -453,13 +453,14 @@
                         </button>
                     </div>
 
-                    {{-- DOCK PANEL 1: FRAME (10 REALISTIS + 10 VEKTOR) --}}
+                    {{-- DOCK PANEL 1: FRAME (8 LUCU & POP + 10 REALISTIS + 10 VEKTOR) --}}
                     <div id="dock-frame" class="dock-panel space-y-1.5">
                         <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1 text-[10px] font-bold">
-                                <button type="button" onclick="setFrameGroup('all')" id="fgBtn-all" class="px-2 py-0.5 rounded-lg border border-white/15 chip-active">Semua (20)</button>
-                                <button type="button" onclick="setFrameGroup('real')" id="fgBtn-real" class="px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">📸 Realistis (10)</button>
-                                <button type="button" onclick="setFrameGroup('vector')" id="fgBtn-vector" class="px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">🎨 Vektor (10)</button>
+                            <div class="flex items-center gap-1 text-[10px] font-bold overflow-x-auto hide-scrollbar">
+                                <button type="button" onclick="setFrameGroup('all')" id="fgBtn-all" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 chip-active">Semua (28)</button>
+                                <button type="button" onclick="setFrameGroup('pop')" id="fgBtn-pop" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-amber-200">🧸 Lucu &amp; Pop (8)</button>
+                                <button type="button" onclick="setFrameGroup('real')" id="fgBtn-real" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">📸 Realistis (10)</button>
+                                <button type="button" onclick="setFrameGroup('vector')" id="fgBtn-vector" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">🎨 Vektor (10)</button>
                             </div>
                         </div>
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="frameStrip"></div>
@@ -544,7 +545,7 @@
 
                         {{-- Pose Challenge --}}
                         <div class="flex gap-1 overflow-x-auto hide-scrollbar pb-0.5">
-                            @foreach(['Selfie Ceria', 'Kompak Sekelas', 'Bareng Wali Kelas', 'OOTD Natal', 'Pose Kreatif', 'Guru Pembda'] as $pose)
+                            @foreach(['Selfie Ceria', '✌️ Peace Gemas', '🫶 Finger Heart', '🦌 Pose Tanduk', 'Kompak Sekelas', 'Bareng Wali Kelas', 'OOTD Natal', 'Pose Kreatif'] as $pose)
                                 <button type="button" onclick="setPose(@js($pose))" data-pose="{{ $pose }}"
                                         class="pose-btn shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-[10px] font-bold text-slate-300">
                                     {{ $pose }}
@@ -845,11 +846,20 @@
             gallery: @js(route('natal.api.gallery')),
         };
 
-        // ====== RICH PHOTO BOX CATALOG: 10 REALISTIS + 10 VEKTOR (+ POLOS), 14 FILTERS, 12 EFFECTS ======
+        // ====== RICH SNAP HADIR CATALOG: 8 LUCU/POP + 10 REALISTIS + 10 VEKTOR (+ POLOS), 14 FILTERS, 12 EFFECTS ======
         const FRAME_BASE_URL = @js(asset('images/natal_frames'));
-        const FRAME_ASSET_VER = '20261208r4';
+        const FRAME_ASSET_VER = '20261209r5';
         const FRAMES = [
             { id: 'none',                       group: 'all',    label: '📷 Polos (Tanpa Frame)',       img: null },
+            // 8 Model Kekinian, Lucu & Pose-Inspiring (Ultra-lightweight SVG ~3KB)
+            { id: 'pop_01_santa_beanie',        group: 'pop',    label: '🎅 Topi Santa Gemas',          img: 'pop_01_santa_beanie.svg' },
+            { id: 'pop_02_rudolph_antlers',     group: 'pop',    label: '🦌 Tanduk Rusa Gemas',         img: 'pop_02_rudolph_antlers.svg' },
+            { id: 'pop_03_kawaii_snowman',      group: 'pop',    label: '⛄ Snowman & Pinguin',         img: 'pop_03_kawaii_snowman.svg' },
+            { id: 'pop_04_instax_y2k',          group: 'pop',    label: '📸 Instax Natal Y2K',          img: 'pop_04_instax_y2k.svg' },
+            { id: 'pop_05_gingerbread_sweet',   group: 'pop',    label: '🍪 Kue Jahe Manis',            img: 'pop_05_gingerbread_sweet.svg' },
+            { id: 'pop_06_neon_christmas',      group: 'pop',    label: '⚡ Neon Disco Natal',          img: 'pop_06_neon_christmas.svg' },
+            { id: 'pop_07_angel_halo',          group: 'pop',    label: '😇 Halo Malaikat',             img: 'pop_07_angel_halo.svg' },
+            { id: 'pop_08_comic_party',         group: 'pop',    label: '💥 Komik Pop Natal',           img: 'pop_08_comic_party.svg' },
             // 10 Model Realistis (Slim borders, >=82% open photo area)
             { id: 'real_01_fairy_lights',       group: 'real',   label: '✨ Lampu Peri Emas',           img: 'real_01_fairy_lights.webp' },
             { id: 'real_02_poinsettia_corners', group: 'real',   label: '🌺 Poinsettia 2 Sudut',        img: 'real_02_poinsettia_corners.webp' },
@@ -887,11 +897,11 @@
 
         function setFrameGroup(grp) {
             activeFrameGroup = grp;
-            ['all', 'real', 'vector'].forEach(g => {
+            ['all', 'pop', 'real', 'vector'].forEach(g => {
                 const b = document.getElementById('fgBtn-' + g);
                 if (b) {
-                    b.className = 'px-2 py-0.5 rounded-lg border border-white/15 ' +
-                        (g === grp ? 'chip-active' : 'bg-slate-900 text-slate-300');
+                    b.className = 'shrink-0 px-2 py-0.5 rounded-lg border border-white/15 ' +
+                        (g === grp ? 'chip-active' : (g === 'pop' ? 'bg-slate-900 text-amber-200' : 'bg-slate-900 text-slate-300'));
                 }
             });
             renderPresetStrips();

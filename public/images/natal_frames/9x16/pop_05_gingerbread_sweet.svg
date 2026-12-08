@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" width="900" height="1600">
+  <defs>
+    <filter id="sh" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="gl" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="gPine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M0,0 L900,0 L900,23 Q878,52 855,25 Q832,41 810,22 Q788,52 765,25 Q742,41 720,22 Q698,52 675,25 Q652,41 630,22 Q608,52 585,25 Q562,41 540,22 Q518,52 495,25 Q472,41 450,22 Q428,52 405,25 Q382,41 360,22 Q338,52 315,25 Q292,41 270,22 Q248,52 225,25 Q202,41 180,22 Q158,52 135,25 Q112,41 90,22 Q68,52 45,25 Q22,41 0,22 Z" fill="#ffffff" filter="url(#sh)"/>
+  <!-- Candy Sprinkles on Icing -->
+  <rect x="76" y="13" width="14" height="5" rx="3" transform="rotate(20 76 13)" fill="#ef4444"/>
+  <rect x="216" y="16" width="14" height="5" rx="3" transform="rotate(-18 216 16)" fill="#22c55e"/>
+  <rect x="801" y="14" width="14" height="5" rx="3" transform="rotate(-25 801 14)" fill="#f59e0b"/>
+  <rect x="666" y="13" width="14" height="5" rx="3" transform="rotate(15 666 13)" fill="#ec4899"/>
+  <!-- Cute Gingerbread Boy Bottom-Left -->
+  <g transform="translate(86, 1524) rotate(-8) scale(0.900)" filter="url(#sh)">
+    <circle cx="0" cy="-34" r="34" fill="#c2783e" stroke="#ffffff" stroke-width="4"/>
+    <path d="M-42,6 C-56,12 -52,32 -32,32 L-24,62 L24,62 L32,32 C52,32 56,12 42,6 Z" fill="#c2783e" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="-11" cy="-40" r="4.5" fill="#ffffff"/>
+    <circle cx="11" cy="-40" r="4.5" fill="#ffffff"/>
+    <circle cx="-20" cy="-30" r="6" fill="#fda4af"/>
+    <circle cx="20" cy="-30" r="6" fill="#fda4af"/>
+    <path d="M-11,-24 Q0,-14 11,-24" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    <!-- Green Bowtie -->
+    <polygon points="0,6 -18,-4 -18,16" fill="#16a34a"/>
+    <polygon points="0,6 18,-4 18,16" fill="#16a34a"/>
+    <circle cx="0" cy="6" r="5" fill="#ef4444"/>
+  </g>
+  <!-- Cute Gingerbread Girl Bottom-Right -->
+  <g transform="translate(814, 1524) rotate(8) scale(0.900)" filter="url(#sh)">
+    <circle cx="0" cy="-34" r="34" fill="#c2783e" stroke="#ffffff" stroke-width="4"/>
+    <path d="M-42,6 C-56,12 -52,32 -32,32 L-38,62 L38,62 L32,32 C52,32 56,12 42,6 Z" fill="#c2783e" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="-11" cy="-40" r="4.5" fill="#ffffff"/>
+    <circle cx="11" cy="-40" r="4.5" fill="#ffffff"/>
+    <circle cx="-20" cy="-30" r="6" fill="#fda4af"/>
+    <circle cx="20" cy="-30" r="6" fill="#fda4af"/>
+    <path d="M-11,-24 Q0,-14 11,-24" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    <!-- Pink Hair Bow -->
+    <polygon points="18,-62 2,-74 2,-50" fill="#ec4899"/>
+    <polygon points="18,-62 34,-74 34,-50" fill="#ec4899"/>
+    <circle cx="18" cy="-62" r="5" fill="#fde047"/>
+  </g>
+
+</svg>

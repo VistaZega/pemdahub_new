@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" width="900" height="1600">
+  <defs>
+    <filter id="sh" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="gl" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="gPine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Cute Reindeer Antlers centered high near top -->
+  <g transform="translate(450.0, 86) scale(0.972)" filter="url(#sh)">
+    <!-- Left Ear & Antler -->
+    <ellipse cx="-118" cy="24" rx="34" ry="18" transform="rotate(-22 -118 24)" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+    <ellipse cx="-116" cy="25" rx="20" ry="9" transform="rotate(-22 -116 25)" fill="#fda4af"/>
+    <path d="M-64,18 C-74,-32 -128,-58 -142,-92 M-92,-24 L-134,-36 M-84,-52 L-62,-84" fill="none" stroke="#78350f" stroke-width="18" stroke-linecap="round"/>
+    <path d="M-64,18 C-74,-32 -128,-58 -142,-92 M-92,-24 L-134,-36 M-84,-52 L-62,-84" fill="none" stroke="#b45309" stroke-width="8" stroke-linecap="round"/>
+    <!-- Right Ear & Antler -->
+    <ellipse cx="118" cy="24" rx="34" ry="18" transform="rotate(22 118 24)" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+    <ellipse cx="116" cy="25" rx="20" ry="9" transform="rotate(22 116 25)" fill="#fda4af"/>
+    <path d="M64,18 C74,-32 128,-58 142,-92 M92,-24 L134,-36 M84,-52 L62,-84" fill="none" stroke="#78350f" stroke-width="18" stroke-linecap="round"/>
+    <path d="M64,18 C74,-32 128,-58 142,-92 M92,-24 L134,-36 M84,-52 L62,-84" fill="none" stroke="#b45309" stroke-width="8" stroke-linecap="round"/>
+    <!-- Tiny Jingle Bells on Antlers -->
+    <circle cx="-138" cy="-36" r="14" fill="url(#gGold)" stroke="#78350f" stroke-width="2.5"/>
+    <circle cx="138" cy="-36" r="14" fill="url(#gGold)" stroke="#78350f" stroke-width="2.5"/>
+  </g>
+  <!-- Rudolph Red Nose & Holly Bottom-Left -->
+  <g transform="translate(86, 1524) scale(0.900)" filter="url(#sh)">
+    <path d="M-40,18 C-72,-12 -60,-46 -18,-36 C-28,-10 -40,18 -40,18 Z" fill="url(#gPine)"/>
+    <path d="M32,20 C72,6 68,-34 26,-32 C28,-6 32,20 32,20 Z" fill="url(#gPine)"/>
+    <circle cx="0" cy="0" r="32" fill="url(#gRed)" stroke="#fef08a" stroke-width="4" filter="url(#gl)"/>
+    <ellipse cx="-10" cy="-10" rx="9" ry="6" fill="#ffffff" opacity="0.75"/>
+  </g>
+  <!-- RUDOLPH SQUAD pill Bottom-Right -->
+  <g transform="translate(756, 1542) scale(0.900)" filter="url(#sh)">
+    <rect x="-125" y="-26" width="250" height="52" rx="26" fill="#14532d" stroke="#fde047" stroke-width="4"/>
+    <text x="0" y="9" text-anchor="middle" fill="#fef08a" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="22">RUDOLPH SQUAD!</text>
+  </g>
+
+</svg>

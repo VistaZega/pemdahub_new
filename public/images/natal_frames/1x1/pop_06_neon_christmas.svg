@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <filter id="sh" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="gl" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="gPine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Glowing Neon Frame -->
+  <rect x="22" y="22" width="1036" height="1036" rx="39" fill="none" stroke="#ff2a85" stroke-width="6" filter="url(#gl)"/>
+  <rect x="33" y="33" width="1014" height="1014" rx="30" fill="none" stroke="#22d3ee" stroke-width="3" filter="url(#gl)" opacity="0.9"/>
+  <!-- Neon Badge Top-Right -->
+  <g transform="translate(905, 78) scale(1.080)" filter="url(#gl)">
+    <rect x="-118" y="-26" width="236" height="52" rx="26" fill="#0f172a" stroke="#22d3ee" stroke-width="4"/>
+    <text x="0" y="9" text-anchor="middle" fill="#fde047" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="23">MERRY VIBES &#9889;</text>
+  </g>
+  <!-- Neon Disco Star Top-Left -->
+  <g transform="translate(95, 95) scale(1.080)" filter="url(#gl)">
+    <path d="M0,-44 L10,-10 L44,0 L10,10 L0,44 L-10,10 L-44,0 L-10,-10 Z" fill="none" stroke="#fde047" stroke-width="5"/>
+    <circle cx="0" cy="0" r="10" fill="#ff2a85"/>
+  </g>
+  <!-- Neon Outline Christmas Tree Bottom-Left -->
+  <g transform="translate(104, 985) scale(1.080)" filter="url(#gl)">
+    <polygon points="0,-68 -48,26 48,26" fill="none" stroke="#4ade80" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="-10" y="26" width="20" height="18" fill="none" stroke="#fde047" stroke-width="5"/>
+    <circle cx="0" cy="-76" r="8" fill="#fde047"/>
+  </g>
+  <!-- Neon Music Note & Heart Bottom-Right -->
+  <g transform="translate(985, 991) scale(1.080)" filter="url(#gl)">
+    <path d="M0,24 C-34,-2 -36,-32 -14,-36 C-4,-38 0,-22 0,-22 C0,-22 4,-38 14,-36 C36,-32 34,-2 0,24 Z" fill="none" stroke="#ff2a85" stroke-width="6"/>
+  </g>
+
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <filter id="sh" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="gl" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="gPine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Floating Radiant Angel Halo Top-Center -->
+  <g transform="translate(540.0, 99) scale(1.188)" filter="url(#gl)">
+    <ellipse cx="0" cy="0" rx="132" ry="26" fill="none" stroke="url(#gGold)" stroke-width="14"/>
+    <ellipse cx="0" cy="0" rx="132" ry="26" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.85"/>
+    <path d="M-158,-8 L-152,0 L-158,8 L-164,0 Z" fill="#fef08a"/>
+    <path d="M158,-8 L164,0 L158,8 L152,0 Z" fill="#fef08a"/>
+  </g>
+  <!-- Stylized Delicate Golden Wings on Left & Right Outer Edges -->
+  <g transform="translate(30, 454) scale(1.080)" filter="url(#sh)" opacity="0.9">
+    <path d="M0,-95 C65,-75 82,-20 42,10 C70,22 65,65 28,82 C52,95 40,126 0,132 Z" fill="url(#gGold)" stroke="#fffbeb" stroke-width="3"/>
+  </g>
+  <g transform="translate(1050, 454) scale(-1.080, 1.080)" filter="url(#sh)" opacity="0.9">
+    <path d="M0,-95 C65,-75 82,-20 42,10 C70,22 65,65 28,82 C52,95 40,126 0,132 Z" fill="url(#gGold)" stroke="#fffbeb" stroke-width="3"/>
+  </g>
+  <!-- Blessed Christmas Ribbon Bottom -->
+  <g transform="translate(540.0, 1022) scale(1.080)" filter="url(#sh)">
+    <rect x="-155" y="-24" width="310" height="48" rx="24" fill="#fffbeb" stroke="#f59e0b" stroke-width="3.5"/>
+    <text x="0" y="8" text-anchor="middle" fill="#92400e" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="21">BLESSED CHRISTMAS &#10022;</text>
+  </g>
+
+</svg>
