@@ -36,7 +36,7 @@ class NatalEventController extends Controller
         $myCheckin = null;
 
         if ($user) {
-            $student = Student::with(['school', 'currentClassroom'])->where('user_id', $user->id)->first();
+            $student = Student::with(['school', 'currentClassroom', 'user', 'applicant'])->where('user_id', $user->id)->first();
             if ($student) {
                 $regularClass = $student->currentClassroom
                     ->first(fn ($c) => empty($c->is_combined) && ($c->class_type ?? '') !== 'gabungan')
@@ -53,12 +53,17 @@ class NatalEventController extends Controller
                     'label' => $label ?: 'Siswa Pembda',
                     'school_id' => $student->school_id,
                     'school_name' => $student->school?->name ?? 'Perguruan Pembda',
+                    'photo_url' => $student->photo_url,
                 ];
                 $myCheckin = NatalCheckin::findForStudent($student->id, $eventYear);
             } else {
-                $employee = Employee::with(['school', 'teacher'])->where('user_id', $user->id)->first();
+                $employee = Employee::with(['school', 'teacher', 'user'])->where('user_id', $user->id)->first();
                 if ($employee) {
                     $roleLabel = $employee->teacher ? 'Guru' : 'Pegawai';
+                    $empPhoto = $employee->photo_url;
+                    if (str_ends_with($empPhoto, 'default-avatar.svg') && $employee->user) {
+                        $empPhoto = $employee->user->avatar_url;
+                    }
                     $currentParticipant = [
                         'type' => 'employee',
                         'id' => $employee->id,
@@ -66,6 +71,7 @@ class NatalEventController extends Controller
                         'label' => trim($roleLabel . ' • ' . ($employee->school?->name ?? 'Yayasan Pembda')),
                         'school_id' => $employee->school_id,
                         'school_name' => $employee->school?->name ?? 'Yayasan Perguruan Pembda',
+                        'photo_url' => $empPhoto,
                     ];
                     $myCheckin = NatalCheckin::findForEmployee($employee->id, $eventYear);
                 }
@@ -184,7 +190,7 @@ class NatalEventController extends Controller
         $schoolId = $request->query('school_id');
 
         if ($type === 'employee') {
-            $query = Employee::with(['school', 'teacher'])
+            $query = Employee::with(['school', 'teacher', 'user'])
                 ->where('is_active', true);
 
             if ($schoolId && is_numeric($schoolId)) {
@@ -199,6 +205,10 @@ class NatalEventController extends Controller
 
             $items = $query->orderBy('full_name')->limit(25)->get()->map(function (Employee $emp) {
                 $roleLabel = $emp->teacher ? 'Guru' : 'Pegawai';
+                $empPhoto = $emp->photo_url;
+                if (str_ends_with($empPhoto, 'default-avatar.svg') && $emp->user) {
+                    $empPhoto = $emp->user->avatar_url;
+                }
                 return [
                     'type' => 'employee',
                     'id' => $emp->id,
@@ -206,6 +216,7 @@ class NatalEventController extends Controller
                     'label' => trim($roleLabel . ' • ' . ($emp->school?->name ?? 'Yayasan Pembda')),
                     'school_id' => $emp->school_id,
                     'school_name' => $emp->school?->name ?? 'Yayasan Pembda',
+                    'photo_url' => $empPhoto,
                 ];
             });
 
@@ -216,7 +227,7 @@ class NatalEventController extends Controller
         $activeSchoolIds = School::schoolsOnly()->pluck('id');
         $activeYearId = AcademicYear::where('is_active', true)->value('id');
 
-        $query = Student::with(['school', 'currentClassroom'])
+        $query = Student::with(['school', 'currentClassroom', 'user', 'applicant'])
             ->whereIn('school_id', $activeSchoolIds)
             ->where(function ($sub) {
                 $sub->where('status', 'aktif')
@@ -255,6 +266,7 @@ class NatalEventController extends Controller
                 'label' => trim(implode(' • ', array_filter([$className, $schoolName]))) ?: 'Siswa Pembda',
                 'school_id' => $stu->school_id,
                 'school_name' => $schoolName ?: 'Perguruan Pembda',
+                'photo_url' => $stu->photo_url,
             ];
         });
 

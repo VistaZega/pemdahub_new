@@ -200,10 +200,12 @@
 
             {{-- ACTIVE IDENTITY BAR (SHOWN ONCE IDENTIFIED OR LOGGED IN) --}}
             <div id="activeIdentityBar" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-2xl px-3 py-2 border-emerald-400/35 bg-emerald-950/30 flex items-center justify-between gap-2">
-                <div class="min-w-0 flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-xs shrink-0">
-                        <i class="fas fa-user-check"></i>
-                    </span>
+                <div class="min-w-0 flex items-center gap-2.5">
+                    <img id="activeIdentityPhoto"
+                         src="{{ $currentParticipant['photo_url'] ?? asset('images/default-avatar.svg') }}"
+                         alt="Foto Profil"
+                         onerror="this.src='{{ asset('images/default-avatar.svg') }}'"
+                         class="w-8 h-8 rounded-xl object-cover border border-emerald-400/50 bg-slate-800 shrink-0">
                     <div class="min-w-0">
                         <div class="text-[11px] font-black text-white truncate" id="activeIdentityName">{{ $currentParticipant['name'] ?? '' }}</div>
                         <div class="text-[10px] text-emerald-300 truncate" id="activeIdentityLabel">{{ $currentParticipant['label'] ?? '' }}</div>
@@ -253,27 +255,35 @@
                     <div id="guestSearchResults" class="hidden max-h-56 overflow-y-auto rounded-2xl bg-slate-950 border border-amber-400/35 divide-y divide-white/10"></div>
                 </div>
 
-                {{-- Confirmation Box (No PIN, No DOB) --}}
-                <div id="guestConfirmBox" class="hidden rounded-2xl p-3.5 bg-emerald-950/50 border border-emerald-400/50 space-y-3">
-                    <div class="flex items-start gap-2.5">
-                        <i class="fas fa-circle-question text-amber-300 text-lg mt-0.5"></i>
-                        <div class="min-w-0">
-                            <div class="text-[11px] font-bold text-amber-200">Konfirmasi Identitas Anda:</div>
-                            <div id="guestConfirmName" class="text-sm font-black text-white mt-0.5"></div>
-                            <div id="guestConfirmLabel" class="text-[11px] text-emerald-300 font-semibold"></div>
-                            <p class="text-[10px] text-slate-300 mt-1">
-                                Dengan menekan tombol di bawah, Anda sepakat bahwa nama di atas adalah benar diri Anda sendiri dan foto wajah Anda akan tercatat hadir di PembdaHUB.
+                {{-- Confirmation Box (No PIN, No DOB — Visual Profile Photo Verification) --}}
+                <div id="guestConfirmBox" class="hidden rounded-2xl p-3.5 bg-emerald-950/55 border border-emerald-400/55 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <img id="guestConfirmPhoto"
+                             src="{{ asset('images/default-avatar.svg') }}"
+                             alt="Foto Profil Peserta"
+                             class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400 shadow-lg bg-slate-800 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] font-bold text-amber-200">Konfirmasi Identitas Anda:</span>
+                                <span id="guestConfirmPhotoBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 text-[9px] font-extrabold">
+                                    Foto Profil PembdaHUB
+                                </span>
+                            </div>
+                            <div id="guestConfirmName" class="text-sm sm:text-base font-black text-white mt-0.5 leading-snug"></div>
+                            <div id="guestConfirmLabel" class="text-[11px] text-emerald-300 font-semibold truncate"></div>
+                            <p class="text-[10px] text-slate-300 mt-1 leading-relaxed">
+                                Pastikan foto &amp; nama di atas benar diri Anda sendiri. Tekan tombol di bawah untuk melanjutkan foto Natal.
                             </p>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" onclick="cancelGuestCandidate()"
                                 class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200">
-                            🔄 Cari Ulang
+                            🔄 Bukan Saya / Cari Ulang
                         </button>
                         <button type="button" onclick="confirmGuestIdentity()"
                                 class="py-2.5 px-3 rounded-xl gold-gradient text-slate-950 text-xs font-black shadow-lg">
-                            ✅ Benar, Lanjut Foto
+                            ✅ Benar, Ini Saya
                         </button>
                     </div>
                 </div>
@@ -940,6 +950,7 @@
         let myCheckin = @js($myCheckinPayload);
         let activeParticipant = CURRENT_PARTICIPANT;
         let pendingGuestCandidate = null;
+        let lastGuestResults = [];
         let guestSearchTimer = null;
         let editingCheckinId = null;
         let rawImageObj = null;
@@ -1008,6 +1019,18 @@
             guestSearchTimer = setTimeout(triggerGuestSearch, 280);
         }
 
+        function getFallbackAvatarUrl(name) {
+            return `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'P')}&background=991b1b&color=fde047&bold=true&size=128`;
+        }
+
+        function resolveGuestAvatar(item) {
+            const raw = item?.photo_url || '';
+            if (!raw || raw.endsWith('default-avatar.svg')) {
+                return getFallbackAvatarUrl(item?.name || 'P');
+            }
+            return raw;
+        }
+
         async function triggerGuestSearch() {
             const q = document.getElementById('guestSearchQuery').value.trim();
             const type = document.getElementById('guestType').value;
@@ -1021,22 +1044,61 @@
                 const res = await fetch(`${ROUTES.search}?${new URLSearchParams({ type, q, school_id: schoolId })}`);
                 const data = await res.json();
                 const items = data.items || [];
-                box.innerHTML = items.length ? items.map(item => `
-                    <button type="button" onclick='selectGuestCandidate(${JSON.stringify(item)})'
-                            class="w-full text-left px-3.5 py-2.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 transition">
-                        <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-white truncate">${escapeHtml(item.name)}</div>
-                            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.label)}</div>
+                lastGuestResults = items;
+                box.innerHTML = items.length ? items.map((item, idx) => {
+                    const thumbUrl = resolveGuestAvatar(item);
+                    const fallbackUrl = getFallbackAvatarUrl(item.name);
+                    return `
+                    <button type="button" onclick="selectGuestCandidateByIndex(${idx})"
+                            class="w-full text-left px-3.5 py-2.5 hover:bg-amber-400/15 flex items-center justify-between gap-2.5 transition">
+                        <div class="min-w-0 flex items-center gap-2.5">
+                            <img src="${escapeHtml(thumbUrl)}" alt=""
+                                 onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
+                                 class="w-9 h-9 rounded-xl object-cover border border-amber-400/35 bg-slate-800 shrink-0">
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-white truncate">${escapeHtml(item.name)}</div>
+                                <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.label)}</div>
+                            </div>
                         </div>
                         <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shrink-0">Pilih</span>
-                    </button>
-                `).join('') : '<div class="p-3 text-xs text-slate-400 text-center">Nama tidak ditemukan. Coba ketik nama depan atau kelas Anda.</div>';
+                    </button>`;
+                }).join('') : '<div class="p-3 text-xs text-slate-400 text-center">Nama tidak ditemukan. Coba ketik nama depan atau kelas Anda.</div>';
                 box.classList.remove('hidden');
             } catch (e) {}
         }
 
+        function selectGuestCandidateByIndex(idx) {
+            const item = lastGuestResults[idx];
+            if (item) selectGuestCandidate(item);
+        }
+
         function selectGuestCandidate(item) {
             pendingGuestCandidate = item;
+            const hasRealPhoto = Boolean(item.photo_url && !item.photo_url.endsWith('default-avatar.svg'));
+            const fallbackUrl = getFallbackAvatarUrl(item.name);
+            const photoEl = document.getElementById('guestConfirmPhoto');
+            const badgeEl = document.getElementById('guestConfirmPhotoBadge');
+
+            photoEl.onerror = () => {
+                photoEl.onerror = null;
+                photoEl.src = fallbackUrl;
+                if (badgeEl) {
+                    badgeEl.textContent = 'Avatar Inisial';
+                    badgeEl.className = 'px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 border border-white/15 text-[9px] font-bold';
+                }
+            };
+            photoEl.src = hasRealPhoto ? item.photo_url : fallbackUrl;
+
+            if (badgeEl) {
+                if (hasRealPhoto) {
+                    badgeEl.textContent = '📸 Foto Profil PembdaHUB';
+                    badgeEl.className = 'px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 text-[9px] font-extrabold';
+                } else {
+                    badgeEl.textContent = 'Belum Ada Foto Profil';
+                    badgeEl.className = 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/35 text-[9px] font-bold';
+                }
+            }
+
             document.getElementById('guestConfirmName').textContent = item.name;
             document.getElementById('guestConfirmLabel').textContent = item.label;
             document.getElementById('guestSearchSection').classList.add('hidden');
@@ -1056,6 +1118,12 @@
             selectedMembers = [activeParticipant];
             renderSelectedMembers();
 
+            const activePhotoEl = document.getElementById('activeIdentityPhoto');
+            if (activePhotoEl) {
+                const fallbackUrl = getFallbackAvatarUrl(activeParticipant.name);
+                activePhotoEl.onerror = () => { activePhotoEl.onerror = null; activePhotoEl.src = fallbackUrl; };
+                activePhotoEl.src = resolveGuestAvatar(activeParticipant);
+            }
             document.getElementById('activeIdentityName').textContent = activeParticipant.name;
             document.getElementById('activeIdentityLabel').textContent = activeParticipant.label;
             document.getElementById('activeIdentityBar').classList.remove('hidden');
