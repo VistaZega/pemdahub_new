@@ -654,7 +654,7 @@ class AdditionalReportController extends Controller
                 $values = [
                     'student_name' => $student->full_name ?? '-',
                     'class_name' => $classroom?->class_name ?? '-',
-                    'nis_nisn' => 'NIS: ' . $nis . ' / NISN: ' . $nisn,
+                    'nis_nisn' => trim($nis . ' / ' . $nisn, ' /'),
                     'phase' => $phase,
                     'semester' => $semesterName,
                     'academic_year' => $academicYearName,
