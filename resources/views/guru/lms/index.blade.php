@@ -309,38 +309,78 @@
 
             <div class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                 @forelse($courses as $c)
-                    <div class="p-3.5 rounded-xl border {{ $c->meeting_active ? 'border-rose-300 bg-rose-50/50' : 'border-slate-200 bg-white' }} flex items-center justify-between gap-3">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2">
-                                <h4 class="font-bold text-slate-900 text-sm truncate">{{ $c->name }}</h4>
-                                @if($c->meeting_active)
-                                    <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold uppercase">LIVE</span>
+                    @php
+                        $isScheduledFuture = !$c->meeting_active && $c->meeting_scheduled_at && $c->meeting_scheduled_at->isFuture();
+                    @endphp
+                    <div class="p-3.5 rounded-xl border {{ $c->meeting_active ? 'border-rose-300 bg-rose-50/50' : ($isScheduledFuture ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white') }} space-y-2.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="font-bold text-slate-900 text-sm truncate">{{ $c->name }}</h4>
+                                    @if($c->meeting_active)
+                                        <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold uppercase">LIVE</span>
+                                    @elseif($isScheduledFuture)
+                                        <span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-extrabold uppercase">
+                                            Terjadwal: {{ $c->meeting_scheduled_at->format('d M Y, H:i') }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="text-xs text-slate-500 truncate">
+                                    {{ $c->subject->name ?? ($c->subject->subject_name ?? 'Mapel') }} &bull; {{ $c->classroom->class_name ?? ($c->classes->pluck('classroom.class_name')->implode(', ') ?: 'Semua Rombel') }}
+                                </p>
+                                @if($isScheduledFuture && $c->meeting_schedule_note)
+                                    <p class="text-[11px] text-amber-700 font-semibold mt-0.5 truncate">Catatan: {{ $c->meeting_schedule_note }}</p>
                                 @endif
                             </div>
-                            <p class="text-xs text-slate-500 truncate">
-                                {{ $c->subject->name ?? ($c->subject->subject_name ?? 'Mapel') }} &bull; {{ $c->classroom->class_name ?? ($c->classes->pluck('classroom.class_name')->implode(', ') ?: 'Semua Rombel') }}
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            @if($c->meeting_active)
-                                <a href="{{ route('guru.lms.meeting.join', $c->id) }}" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold">
-                                    Masuk Temu
-                                </a>
-                                <form action="{{ route('guru.lms.meeting.stop', $c->id) }}" method="POST" onsubmit="return confirm('Akhiri sesi PembdaTEMU?');">
-                                    @csrf
-                                    <button type="submit" class="bg-slate-800 hover:bg-rose-600 text-white px-2.5 py-2 rounded-lg text-xs font-bold" title="Akhiri Sesi">
-                                        <i class="fas fa-stop"></i>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                @if($c->meeting_active)
+                                    <a href="{{ route('guru.lms.meeting.join', $c->id) }}" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold">
+                                        Masuk Temu
+                                    </a>
+                                    <form action="{{ route('guru.lms.meeting.stop', $c->id) }}" method="POST" onsubmit="return confirm('Akhiri sesi PembdaTEMU?');">
+                                        @csrf
+                                        <button type="submit" class="bg-slate-800 hover:bg-rose-600 text-white px-2.5 py-2 rounded-lg text-xs font-bold" title="Akhiri Sesi">
+                                            <i class="fas fa-stop"></i>
+                                        </button>
+                                    </form>
+                                @else
+                                    <button type="button" onclick="toggleScheduleForm({{ $c->id }})" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-2 rounded-lg text-xs font-bold border border-amber-300" title="Atur Jadwal PembdaTEMU">
+                                        Jadwalkan
                                     </button>
-                                </form>
-                            @else
-                                <form action="{{ route('guru.lms.meeting.start', $c->id) }}" method="POST" onsubmit="return confirm('Mulai sesi PembdaTEMU untuk kelas \'{{ addslashes($c->name) }}\'?');">
-                                    @csrf
-                                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold">
-                                        Mulai Temu
-                                    </button>
-                                </form>
-                            @endif
+                                    <form action="{{ route('guru.lms.meeting.start', $c->id) }}" method="POST" onsubmit="return confirm('Mulai sesi PembdaTEMU untuk kelas \'{{ addslashes($c->name) }}\'?');">
+                                        @csrf
+                                        <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-lg text-xs font-bold">
+                                            Mulai Temu
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
+                        @if(!$c->meeting_active)
+                            <div id="schedule-form-{{ $c->id }}" class="hidden pt-2.5 border-t border-slate-200">
+                                <form action="{{ route('guru.lms.meeting.schedule', $c->id) }}" method="POST" class="space-y-2">
+                                    @csrf
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <input type="datetime-local" name="meeting_scheduled_at" required value="{{ $c->meeting_scheduled_at ? $c->meeting_scheduled_at->format('Y-m-d\TH:i') : '' }}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                                        <input type="text" name="meeting_schedule_note" maxlength="255" value="{{ $c->meeting_schedule_note ?? '' }}" placeholder="Catatan (opsional, mis. Bab 3)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                                    </div>
+                                    <div class="flex items-center justify-end gap-2">
+                                        <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+                                            Simpan Jadwal
+                                        </button>
+                                    </div>
+                                </form>
+                                @if($isScheduledFuture)
+                                    <form action="{{ route('guru.lms.meeting.schedule', $c->id) }}" method="POST" class="mt-1.5 text-right" onsubmit="return confirm('Batalkan jadwal PembdaTEMU ini?');">
+                                        @csrf
+                                        <input type="hidden" name="clear" value="1">
+                                        <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline">
+                                            Batalkan Jadwal
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endif
                     </div>
                 @empty
                     <div class="p-8 text-center text-slate-500 text-xs">Belum ada course aktif.</div>
@@ -365,6 +405,10 @@
     function closeTemuModal() {
         const modal = document.getElementById('modal-pembdatemu');
         if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+    function toggleScheduleForm(id) {
+        const el = document.getElementById('schedule-form-' + id);
+        if (el) { el.classList.toggle('hidden'); }
     }
 </script>
 @endpush

@@ -255,6 +255,49 @@ class DashboardStats {
   }
 }
 
+class DashboardMeetingSummary {
+  final int liveCount;
+  final int scheduledCount;
+  final int? activeCourseId;
+  final String? activeCourseTitle;
+  final String? activeTeacherName;
+  final int? nextScheduledCourseId;
+  final String? nextScheduledCourseTitle;
+  final String? nextScheduledTeacherName;
+  final String? nextScheduledAt;
+  final String? nextScheduledNote;
+
+  const DashboardMeetingSummary({
+    this.liveCount = 0,
+    this.scheduledCount = 0,
+    this.activeCourseId,
+    this.activeCourseTitle,
+    this.activeTeacherName,
+    this.nextScheduledCourseId,
+    this.nextScheduledCourseTitle,
+    this.nextScheduledTeacherName,
+    this.nextScheduledAt,
+    this.nextScheduledNote,
+  });
+
+  factory DashboardMeetingSummary.fromJson(Map<String, dynamic> json) {
+    final active = json['active_meeting'] as Map<String, dynamic>?;
+    final next = json['next_scheduled'] as Map<String, dynamic>?;
+    return DashboardMeetingSummary(
+      liveCount: (json['live_count'] as num?)?.toInt() ?? 0,
+      scheduledCount: (json['scheduled_count'] as num?)?.toInt() ?? 0,
+      activeCourseId: (active?['course_id'] as num?)?.toInt(),
+      activeCourseTitle: active?['course_title'] as String?,
+      activeTeacherName: active?['teacher_name'] as String?,
+      nextScheduledCourseId: (next?['course_id'] as num?)?.toInt(),
+      nextScheduledCourseTitle: next?['course_title'] as String?,
+      nextScheduledTeacherName: next?['teacher_name'] as String?,
+      nextScheduledAt: next?['scheduled_at'] as String?,
+      nextScheduledNote: next?['note'] as String?,
+    );
+  }
+}
+
 class StudentDashboardData {
   final String todayLabel;
   final String? academicYear;
@@ -262,6 +305,7 @@ class StudentDashboardData {
   final AttendanceRecord? todayAttendance;
   final AttendanceSummary monthlySummary;
   final DashboardStats stats;
+  final DashboardMeetingSummary meetingSummary;
   final List<ScheduleItem> todaySchedules;
   final List<AnnouncementItem> announcements;
 
@@ -272,6 +316,7 @@ class StudentDashboardData {
     this.todayAttendance,
     required this.monthlySummary,
     required this.stats,
+    this.meetingSummary = const DashboardMeetingSummary(),
     required this.todaySchedules,
     required this.announcements,
   });
@@ -295,6 +340,9 @@ class StudentDashboardData {
       ),
       stats: DashboardStats.fromJson(
         (json['stats'] as Map<String, dynamic>?) ?? {},
+      ),
+      meetingSummary: DashboardMeetingSummary.fromJson(
+        (json['meeting_summary'] as Map<String, dynamic>?) ?? {},
       ),
       todaySchedules: rawSchedules
           .map((e) => ScheduleItem.fromJson(e as Map<String, dynamic>))

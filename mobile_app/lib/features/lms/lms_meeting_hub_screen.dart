@@ -81,8 +81,11 @@ class _LmsMeetingHubScreenState extends State<LmsMeetingHubScreen> {
             final data = snapshot.data!;
             final liveCourses =
                 data.courses.where((c) => c.meetingActive).toList();
-            final idleCourses =
-                data.courses.where((c) => !c.meetingActive).toList();
+            final scheduledCourses =
+                data.courses.where((c) => c.hasScheduledMeeting).toList();
+            final idleCourses = data.courses
+                .where((c) => !c.meetingActive && !c.hasScheduledMeeting)
+                .toList();
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -99,7 +102,21 @@ class _LmsMeetingHubScreenState extends State<LmsMeetingHubScreen> {
                   const SizedBox(height: 10),
                   ...liveCourses.map(_buildLiveCard),
                   const SizedBox(height: 16),
-                ] else ...[
+                ],
+                if (scheduledCourses.isNotEmpty) ...[
+                  Text(
+                    'Terjadwal (${scheduledCourses.length})',
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...scheduledCourses.map(_buildScheduledCard),
+                  const SizedBox(height: 16),
+                ],
+                if (liveCourses.isEmpty && scheduledCourses.isEmpty) ...[
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -296,6 +313,123 @@ class _LmsMeetingHubScreenState extends State<LmsMeetingHubScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildScheduledCard(LmsCourseItem course) {
+    final courseTitle =
+        course.title.isNotEmpty ? course.title : course.subjectName;
+    final subjectLabel =
+        course.subjectName.isNotEmpty ? course.subjectName : courseTitle;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.warning.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppTheme.warning.withValues(alpha: 0.5),
+          width: 1.2,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => LmsCourseDetailScreen(course: course),
+            ),
+          );
+          _refresh();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SubjectIconBadge(
+                subjectName: subjectLabel,
+                courseTitle: courseTitle,
+                size: 42,
+                iconSize: 21,
+                radius: 12,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.warning,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'TERJADWAL',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            course.meetingScheduledAt ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      courseTitle,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      course.teacherName,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    if (course.meetingScheduleNote != null &&
+                        course.meetingScheduleNote!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        course.meetingScheduleNote!,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.warning,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -350,6 +350,11 @@ class _LmsTabState extends State<LmsTab> {
                             _countChip(
                               '🔴 PembdaTEMU Live',
                               AppTheme.danger,
+                            )
+                          else if (course.hasScheduledMeeting)
+                            _countChip(
+                              '📅 TEMU: ${course.meetingScheduledAt}',
+                              AppTheme.warning,
                             ),
                         ],
                       ),

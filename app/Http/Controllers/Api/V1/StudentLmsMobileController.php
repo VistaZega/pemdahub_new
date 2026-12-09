@@ -102,6 +102,16 @@ class StudentLmsMobileController extends Controller
                 'materials_count' => (int) ($course->materials_count ?? 0),
                 'assignments_count' => (int) ($course->assignments_count ?? 0),
                 'meeting_active' => (bool) $course->meeting_active,
+                'meeting_started_at' => $course->meeting_started_at?->format('H:i'),
+                'meeting_scheduled_at' => ($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                    ? $course->meeting_scheduled_at->format('d M Y, H:i') . ' WIB'
+                    : null,
+                'meeting_scheduled_iso' => ($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                    ? $course->meeting_scheduled_at->toIso8601String()
+                    : null,
+                'meeting_schedule_note' => ($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                    ? (string) ($course->meeting_schedule_note ?? '')
+                    : null,
             ];
         })->values();
 
@@ -288,6 +298,16 @@ class StudentLmsMobileController extends Controller
                     'teacher_name' => (string) ($course->teacher?->user?->name ?? $course->teacher?->full_name ?? $course->teacher?->name ?? '-'),
                     'description' => trim(strip_tags((string) ($course->description ?? ''))),
                     'meeting_active' => (bool) $course->meeting_active,
+                    'meeting_started_at' => $course->meeting_started_at?->format('H:i'),
+                    'meeting_scheduled_at' => ($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                        ? $course->meeting_scheduled_at->format('d M Y, H:i') . ' WIB'
+                        : null,
+                    'meeting_scheduled_iso' => ($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                        ? $course->meeting_scheduled_at->toIso8601String()
+                        : null,
+                    'meeting_schedule_note' => ($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                        ? (string) ($course->meeting_schedule_note ?? '')
+                        : null,
                 ],
                 'modules' => $modules,
                 'materials' => $materialsCollection,

@@ -31,6 +31,8 @@ class LmsCourse extends Model
         'is_sequential',
         'meeting_active',
         'meeting_started_at',
+        'meeting_scheduled_at',
+        'meeting_schedule_note',
         'review_status',
         'reviewed_by',
         'reviewed_at',
@@ -44,6 +46,7 @@ class LmsCourse extends Model
         'is_sequential' => 'boolean',
         'meeting_active' => 'boolean',
         'meeting_started_at' => 'datetime',
+        'meeting_scheduled_at' => 'datetime',
         'reviewed_at' => 'datetime',
     ];
 

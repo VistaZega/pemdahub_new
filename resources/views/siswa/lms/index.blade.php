@@ -282,6 +282,11 @@
                                             <a href="#" id="live-badge-{{ $course->id }}" class="hidden" style="align-items: center; gap: 0.3rem; background: #e11d48; color: #ffffff; padding: 0.15rem 0.55rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 800; text-decoration: none;">
                                                 <span class="w-1.5 h-1.5 bg-white rounded-full inline-block animate-ping"></span> LIVE
                                             </a>
+                                            @if($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                                                <span style="display: inline-flex; align-items: center; gap: 0.25rem; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 0.15rem 0.55rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 800;" title="{{ $course->meeting_schedule_note ?? '' }}">
+                                                    📅 TEMU: {{ $course->meeting_scheduled_at->format('d M, H:i') }}
+                                                </span>
+                                            @endif
                                         @endif
                                     </div>
                                     <div style="font-size: 1.02rem; font-weight: 800; color: #0f172a; line-height: 1.3;">{{ $courseTitle }}</div>

@@ -11,6 +11,9 @@ class LmsCourseItem {
   final int assignmentsCount;
   final String? description;
   final bool meetingActive;
+  final String? meetingStartedAt;
+  final String? meetingScheduledAt;
+  final String? meetingScheduleNote;
 
   const LmsCourseItem({
     required this.id,
@@ -25,7 +28,15 @@ class LmsCourseItem {
     this.assignmentsCount = 0,
     this.description,
     this.meetingActive = false,
+    this.meetingStartedAt,
+    this.meetingScheduledAt,
+    this.meetingScheduleNote,
   });
+
+  bool get hasScheduledMeeting =>
+      !meetingActive &&
+      meetingScheduledAt != null &&
+      meetingScheduledAt!.isNotEmpty;
 
   factory LmsCourseItem.fromJson(Map<String, dynamic> json) {
     return LmsCourseItem(
@@ -41,6 +52,9 @@ class LmsCourseItem {
       assignmentsCount: (json['assignments_count'] as num?)?.toInt() ?? 0,
       description: json['description'] as String?,
       meetingActive: json['meeting_active'] == true,
+      meetingStartedAt: json['meeting_started_at'] as String?,
+      meetingScheduledAt: json['meeting_scheduled_at'] as String?,
+      meetingScheduleNote: json['meeting_schedule_note'] as String?,
     );
   }
 }

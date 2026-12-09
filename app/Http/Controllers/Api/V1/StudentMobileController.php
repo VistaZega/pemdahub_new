@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\Grade;
+use App\Models\LmsEnrollment;
 use App\Models\Schedule;
 use App\Models\Semester;
 use App\Models\Student;
@@ -17,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class StudentMobileController extends Controller
 {
@@ -94,6 +96,54 @@ class StudentMobileController extends Controller
         $monthEnd = Carbon::now()->endOfMonth()->toDateString();
         $monthlySummary = $this->buildAttendanceSummary($student->id, $monthStart, $monthEnd);
 
+        // 7. Ringkasan PembdaTEMU (Live & Terjadwal) dari kursus LMS siswa
+        $enrolledCourses = LmsEnrollment::where('student_id', $student->id)
+            ->whereIn('status', ['enrolled', 'in_progress'])
+            ->with(['lmsClass.course.subject', 'lmsClass.course.teacher.user'])
+            ->get()
+            ->map(fn ($e) => $e->lmsClass?->course)
+            ->filter(function ($c) use ($student) {
+                if (!$c) {
+                    return false;
+                }
+                if ($student->school_id && $c->school_id && (int) $c->school_id !== (int) $student->school_id) {
+                    return false;
+                }
+                return true;
+            })
+            ->unique('id')
+            ->values();
+
+        $liveCourses = $enrolledCourses->filter(fn ($c) => (bool) $c->meeting_active)->values();
+        $hasScheduleCol = Schema::hasColumn('lms_courses', 'meeting_scheduled_at');
+        $scheduledCourses = $hasScheduleCol
+            ? $enrolledCourses
+                ->filter(fn ($c) => !$c->meeting_active && $c->meeting_scheduled_at && $c->meeting_scheduled_at->isFuture())
+                ->sortBy('meeting_scheduled_at')
+                ->values()
+            : collect();
+
+        $firstLive = $liveCourses->first();
+        $nextScheduled = $scheduledCourses->first();
+
+        $meetingSummary = [
+            'live_count' => $liveCourses->count(),
+            'scheduled_count' => $scheduledCourses->count(),
+            'active_meeting' => $firstLive ? [
+                'course_id' => (int) $firstLive->id,
+                'course_title' => (string) ($firstLive->course_name ?: $firstLive->name ?: $firstLive->subject?->subject_name ?: $firstLive->subject?->name ?: 'PembdaTEMU'),
+                'teacher_name' => (string) ($firstLive->teacher?->user?->name ?? $firstLive->teacher?->full_name ?? '-'),
+                'started_at' => $firstLive->meeting_started_at?->format('H:i'),
+            ] : null,
+            'next_scheduled' => $nextScheduled ? [
+                'course_id' => (int) $nextScheduled->id,
+                'course_title' => (string) ($nextScheduled->course_name ?: $nextScheduled->name ?: $nextScheduled->subject?->subject_name ?: $nextScheduled->subject?->name ?: 'PembdaTEMU'),
+                'teacher_name' => (string) ($nextScheduled->teacher?->user?->name ?? $nextScheduled->teacher?->full_name ?? '-'),
+                'scheduled_at' => $nextScheduled->meeting_scheduled_at->format('d M Y, H:i') . ' WIB',
+                'note' => (string) ($nextScheduled->meeting_schedule_note ?? ''),
+            ] : null,
+        ];
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -103,6 +153,7 @@ class StudentMobileController extends Controller
                 'student' => $this->formatStudentProfile($student, $currentClassroom?->name),
                 'today_attendance' => $todayAttendance ? $this->formatAttendance($todayAttendance) : null,
                 'monthly_summary' => $monthlySummary,
+                'meeting_summary' => $meetingSummary,
                 'stats' => [
                     'attendance' => $attendanceStats,
                     'average_grade' => $avgScore,

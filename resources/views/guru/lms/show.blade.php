@@ -262,6 +262,14 @@ if (!function_exists('balanceHtmlTags')) {
                             </button>
                         </form>
                     @else
+                        @if($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+                            <span class="bg-amber-100 text-amber-900 border-2 border-amber-500 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5" title="{{ $course->meeting_schedule_note ?? '' }}">
+                                <i class="fas fa-calendar-check text-amber-700"></i> Terjadwal: {{ $course->meeting_scheduled_at->format('d M, H:i') }}
+                            </span>
+                        @endif
+                        <button type="button" onclick="openScheduleTemuModal()" class="bg-amber-300 hover:bg-amber-400 text-black px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all border-2 border-black">
+                            <i class="fas fa-calendar-plus text-xs"></i> Jadwalkan TEMU
+                        </button>
                         <form action="{{ route('guru.lms.meeting.start', $course->id) }}" method="POST" class="inline">
                             @csrf
                             <button type="submit" class="bg-black hover:bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all border-2 border-black">
@@ -3326,6 +3334,40 @@ if (!function_exists('balanceHtmlTags')) {
         </div>
     </div>
 </div>
+
+{{-- Modal Jadwalkan PembdaTEMU --}}
+<div id="schedule-temu-modal" class="fixed inset-0 z-50 overflow-y-auto bg-black/60 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border-2 border-black space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base font-black text-slate-900">Jadwalkan PembdaTEMU</h3>
+            <button type="button" onclick="closeScheduleTemuModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 flex items-center justify-center">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form action="{{ route('guru.lms.meeting.schedule', $course->id) }}" method="POST" class="space-y-3">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal &amp; Jam Mulai</label>
+                <input type="datetime-local" name="meeting_scheduled_at" required value="{{ $course->meeting_scheduled_at ? $course->meeting_scheduled_at->format('Y-m-d\TH:i') : '' }}" class="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Catatan / Topik (Opsional)</label>
+                <input type="text" name="meeting_schedule_note" maxlength="255" value="{{ $course->meeting_schedule_note ?? '' }}" placeholder="Contoh: Pembahasan Bab 4 &amp; Tanya Jawab" class="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeScheduleTemuModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-black border-2 border-black text-xs font-black">Simpan Jadwal</button>
+            </div>
+        </form>
+        @if($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+            <form action="{{ route('guru.lms.meeting.schedule', $course->id) }}" method="POST" class="border-t border-slate-200 pt-3 text-right" onsubmit="return confirm('Batalkan jadwal PembdaTEMU ini?');">
+                @csrf
+                <input type="hidden" name="clear" value="1">
+                <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Batalkan Jadwal Saat Ini</button>
+            </form>
+        @endif
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -4236,6 +4278,15 @@ if (!function_exists('balanceHtmlTags')) {
             btn.disabled = false;
             btn.innerHTML = originalBtnHtml;
         }
+    }
+
+    function openScheduleTemuModal() {
+        const modal = document.getElementById('schedule-temu-modal');
+        if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+    function closeScheduleTemuModal() {
+        const modal = document.getElementById('schedule-temu-modal');
+        if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
     }
 </script>
 @endpush

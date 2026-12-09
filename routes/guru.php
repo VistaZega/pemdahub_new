@@ -223,6 +223,7 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
         // Meeting / Video Conference
         Route::post('/{course}/meeting/start', [App\Http\Controllers\Guru\LmsCourseController::class, 'startMeeting'])->name('meeting.start');
         Route::post('/{course}/meeting/stop', [App\Http\Controllers\Guru\LmsCourseController::class, 'stopMeeting'])->name('meeting.stop');
+        Route::post('/{course}/meeting/schedule', [App\Http\Controllers\Guru\LmsCourseController::class, 'scheduleMeeting'])->name('meeting.schedule');
         Route::get('/{course}/meeting/join', [App\Http\Controllers\Guru\LmsCourseController::class, 'joinMeeting'])->name('meeting.join');
         Route::get('/{course}/meeting/attendees', [App\Http\Controllers\Guru\LmsCourseController::class, 'meetingAttendees'])->name('meeting.attendees'); // AJAX polling
         Route::post('/{course}/meeting/sync', [App\Http\Controllers\Guru\LmsCourseController::class, 'meetingSync'])->name('meeting.sync'); // AJAX sync (hands, mood, chat)

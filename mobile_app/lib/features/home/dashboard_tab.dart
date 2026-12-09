@@ -8,6 +8,7 @@ import '../academic/cbt_exam_list_screen.dart';
 import '../academic/grades_cbt_screen.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../lms/lms_meeting_hub_screen.dart';
+import '../lms/lms_meeting_screen.dart';
 
 class DashboardTab extends StatefulWidget {
   final UserProfile user;
@@ -149,8 +150,9 @@ class _DashboardTabState extends State<DashboardTab> {
                 _buildNextAgendaStrip(data),
                 const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
                 _buildMetricsSection(data.stats),
+                _buildMeetingBanner(data.meetingSummary),
                 Container(height: 8, color: AppTheme.surface),
-                _buildQuickModules(),
+                _buildQuickModules(data),
                 Container(height: 8, color: AppTheme.surface),
                 _buildSectionHeader(
                   title: 'Jadwal Hari Ini (${data.todaySchedules.length})',
@@ -540,7 +542,159 @@ class _DashboardTabState extends State<DashboardTab> {
     );
   }
 
-  Widget _buildQuickModules() {
+  Widget _buildMeetingBanner(DashboardMeetingSummary m) {
+    if (m.liveCount > 0) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFDC2626), Color(0xFFE11D48)],
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.videocam_rounded, color: Colors.white, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '🔴 PembdaTEMU LIVE${m.liveCount > 1 ? ' (${m.liveCount} kelas)' : ''}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      '${m.activeCourseTitle ?? 'Kelas Live'}${m.activeTeacherName != null ? ' • ${m.activeTeacherName}' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFFDC2626),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () {
+                  if (m.activeCourseId != null) {
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LmsMeetingScreen(
+                          courseId: m.activeCourseId!,
+                          courseTitle: m.activeCourseTitle ?? 'PembdaTEMU',
+                        ),
+                      ),
+                    );
+                  } else {
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LmsMeetingHubScreen(),
+                      ),
+                    );
+                  }
+                },
+                child: const Text(
+                  'Gabung',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (m.scheduledCount > 0) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => const LmsMeetingHubScreen(),
+              ),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.warning.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppTheme.warning.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.calendar_month_rounded,
+                  color: AppTheme.warning,
+                  size: 21,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '📅 PembdaTEMU Terjadwal${m.scheduledCount > 1 ? ' (${m.scheduledCount})' : ''}',
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '${m.nextScheduledCourseTitle ?? ''} • ${m.nextScheduledAt ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppTheme.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildQuickModules(StudentDashboardData data) {
+    final meeting = data.meetingSummary;
+    final String? temuBadge = meeting.liveCount > 0
+        ? (meeting.liveCount > 1 ? 'LIVE ${meeting.liveCount}' : 'LIVE')
+        : (meeting.scheduledCount > 0 ? 'JADWAL' : null);
+    final Color? temuBadgeColor = meeting.liveCount > 0
+        ? AppTheme.danger
+        : (meeting.scheduledCount > 0 ? AppTheme.warning : null);
+
     return Container(
       width: double.infinity,
       color: Colors.white,
@@ -637,6 +791,8 @@ class _DashboardTabState extends State<DashboardTab> {
                 icon: Icons.videocam_rounded,
                 label: 'PembdaTEMU',
                 color: AppTheme.danger,
+                badge: temuBadge,
+                badgeColor: temuBadgeColor,
                 onTap: () {
                   Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
@@ -657,6 +813,7 @@ class _DashboardTabState extends State<DashboardTab> {
     required String label,
     required Color color,
     String? badge,
+    Color? badgeColor,
     required VoidCallback onTap,
   }) {
     return Expanded(
@@ -688,7 +845,7 @@ class _DashboardTabState extends State<DashboardTab> {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.textPrimary,
+                          color: badgeColor ?? AppTheme.textPrimary,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(

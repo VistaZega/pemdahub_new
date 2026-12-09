@@ -2025,10 +2025,15 @@ HTML;
             abort(403);
         }
 
-        $course->update([
+        $updateData = [
             'meeting_active'    => true,
             'meeting_started_at' => now(),
-        ]);
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('lms_courses', 'meeting_scheduled_at')) {
+            $updateData['meeting_scheduled_at'] = null;
+            $updateData['meeting_schedule_note'] = null;
+        }
+        $course->update($updateData);
 
         // Invalidasi cache liveStatus semua siswa yang enrolled agar notifikasi live langsung muncul
         LmsEnrollment::whereHas('lmsClass', fn($q) => $q->where('course_id', $course->id))
@@ -2174,6 +2179,48 @@ HTML;
 
         return redirect()->route('guru.lms.show', $course->id)
             ->with('success', $message);
+    }
+
+    /**
+     * Atur atau batalkan jadwal PembdaTEMU untuk course
+     */
+    public function scheduleMeeting(Request $request, LmsCourse $course)
+    {
+        $teacher = $this->getTeacher();
+        if (!$teacher || !$this->authorizeAccess($course, $teacher)) {
+            abort(403);
+        }
+
+        if ($request->boolean('clear')) {
+            $course->update([
+                'meeting_scheduled_at' => null,
+                'meeting_schedule_note' => null,
+            ]);
+
+            LmsEnrollment::whereHas('lmsClass', fn($q) => $q->where('course_id', $course->id))
+                ->whereIn('status', ['enrolled', 'in_progress'])
+                ->pluck('student_id')
+                ->each(fn($sid) => cache()->forget("lms_live_status_{$sid}"));
+
+            return redirect()->back()->with('success', 'Jadwal PembdaTEMU dibatalkan.');
+        }
+
+        $validated = $request->validate([
+            'meeting_scheduled_at' => 'required|date',
+            'meeting_schedule_note' => 'nullable|string|max:255',
+        ]);
+
+        $course->update([
+            'meeting_scheduled_at' => \Carbon\Carbon::parse($validated['meeting_scheduled_at']),
+            'meeting_schedule_note' => $validated['meeting_schedule_note'] ?? null,
+        ]);
+
+        LmsEnrollment::whereHas('lmsClass', fn($q) => $q->where('course_id', $course->id))
+            ->whereIn('status', ['enrolled', 'in_progress'])
+            ->pluck('student_id')
+            ->each(fn($sid) => cache()->forget("lms_live_status_{$sid}"));
+
+        return redirect()->back()->with('success', 'Jadwal PembdaTEMU berhasil disimpan.');
     }
 
     /**

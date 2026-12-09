@@ -161,6 +161,29 @@ if (!function_exists('balanceHtmlTags')) {
             </a>
         </div>
     </div>
+    @elseif($course->meeting_scheduled_at && $course->meeting_scheduled_at->isFuture())
+    <div class="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-300 rounded-2xl px-5 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg flex-shrink-0">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-sm text-amber-950 flex items-center gap-2">
+                    PembdaTEMU Terjadwal
+                    <span class="bg-amber-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Akan Datang</span>
+                </h3>
+                <p class="text-xs font-bold text-amber-900 mt-0.5">
+                    {{ $course->meeting_scheduled_at->translatedFormat('l, d M Y • H:i') }} WIB
+                </p>
+                @if($course->meeting_schedule_note)
+                    <p class="text-xs text-amber-800 mt-0.5">{{ $course->meeting_schedule_note }}</p>
+                @endif
+            </div>
+        </div>
+        <span class="text-[11px] font-bold text-amber-800 bg-white/80 border border-amber-200 px-3 py-1.5 rounded-xl">
+            Tombol Gabung akan aktif saat guru memulai sesi
+        </span>
+    </div>
     @endif
 
     {{-- ═══════════════════════════════════════════════ --}}
