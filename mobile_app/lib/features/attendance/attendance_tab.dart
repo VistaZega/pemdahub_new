@@ -252,7 +252,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
     final monthLabel = DateFormat('MMMM yyyy').format(_selectedMonth);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Absensi & GPS')),
+      appBar: AppBar(title: const Text('Absensi')),
       body: Column(
         children: [
           Container(
@@ -357,8 +357,8 @@ class _AttendanceTabState extends State<AttendanceTab> {
 
     final modeColor = data.isPklActive ? const Color(0xFF059669) : AppTheme.primary;
     final modeTitle = data.isPklActive
-        ? 'Mode PKL DUDI${data.pklDudiName != null ? ' • ${data.pklDudiName}' : ''}'
-        : 'Presensi GPS Mandiri (Radius Sekolah 175m)';
+        ? 'Presensi GPS • Pengecualian Radius PKL${data.pklDudiName != null ? ' (${data.pklDudiName})' : ''}'
+        : 'Presensi GPS Sekolah (Radius 175m)';
 
     return Card(
       elevation: 0,
