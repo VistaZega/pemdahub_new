@@ -37,7 +37,7 @@
             <div class="shrink-0">
                 <a href="{{ route('natal.index') }}"
                    style="padding: 0.65rem 1.25rem; border-radius: 0.75rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-weight: 900; font-size: 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(0,0,0,0.22);">
-                    <i class="fas fa-camera-retro"></i> Buka Absensi Natal &rarr;
+                    <i class="fas fa-camera-retro"></i> {{ $isNatalEventDay ? 'Buka Absensi Natal →' : 'Buka Uji Coba Snap Hadir →' }}
                 </a>
             </div>
         </div>

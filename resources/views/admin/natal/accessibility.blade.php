@@ -138,10 +138,10 @@
             </label>
             <label class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 cursor-pointer">
                 <input type="checkbox" name="natal_event_test_mode" value="1" {{ $isTestMode ? 'checked' : '' }} class="mt-0.5 rounded">
-                <span>Aktifkan <strong>Test Mode</strong> (Tampilkan tombol Natal di dashboard siswa &amp; guru sekarang untuk uji coba)</span>
+                <span>Aktifkan <strong>Test Mode</strong> (Tampilkan banner Uji Coba Natal di dashboard siswa &amp; guru — tombol Absen Masuk reguler tetap ada)</span>
             </label>
             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-900 leading-relaxed">
-                🛡️ <strong>Aman Untuk Simulasi:</strong> Selama tanggal hari ini belum sama dengan <em>Tanggal Acara Resmi</em>, seluruh tes/uji coba siswa &amp; guru hanya masuk ke Galeri Natal dan <strong>TIDAK dicatat ke Absensi Utama PembdaHUB</strong>.
+                🛡️ <strong>Aman Untuk Simulasi:</strong> Pastikan <em>Tanggal Acara Resmi</em> tetap <strong>17 Desember 2026</strong>. Sebelum tanggal acara, seluruh simulasi hanya masuk ke Galeri Natal dan <strong>TIDAK mengganti / tidak dicatat ke Absensi Utama PembdaHUB</strong>.
             </div>
             <button type="submit"
                     class="w-full py-2.5 px-4 rounded-xl text-xs font-black text-white shadow-sm"
@@ -230,7 +230,7 @@
                                         <span class="text-xs font-black text-slate-900">🌐 Terbuka Penuh Sekarang</span>
                                         <span class="natal-mode-pill {{ $accessMode === 'public_now' ? '' : 'hidden' }} px-1.5 py-0.5 rounded bg-sky-600 text-white text-[9px] font-black">DIPILIH</span>
                                     </div>
-                                    <div class="text-[11px] text-slate-600 mt-0.5">Semua siswa, guru, dan tamu Scan QR dapat langsung absen &amp; berfoto sekarang tanpa menunggu tanggal acara.</div>
+                                    <div class="text-[11px] text-slate-600 mt-0.5">Semua siswa, guru &amp; tamu dapat membuka <code>/natal</code> via link/Scan QR untuk simulasi/foto sekarang, <strong>tanpa mengubah tombol Absen di Dashboard</strong>.</div>
                                 </div>
                             </div>
                         </label>

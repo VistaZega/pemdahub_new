@@ -244,9 +244,10 @@ class NatalCheckin extends Model
 
     /**
      * Active for dashboard Smart Switch:
-     * - Enabled AND today matches event date (2026-12-17)
-     * - OR public_now / test_mode enabled
-     * - OR user is an appointed Panitia/Guru
+     * Only triggers automatically on the official event date, when Test Mode is explicitly ON,
+     * or (for teacher panel shortcut) if the user is an appointed Panitia.
+     * Note: access mode `public_now` ONLY opens `/natal` & QR direct access without altering
+     * daily school attendance dashboards.
      */
     public static function isEventActiveForDashboard(?User $user = null): bool
     {
@@ -254,12 +255,6 @@ class NatalCheckin extends Model
             return false;
         }
         if (self::isCommitteeUser($user)) {
-            return true;
-        }
-        if (self::getAccessMode() === 'committee_only') {
-            return self::isAdminOrCommittee($user);
-        }
-        if (self::getAccessMode() === 'public_now') {
             return true;
         }
         if (now()->format('Y-m-d') === self::getEventDate()) {

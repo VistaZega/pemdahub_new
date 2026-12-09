@@ -289,41 +289,7 @@
         }
     @endphp
 
-    @if(($isTeacherRole || $isStudentRole) && $isNatalMobileActive)
-    <div class="rounded-2xl p-3 shadow-lg flex items-center justify-between gap-2.5 transition-all"
-         style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <div style="width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: rgba(254, 240, 138, 0.18); border: 1.5px solid rgba(254, 240, 138, 0.55); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;">
-                🎄
-            </div>
-            <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs font-black truncate" style="color: #ffffff;">
-                        {{ $myNatalMobileCheckin ? ($isNatalEventDay ? 'Hadir Natal 2026!' : 'Simulasi Natal') : ($isNatalEventDay ? 'Absensi Perayaan Natal!' : 'Uji Coba Snap Hadir') }}
-                    </span>
-                    @if(!$isNatalEventDay)
-                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #fbbf24; color: #1c1917;">Pra-Acara (Non-Absen)</span>
-                    @elseif($myNatalMobileCheckin)
-                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #10b981; color: #ffffff;">Sudah Hadir</span>
-                    @else
-                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #fbbf24; color: #1c1917;">Bebas GPS</span>
-                    @endif
-                </div>
-                <p class="text-[10px] font-bold truncate" style="color: #fef3c7;">
-                    {{ $isNatalEventDay ? ($myNatalMobileCheckin ? 'Buka & bagikan Kartu Ucapan Natalmu ke WA/IG/FB/TikTok' : 'Foto Snap Hadir + Ucapan + Grup + Doorprize!') : 'Simulasi sebelum hari-H TIDAK dicatat ke absensi utama PembdaHUB.' }}
-                </p>
-            </div>
-        </div>
-        <div class="shrink-0 flex items-center gap-1.5">
-            <a href="{{ route('natal.index', ['tab' => $myNatalMobileCheckin ? 'kartu' : 'studio']) }}"
-               style="padding: 0.45rem 0.85rem; border-radius: 0.75rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-size: 11px; font-weight: 900; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; box-shadow: 0 3px 10px rgba(0,0,0,0.25);">
-                <i class="fa-solid {{ $myNatalMobileCheckin ? 'fa-gift' : 'fa-camera-retro' }}"></i>
-                <span>{{ $myNatalMobileCheckin ? 'Kartu' : 'Snap Hadir' }}</span>
-            </a>
-        </div>
-    </div>
-    @endif
-    @if(($isTeacherRole || $isStudentRole) && (!$isNatalMobileActive || !$isNatalEventDay) && (empty($todayAttendance) || $isNotCheckedOut))
+    @if(($isTeacherRole || $isStudentRole) && (empty($todayAttendance) || $isNotCheckedOut))
     <div class="bg-white rounded-2xl p-2.5 sm:p-3 border-2 border-slate-200/90 shadow-xs flex items-center justify-between gap-2.5 transition-all">
         <!-- Left: Status Icon & Quick Info -->
         <div class="flex items-center gap-2.5 min-w-0">
@@ -361,6 +327,41 @@
                class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs border border-slate-200 shrink-0 active:scale-95"
                title="Rekap Absensi">
                 <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </a>
+        </div>
+    </div>
+    @endif
+
+    @if(($isTeacherRole || $isStudentRole) && $isNatalMobileActive)
+    <div class="rounded-2xl p-3 shadow-lg flex items-center justify-between gap-2.5 transition-all"
+         style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #14532d 100%); border: 2px solid #f59e0b; color: #ffffff;">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div style="width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: rgba(254, 240, 138, 0.18); border: 1.5px solid rgba(254, 240, 138, 0.55); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;">
+                🎄
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-black truncate" style="color: #ffffff;">
+                        {{ $myNatalMobileCheckin ? ($isNatalEventDay ? 'Hadir Natal 2026!' : 'Simulasi Natal') : ($isNatalEventDay ? 'Absensi Perayaan Natal!' : 'Uji Coba Snap Hadir') }}
+                    </span>
+                    @if(!$isNatalEventDay)
+                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #fbbf24; color: #1c1917;">Pra-Acara (Non-Absen)</span>
+                    @elseif($myNatalMobileCheckin)
+                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #10b981; color: #ffffff;">Sudah Hadir</span>
+                    @else
+                        <span style="padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 9px; font-weight: 900; background: #fbbf24; color: #1c1917;">Bebas GPS</span>
+                    @endif
+                </div>
+                <p class="text-[10px] font-bold truncate" style="color: #fef3c7;">
+                    {{ $isNatalEventDay ? ($myNatalMobileCheckin ? 'Buka & bagikan Kartu Ucapan Natalmu ke WA/IG/FB/TikTok' : 'Foto Snap Hadir + Ucapan + Grup + Doorprize!') : 'Simulasi sebelum hari-H TIDAK dicatat ke absensi utama PembdaHUB.' }}
+                </p>
+            </div>
+        </div>
+        <div class="shrink-0 flex items-center gap-1.5">
+            <a href="{{ route('natal.index', ['tab' => $myNatalMobileCheckin ? 'kartu' : 'studio']) }}"
+               style="padding: 0.45rem 0.85rem; border-radius: 0.75rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-size: 11px; font-weight: 900; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; box-shadow: 0 3px 10px rgba(0,0,0,0.25);">
+                <i class="fa-solid {{ $myNatalMobileCheckin ? 'fa-gift' : 'fa-camera-retro' }}"></i>
+                <span>{{ $myNatalMobileCheckin ? 'Kartu' : 'Snap Hadir' }}</span>
             </a>
         </div>
     </div>

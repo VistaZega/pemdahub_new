@@ -186,12 +186,12 @@
                 <a href="{{ route('natal.index', ['tab' => !empty($myNatalCheckin) ? 'kartu' : 'studio']) }}"
                    style="padding: 0.65rem 1.05rem; border-radius: 0.75rem; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1917; font-weight: 900; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(0,0,0,0.22);">
                     <i class="fas {{ !empty($myNatalCheckin) ? 'fa-gift' : 'fa-camera-retro' }}"></i>
-                    <span>{{ !empty($myNatalCheckin) ? 'Lihat & Share Kartu Saya' : 'Absen Natal Saya' }}</span>
+                    <span>{{ !empty($myNatalCheckin) ? 'Lihat & Share Kartu Saya' : ($isNatalEventDay ? 'Absen Natal Saya' : 'Uji Coba Snap Hadir') }}</span>
                 </a>
                 <a href="{{ route('natal.index', ['mode' => 'grup', 'tab' => 'studio']) }}"
                    style="padding: 0.65rem 1.05rem; border-radius: 0.75rem; background: rgba(20, 83, 45, 0.9); color: #ffffff; border: 1.5px solid #fde047; font-weight: 800; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem;">
                     <i class="fas fa-users" style="color: #fde047;"></i>
-                    <span>Bantu Absen Siswa (Grup)</span>
+                    <span>{{ $isNatalEventDay ? 'Bantu Absen Siswa (Grup)' : 'Uji Coba Foto Grup' }}</span>
                 </a>
                 @if(\App\Models\NatalCheckin::isCommitteeUser(Auth::user()) && \App\Models\NatalCheckin::isCommitteeCanManageAdmin())
                 <a href="{{ route('admin.natal.index') }}"
@@ -209,7 +209,7 @@
         </div>
     </div>
     @endif
-    @if((empty($isNatalActive) || !$isNatalEventDay) && (empty($todayAttendance) || $isNotCheckedOut))
+    @if(empty($todayAttendance) || $isNotCheckedOut)
     <div class="gd-card p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border-emerald-200">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
