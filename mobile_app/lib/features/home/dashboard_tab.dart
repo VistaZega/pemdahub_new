@@ -7,6 +7,7 @@ import '../../data/services/student_service.dart';
 import '../academic/cbt_exam_list_screen.dart';
 import '../academic/grades_cbt_screen.dart';
 import '../ai/ai_tutor_screen.dart';
+import '../circle/circle_feed_screen.dart';
 import '../lms/lms_meeting_hub_screen.dart';
 import '../lms/lms_meeting_screen.dart';
 
@@ -153,6 +154,8 @@ class _DashboardTabState extends State<DashboardTab> {
                 _buildMeetingBanner(data.meetingSummary),
                 Container(height: 8, color: AppTheme.surface),
                 _buildQuickModules(data),
+                Container(height: 8, color: AppTheme.surface),
+                _buildCircleEntryCard(),
                 Container(height: 8, color: AppTheme.surface),
                 _buildSectionHeader(
                   title: 'Jadwal Hari Ini (${data.todaySchedules.length})',
@@ -684,6 +687,96 @@ class _DashboardTabState extends State<DashboardTab> {
     }
 
     return const SizedBox.shrink();
+  }
+
+  Widget _buildCircleEntryCard() {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const CircleFeedScreen(),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFEC4899), Color(0xFF8B5CF6)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'PembdaCIRCLE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'CONNECT • CREATE • GROW — Karya, Polling, Battle & Komunitas',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'Buka',
+                  style: TextStyle(
+                    color: Color(0xFF8B5CF6),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildQuickModules(StudentDashboardData data) {

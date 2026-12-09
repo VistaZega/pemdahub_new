@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\StudentMobileController;
 use App\Http\Controllers\Api\V1\StudentLmsMobileController;
 use App\Http\Controllers\Api\V1\StudentAiMobileController;
 use App\Http\Controllers\Api\V1\StudentAcademicMobileController;
+use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -71,5 +72,22 @@ Route::middleware('auth:sanctum')->group(function () {
         // Nilai, Rapor & Riwayat CBT (Fase 4)
         Route::get('/grades', [StudentAcademicMobileController::class, 'grades']);
         Route::get('/cbt/history', [StudentAcademicMobileController::class, 'cbtHistory']);
+    });
+
+    // PembdaCIRCLE Mobile (Portal Sosial & Talenta)
+    Route::prefix('circle')->group(function () {
+        Route::get('/feed', [CircleMobileController::class, 'feed']);
+        Route::get('/communities', [CircleMobileController::class, 'communities']);
+        Route::post('/communities/{community}/join', [CircleMobileController::class, 'joinCommunity']);
+        Route::post('/communities/{community}/leave', [CircleMobileController::class, 'leaveCommunity']);
+        Route::post('/posts', [CircleMobileController::class, 'storePost']);
+        Route::post('/posts/{post}/delete', [CircleMobileController::class, 'destroyPost']);
+        Route::delete('/posts/{post}', [CircleMobileController::class, 'destroyPost']);
+        Route::post('/posts/{post}/react', [CircleMobileController::class, 'toggleReaction']);
+        Route::get('/posts/{post}/comments', [CircleMobileController::class, 'comments']);
+        Route::post('/posts/{post}/comments', [CircleMobileController::class, 'storeComment']);
+        Route::post('/polls/{poll}/vote', [CircleMobileController::class, 'votePoll']);
+        Route::post('/posts/{post}/battle-vote', [CircleMobileController::class, 'voteBattle']);
+        Route::post('/posts/{post}/riddle-guess', [CircleMobileController::class, 'guessRiddle']);
     });
 });

@@ -1,0 +1,406 @@
+class CircleCommunityItem {
+  final int id;
+  final String name;
+  final String slug;
+  final String description;
+  final String type;
+  final String typeLabel;
+  final String icon;
+  final int membersCount;
+  final int postsCount;
+  final bool isOfficial;
+  final bool isMember;
+
+  const CircleCommunityItem({
+    required this.id,
+    required this.name,
+    required this.slug,
+    required this.description,
+    required this.type,
+    required this.typeLabel,
+    required this.icon,
+    required this.membersCount,
+    required this.postsCount,
+    required this.isOfficial,
+    required this.isMember,
+  });
+
+  factory CircleCommunityItem.fromJson(Map<String, dynamic> json) {
+    return CircleCommunityItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? '-').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      type: (json['type'] ?? 'squad').toString(),
+      typeLabel: (json['type_label'] ?? 'Grup').toString(),
+      icon: (json['icon'] ?? '🌟').toString(),
+      membersCount: (json['members_count'] as num?)?.toInt() ?? 0,
+      postsCount: (json['posts_count'] as num?)?.toInt() ?? 0,
+      isOfficial: json['is_official'] == true,
+      isMember: json['is_member'] == true,
+    );
+  }
+}
+
+class CircleMediaItem {
+  final int id;
+  final String mediaType;
+  final String url;
+  final String thumbnailUrl;
+
+  const CircleMediaItem({
+    required this.id,
+    required this.mediaType,
+    required this.url,
+    required this.thumbnailUrl,
+  });
+
+  factory CircleMediaItem.fromJson(Map<String, dynamic> json) {
+    return CircleMediaItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      mediaType: (json['media_type'] ?? 'image').toString(),
+      url: (json['url'] ?? '').toString(),
+      thumbnailUrl: (json['thumbnail_url'] ?? '').toString(),
+    );
+  }
+}
+
+class CirclePollOptionItem {
+  final int id;
+  final String optionText;
+  final int votesCount;
+  final int percentage;
+
+  const CirclePollOptionItem({
+    required this.id,
+    required this.optionText,
+    required this.votesCount,
+    required this.percentage,
+  });
+
+  factory CirclePollOptionItem.fromJson(Map<String, dynamic> json) {
+    return CirclePollOptionItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      optionText: (json['option_text'] ?? '').toString(),
+      votesCount: (json['votes_count'] as num?)?.toInt() ?? 0,
+      percentage: (json['percentage'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class CirclePollItem {
+  final int id;
+  final String question;
+  final int totalVotes;
+  final int? myOptionId;
+  final List<CirclePollOptionItem> options;
+
+  const CirclePollItem({
+    required this.id,
+    required this.question,
+    required this.totalVotes,
+    this.myOptionId,
+    required this.options,
+  });
+
+  factory CirclePollItem.fromJson(Map<String, dynamic> json) {
+    final rawOpts = (json['options'] as List?) ?? const [];
+    return CirclePollItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      question: (json['question'] ?? '').toString(),
+      totalVotes: (json['total_votes'] as num?)?.toInt() ?? 0,
+      myOptionId: (json['my_option_id'] as num?)?.toInt(),
+      options: rawOpts
+          .map((e) => CirclePollOptionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class CircleBattleInfo {
+  final String titleA;
+  final String titleB;
+  final int votesA;
+  final int votesB;
+  final int total;
+  final int pctA;
+  final int pctB;
+  final String? myVote;
+
+  const CircleBattleInfo({
+    required this.titleA,
+    required this.titleB,
+    required this.votesA,
+    required this.votesB,
+    required this.total,
+    required this.pctA,
+    required this.pctB,
+    this.myVote,
+  });
+
+  factory CircleBattleInfo.fromJson(Map<String, dynamic> json) {
+    final stats = (json['stats'] as Map<String, dynamic>?) ?? json;
+    return CircleBattleInfo(
+      titleA: (json['title_a'] ?? 'Tim A').toString(),
+      titleB: (json['title_b'] ?? 'Tim B').toString(),
+      votesA: (stats['votes_a'] as num?)?.toInt() ?? 0,
+      votesB: (stats['votes_b'] as num?)?.toInt() ?? 0,
+      total: (stats['total'] as num?)?.toInt() ?? 0,
+      pctA: (stats['pct_a'] as num?)?.toInt() ?? 50,
+      pctB: (stats['pct_b'] as num?)?.toInt() ?? 50,
+      myVote: stats['my_vote']?.toString(),
+    );
+  }
+
+  CircleBattleInfo withStats(Map<String, dynamic> stats) {
+    return CircleBattleInfo(
+      titleA: titleA,
+      titleB: titleB,
+      votesA: (stats['votes_a'] as num?)?.toInt() ?? votesA,
+      votesB: (stats['votes_b'] as num?)?.toInt() ?? votesB,
+      total: (stats['total'] as num?)?.toInt() ?? total,
+      pctA: (stats['pct_a'] as num?)?.toInt() ?? pctA,
+      pctB: (stats['pct_b'] as num?)?.toInt() ?? pctB,
+      myVote: stats['my_vote']?.toString(),
+    );
+  }
+}
+
+class CircleRiddleInfo {
+  final String hint;
+  final bool isSolved;
+  final String? solvedByName;
+
+  const CircleRiddleInfo({
+    required this.hint,
+    required this.isSolved,
+    this.solvedByName,
+  });
+
+  factory CircleRiddleInfo.fromJson(Map<String, dynamic> json) {
+    return CircleRiddleInfo(
+      hint: (json['hint'] ?? '').toString(),
+      isSolved: json['is_solved'] == true,
+      solvedByName: json['solved_by_name']?.toString(),
+    );
+  }
+
+  CircleRiddleInfo copyWith({bool? isSolved, String? solvedByName}) {
+    return CircleRiddleInfo(
+      hint: hint,
+      isSolved: isSolved ?? this.isSolved,
+      solvedByName: solvedByName ?? this.solvedByName,
+    );
+  }
+}
+
+class CircleCommentItem {
+  final int id;
+  final String authorName;
+  final String? authorAvatar;
+  final String commentText;
+  final String createdAtHuman;
+
+  const CircleCommentItem({
+    required this.id,
+    required this.authorName,
+    this.authorAvatar,
+    required this.commentText,
+    required this.createdAtHuman,
+  });
+
+  factory CircleCommentItem.fromJson(Map<String, dynamic> json) {
+    return CircleCommentItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      authorName: (json['author_name'] ?? 'Warga Pembda').toString(),
+      authorAvatar: json['author_avatar']?.toString(),
+      commentText: (json['comment_text'] ?? '').toString(),
+      createdAtHuman: (json['created_at_human'] ?? '').toString(),
+    );
+  }
+}
+
+class CirclePostItem {
+  final int id;
+  final int userId;
+  final bool isOwner;
+  final String authorName;
+  final String? authorAvatar;
+  final String authorBadge;
+  final int? communityId;
+  final String? communityName;
+  final String? communityIcon;
+  final String postType;
+  final String tabCategory;
+  final String interactiveType;
+  final String? title;
+  final String content;
+  final String? moodEmoji;
+  final String? moodText;
+  final String? locationTag;
+  final bool isLive;
+  final String? liveStreamUrl;
+  final bool isPinned;
+  final int likesCount;
+  final int commentsCount;
+  final String createdAtHuman;
+  final String? myReaction;
+  final Map<String, int> reactionCounts;
+  final List<CircleMediaItem> media;
+  final CirclePollItem? poll;
+  final CircleBattleInfo? battle;
+  final CircleRiddleInfo? riddle;
+
+  const CirclePostItem({
+    required this.id,
+    required this.userId,
+    required this.isOwner,
+    required this.authorName,
+    this.authorAvatar,
+    required this.authorBadge,
+    this.communityId,
+    this.communityName,
+    this.communityIcon,
+    required this.postType,
+    required this.tabCategory,
+    required this.interactiveType,
+    this.title,
+    required this.content,
+    this.moodEmoji,
+    this.moodText,
+    this.locationTag,
+    required this.isLive,
+    this.liveStreamUrl,
+    required this.isPinned,
+    required this.likesCount,
+    required this.commentsCount,
+    required this.createdAtHuman,
+    this.myReaction,
+    required this.reactionCounts,
+    required this.media,
+    this.poll,
+    this.battle,
+    this.riddle,
+  });
+
+  factory CirclePostItem.fromJson(Map<String, dynamic> json) {
+    final rawMedia = (json['media'] as List?) ?? const [];
+    final rawCounts = (json['reaction_counts'] as Map?) ?? {};
+    final counts = <String, int>{};
+    rawCounts.forEach((k, v) {
+      counts[k.toString()] = (v as num?)?.toInt() ?? 0;
+    });
+
+    return CirclePostItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      isOwner: json['is_owner'] == true,
+      authorName: (json['author_name'] ?? 'Warga Pembda').toString(),
+      authorAvatar: json['author_avatar']?.toString(),
+      authorBadge: (json['author_badge'] ?? '').toString(),
+      communityId: (json['community_id'] as num?)?.toInt(),
+      communityName: json['community_name']?.toString(),
+      communityIcon: json['community_icon']?.toString(),
+      postType: (json['post_type'] ?? 'status').toString(),
+      tabCategory: (json['tab_category'] ?? 'wall').toString(),
+      interactiveType: (json['interactive_type'] ?? 'none').toString(),
+      title: json['title']?.toString(),
+      content: (json['content'] ?? '').toString(),
+      moodEmoji: json['mood_emoji']?.toString(),
+      moodText: json['mood_text']?.toString(),
+      locationTag: json['location_tag']?.toString(),
+      isLive: json['is_live'] == true,
+      liveStreamUrl: json['live_stream_url']?.toString(),
+      isPinned: json['is_pinned'] == true,
+      likesCount: (json['likes_count'] as num?)?.toInt() ?? 0,
+      commentsCount: (json['comments_count'] as num?)?.toInt() ?? 0,
+      createdAtHuman: (json['created_at_human'] ?? '').toString(),
+      myReaction: json['my_reaction']?.toString(),
+      reactionCounts: counts,
+      media: rawMedia
+          .map((e) => CircleMediaItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      poll: json['poll'] != null
+          ? CirclePollItem.fromJson(json['poll'] as Map<String, dynamic>)
+          : null,
+      battle: json['battle'] != null
+          ? CircleBattleInfo.fromJson(json['battle'] as Map<String, dynamic>)
+          : null,
+      riddle: json['riddle'] != null
+          ? CircleRiddleInfo.fromJson(json['riddle'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+
+  CirclePostItem copyWith({
+    int? likesCount,
+    int? commentsCount,
+    String? myReaction,
+    bool clearMyReaction = false,
+    Map<String, int>? reactionCounts,
+    CirclePollItem? poll,
+    CircleBattleInfo? battle,
+    CircleRiddleInfo? riddle,
+  }) {
+    return CirclePostItem(
+      id: id,
+      userId: userId,
+      isOwner: isOwner,
+      authorName: authorName,
+      authorAvatar: authorAvatar,
+      authorBadge: authorBadge,
+      communityId: communityId,
+      communityName: communityName,
+      communityIcon: communityIcon,
+      postType: postType,
+      tabCategory: tabCategory,
+      interactiveType: interactiveType,
+      title: title,
+      content: content,
+      moodEmoji: moodEmoji,
+      moodText: moodText,
+      locationTag: locationTag,
+      isLive: isLive,
+      liveStreamUrl: liveStreamUrl,
+      isPinned: isPinned,
+      likesCount: likesCount ?? this.likesCount,
+      commentsCount: commentsCount ?? this.commentsCount,
+      createdAtHuman: createdAtHuman,
+      myReaction: clearMyReaction ? null : (myReaction ?? this.myReaction),
+      reactionCounts: reactionCounts ?? this.reactionCounts,
+      media: media,
+      poll: poll ?? this.poll,
+      battle: battle ?? this.battle,
+      riddle: riddle ?? this.riddle,
+    );
+  }
+}
+
+class CircleFeedPage {
+  final List<CirclePostItem> posts;
+  final int currentPage;
+  final bool hasMore;
+  final List<CircleCommunityItem> myCommunities;
+
+  const CircleFeedPage({
+    required this.posts,
+    required this.currentPage,
+    required this.hasMore,
+    required this.myCommunities,
+  });
+
+  factory CircleFeedPage.fromJson(Map<String, dynamic> json) {
+    final rawPosts = (json['posts'] as List?) ?? const [];
+    final rawComms = (json['my_communities'] as List?) ?? const [];
+    return CircleFeedPage(
+      posts: rawPosts
+          .map((e) => CirclePostItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      currentPage: (json['current_page'] as num?)?.toInt() ?? 1,
+      hasMore: json['has_more'] == true,
+      myCommunities: rawComms
+          .map((e) => CircleCommunityItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
