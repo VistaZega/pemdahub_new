@@ -203,6 +203,18 @@
                                 Draft / Dalam Pengerjaan
                             </span>
                         @endif
+
+                        @if(
+        $period
+        && str_contains(strtoupper($selectedClassroom->class_name), 'TKR INDUSTRI')
+        && in_array((int) $selectedClassroom->grade_level, [10, 11], true)
+    )
+        <a href="{{ route('guru.rapor-mapel-tambahan.fitness.edit', $period) }}"
+           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition">
+            <i class="fas fa-heartbeat"></i>
+            Input Kesamaptaan
+        </a>
+    @endif
                     </div>
                 </div>
             </div>

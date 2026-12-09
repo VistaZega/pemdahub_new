@@ -3,14 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Guru\AdditionalReportController;
 
-/*
-|--------------------------------------------------------------------------
-| Guru Routes
-|--------------------------------------------------------------------------
-| Routes for teachers (Guru).
-| Prefix: /guru   |  Name: guru.*
-| Middleware: auth, role:guru
-*/
 
 Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekolah,pegawai')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Guru\DashboardController::class, 'index'])->name('dashboard');
@@ -111,6 +103,30 @@ Route::prefix('guru')->name('guru.')->middleware('auth', 'role:guru,kepala_sekol
                 [App\Http\Controllers\Guru\AdditionalReportController::class, 'saveScores']
             )->name('scores.update');
 
+            Route::get(
+                '/{period}/kesamaptaan',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'editFitness']
+            )->name('fitness.edit');
+
+            Route::put(
+                '/{period}/kesamaptaan',
+                [App\Http\Controllers\Guru\AdditionalReportController::class, 'saveFitness']
+            )->name('fitness.update');
+
+            Route::get(
+                '/{period}/kesamaptaan/template',
+                [AdditionalReportController::class, 'downloadFitnessTemplate']
+            )->name('fitness.template');
+
+            Route::post(
+    '/{period}/kesamaptaan/import/preview',
+    [AdditionalReportController::class, 'previewFitnessImport']
+)->name('fitness.import.preview');
+
+Route::post(
+    '/{period}/kesamaptaan/import/commit',
+    [AdditionalReportController::class, 'commitFitnessImport']
+)->name('fitness.import.commit');
             // Export Word Rapor Mapel Tambahan
             Route::get(
                 '/{period}/export/word',

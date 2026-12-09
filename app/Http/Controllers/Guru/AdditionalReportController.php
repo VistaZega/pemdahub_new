@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use App\Models\AdditionalReportFitnessAssessment;
+use Illuminate\Support\Facades\Storage;
 
 class AdditionalReportController extends Controller
 {
@@ -257,7 +259,7 @@ class AdditionalReportController extends Controller
             return back()->withErrors(['file' => 'File Excel tidak memiliki baris data siswa.']);
         }
 
-        $headers = array_map(fn ($value) => mb_strtolower(trim((string) $value)), array_shift($rows));
+        $headers = array_map(fn($value) => mb_strtolower(trim((string) $value)), array_shift($rows));
         $required = [
             'nis' => 'nis',
             'nisn' => 'nisn',
@@ -279,13 +281,13 @@ class AdditionalReportController extends Controller
 
         // Gunakan groupBy, bukan keyBy, agar identitas ganda tidak diam-diam
         // menunjuk ke siswa terakhir. NISN menjadi identitas utama.
-        $normalizeIdentity = static fn ($value) => trim((string) $value);
+        $normalizeIdentity = static fn($value) => trim((string) $value);
         $byNis = $students
-            ->filter(fn ($student) => filled($student->nis))
-            ->groupBy(fn ($student) => $normalizeIdentity($student->nis));
+            ->filter(fn($student) => filled($student->nis))
+            ->groupBy(fn($student) => $normalizeIdentity($student->nis));
         $byNisn = $students
-            ->filter(fn ($student) => filled($student->nisn))
-            ->groupBy(fn ($student) => $normalizeIdentity($student->nisn));
+            ->filter(fn($student) => filled($student->nisn))
+            ->groupBy(fn($student) => $normalizeIdentity($student->nisn));
         $preview = [];
         $seen = [];
         $line = 1;
@@ -396,8 +398,8 @@ class AdditionalReportController extends Controller
 
         abort_unless(
             $batch
-            && (int) $batch['period_id'] === (int) $period->id
-            && (int) $batch['subject_id'] === (int) $subject->id,
+                && (int) $batch['period_id'] === (int) $period->id
+                && (int) $batch['subject_id'] === (int) $subject->id,
             419,
             'Pratinjau import sudah kedaluwarsa. Silakan unggah ulang file.'
         );
@@ -407,7 +409,7 @@ class AdditionalReportController extends Controller
             return back()->withErrors(['import' => 'Masih ada ' . $invalid->count() . ' baris tidak valid. Perbaiki Excel lalu unggah ulang.']);
         }
 
-        $rows = collect($batch['rows'])->map(fn ($row) => [
+        $rows = collect($batch['rows'])->map(fn($row) => [
             'student_id' => $row['student_id'],
             'final_score' => $row['score'],
             'competency_description' => $row['description'],
@@ -465,6 +467,153 @@ class AdditionalReportController extends Controller
         return back()->with(
             'success',
             "Berhasil menyimpan {$saved} data nilai."
+        );
+    }
+
+    /**
+     * Memastikan periode berasal dari kelas X atau XI TKR INDUSTRI.
+     */
+    private function ensureTkrIndustryPeriod(AdditionalReportPeriod $period): void
+    {
+        $period->loadMissing('classroom');
+
+        $className = mb_strtoupper(
+            trim($period->classroom?->class_name ?? '')
+        );
+
+        abort_unless(
+            str_contains($className, 'TKR INDUSTRI')
+                && in_array((int) $period->classroom->grade_level, [10, 11], true),
+            404,
+            'Fitur Kesamaptaan hanya tersedia untuk kelas X dan XI TKR Industri.'
+        );
+    }
+
+    /**
+     * Halaman input Kesamaptaan seluruh siswa.
+     */
+    public function editFitness(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportService $service
+    ) {
+        $service->authorizePeriod($request->user(), $period);
+        $this->ensureTkrIndustryPeriod($period);
+
+        $students = $service->getStudentsForPeriod($period);
+
+        $assessments = AdditionalReportFitnessAssessment::query()
+            ->where('additional_report_period_id', $period->id)
+            ->whereIn('student_id', $students->modelKeys())
+            ->get()
+            ->groupBy('student_id');
+
+        $items = [
+            'tinggi_badan' => 'Tinggi Badan',
+            'berat_badan' => 'Berat Badan',
+            'lari' => 'Lari',
+            'push_up' => 'Push Up',
+            'sit_up' => 'Sit Up',
+            'pull_up' => 'Pull Up',
+            'denyut_jantung' => 'Denyut Jantung',
+        ];
+
+        $isEditable = $period->isEditable();
+
+        return view('guru.rapor_mapel_tambahan.kesamaptaan', compact(
+            'period',
+            'students',
+            'assessments',
+            'items',
+            'isEditable'
+        ));
+    }
+
+    /**
+     * Menyimpan data Kesamaptaan seluruh siswa.
+     */
+    public function saveFitness(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportService $service
+    ) {
+        $service->authorizePeriod($request->user(), $period);
+        $service->assertEditable($period);
+        $this->ensureTkrIndustryPeriod($period);
+
+        $items = [
+            'tinggi_badan',
+            'berat_badan',
+            'lari',
+            'push_up',
+            'sit_up',
+            'pull_up',
+            'denyut_jantung',
+        ];
+
+        $validated = $request->validate([
+            'rows' => ['required', 'array'],
+            'rows.*' => ['array'],
+            'rows.*.*.initial_value' => ['nullable', 'string', 'max:100'],
+            'rows.*.*.final_value' => ['nullable', 'string', 'max:100'],
+            'rows.*.*.minimum_target' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $students = $service->getStudentsForPeriod($period);
+        $studentIds = $students->modelKeys();
+        $rows = $validated['rows'];
+
+        foreach (array_keys($rows) as $studentId) {
+            if (!in_array((int) $studentId, $studentIds, true)) {
+                abort(422, 'Data siswa tidak sesuai dengan kelas pada periode ini.');
+            }
+        }
+
+        $saved = 0;
+
+        DB::transaction(function () use (
+            $rows,
+            $items,
+            $studentIds,
+            $period,
+            $request,
+            &$saved
+        ) {
+            foreach ($studentIds as $studentId) {
+                foreach ($items as $itemKey) {
+                    $data = $rows[$studentId][$itemKey] ?? [];
+
+                    $initial = trim((string) ($data['initial_value'] ?? ''));
+                    $final = trim((string) ($data['final_value'] ?? ''));
+                    $target = trim((string) ($data['minimum_target'] ?? ''));
+
+                    if ($initial === '' && $final === '' && $target === '') {
+                        continue;
+                    }
+
+                    AdditionalReportFitnessAssessment::updateOrCreate(
+                        [
+                            'additional_report_period_id' => $period->id,
+                            'student_id' => $studentId,
+                            'item_key' => $itemKey,
+                        ],
+                        [
+                            'initial_value' => $initial !== '' ? $initial : null,
+                            'final_value' => $final !== '' ? $final : null,
+                            'minimum_target' => $target !== '' ? $target : null,
+                            'updated_by' => $request->user()->id,
+                            'created_by' => $request->user()->id,
+                        ]
+                    );
+
+                    $saved++;
+                }
+            }
+        });
+
+        return back()->with(
+            'success',
+            "Data Kesamaptaan berhasil disimpan. {$saved} data diperbarui."
         );
     }
 
@@ -582,16 +731,6 @@ class AdditionalReportController extends Controller
         $students,
         string $downloadName
     ) {
-        $templatePath = storage_path(
-            'app/templates/template_rapor_mapel_tambahan_master.docx'
-        );
-
-        abort_unless(
-            is_file($templatePath),
-            500,
-            'Template Word tidak ditemukan: ' . $templatePath
-        );
-
         $period->loadMissing([
             'classroom.homeroomTeacher',
             'semester.academicYear',
@@ -601,8 +740,25 @@ class AdditionalReportController extends Controller
         $semester = $period->semester;
         $academicYear = $semester?->academicYear;
         $homeroomTeacher = $classroom?->homeroomTeacher;
+        $className = trim($classroom?->class_name ?? '');
+        $gradeLevel = (int) ($classroom?->grade_level ?? 0);
 
-        // Relasi homeroomTeacher mengarah ke model Teacher, bukan User.
+        // Template khusus hanya untuk X dan XI TKR INDUSTRI.
+        $isTkrIndustry = preg_match('/^(X|XI)\s+TKR INDUSTRI$/i', $className)
+            && in_array($gradeLevel, [10, 11], true);
+
+        $templateFile = $isTkrIndustry
+            ? 'template_rapor_mapel_tambahan_tkr_industri.docx'
+            : 'template_rapor_mapel_tambahan_master.docx';
+
+        $templatePath = storage_path('app/templates/' . $templateFile);
+
+        abort_unless(
+            is_file($templatePath),
+            500,
+            'Template Word tidak ditemukan: ' . $templatePath
+        );
+
         $homeroomTeacherName = $homeroomTeacher?->name
             ?? $homeroomTeacher?->full_name
             ?? $homeroomTeacher?->teacher_name
@@ -618,7 +774,6 @@ class AdditionalReportController extends Controller
             ?? $academicYear?->academic_year
             ?? '-';
 
-        $gradeLevel = (int) ($classroom?->grade_level ?? 0);
         $phase = match ($gradeLevel) {
             10 => 'E',
             11, 12 => 'F',
@@ -630,6 +785,18 @@ class AdditionalReportController extends Controller
             ->orderBy('display_order')
             ->get();
 
+        // Ambil semua data Kesamaptaan sekaligus, hanya untuk template khusus.
+        $fitnessByStudent = collect();
+        if ($isTkrIndustry) {
+            $fitnessByStudent = AdditionalReportFitnessAssessment::query()
+                ->where('additional_report_period_id', $period->id)
+                ->whereIn('student_id', $students->modelKeys())
+                ->get()
+                ->groupBy('student_id')
+                ->map(fn ($rows) => $rows->keyBy('item_key'));
+        }
+
+        $fitnessItems = $this->fitnessItems();
         $tempDirectory = storage_path('app/temp');
 
         if (!is_dir($tempDirectory)) {
@@ -641,19 +808,21 @@ class AdditionalReportController extends Controller
             . uniqid('rapor_gabungan_', true) . '.docx';
 
         try {
-            foreach ($students->values() as $studentIndex => $student) {
+            foreach ($students->values() as $student) {
                 $processor = new TemplateProcessor($templatePath);
 
-                // Gandakan baris mata pelajaran yang sudah ada di template.
-                $subjectCount = max(1, $subjects->count());
-                $processor->cloneRow('no', $subjectCount);
+                // Satu baris minimal dipertahankan agar template tetap valid
+                // ketika wali kelas belum menambahkan mata pelajaran.
+                $subjectCount = $subjects->count();
+                $subjectRows = max(1, $subjectCount);
+                $processor->cloneRow('no', $subjectRows);
 
                 $nis = $student->nis ?? '-';
                 $nisn = $student->nisn ?? '-';
 
                 $values = [
                     'student_name' => $student->full_name ?? '-',
-                    'class_name' => $classroom?->class_name ?? '-',
+                    'class_name' => $className ?: '-',
                     'nis_nisn' => trim($nis . ' / ' . $nisn, ' /'),
                     'phase' => $phase,
                     'semester' => $semesterName,
@@ -674,12 +843,11 @@ class AdditionalReportController extends Controller
                 } else {
                     foreach ($subjects->values() as $subjectIndex => $subject) {
                         $row = $subjectIndex + 1;
-
                         $score = $subject->scores()
                             ->where('student_id', $student->id)
                             ->first();
 
-                        $processor->setValue('no#' . $row, (string) ($row));
+                        $processor->setValue('no#' . $row, (string) $row);
                         $processor->setValue(
                             'subject_name#' . $row,
                             $this->cleanWordValue($subject->subject_name ?? '-')
@@ -701,18 +869,42 @@ class AdditionalReportController extends Controller
                     }
                 }
 
+                if ($isTkrIndustry) {
+                    // Nomor Kesamaptaan selalu setelah jumlah mapel yang sebenarnya.
+                    $processor->setValue('fitness_no', (string) ($subjectCount + 1));
+
+                    $studentFitness = $fitnessByStudent->get($student->id, collect());
+
+                    foreach ($fitnessItems as $itemKey => $itemLabel) {
+                        $assessment = $studentFitness->get($itemKey);
+                        $placeholderKey = 'fitness_' . $itemKey;
+
+                        $processor->setValue(
+                            $placeholderKey . '_initial',
+                            $this->cleanWordValue($assessment?->initial_value ?? '-')
+                        );
+                        $processor->setValue(
+                            $placeholderKey . '_final',
+                            $this->cleanWordValue($assessment?->final_value ?? '-')
+                        );
+                        $processor->setValue(
+                            $placeholderKey . '_target',
+                            $this->cleanWordValue($assessment?->minimum_target ?? '-')
+                        );
+                    }
+                }
+
                 $studentFile = $tempDirectory . DIRECTORY_SEPARATOR
                     . uniqid('rapor_siswa_', true) . '.docx';
 
                 $processor->saveAs($studentFile);
 
-                // Placeholder di text box footer pada dokumen asli terpecah
-                // menjadi beberapa run. Fungsi ini menggantinya tanpa
-                // mengubah susunan maupun format text box.
+                // Placeholder class_name pada text box footer template master
+                // dapat terpecah ke beberapa run; helper ini mempertahankan formatnya.
                 $this->replaceSplitWordPlaceholder(
                     $studentFile,
                     '${class_name}',
-                    $classroom?->class_name ?? '-'
+                    $className ?: '-'
                 );
 
                 $generatedFiles[] = $studentFile;
@@ -1011,5 +1203,367 @@ class AdditionalReportController extends Controller
 
         $outputZip->addFromString('word/document.xml', $dom->saveXML());
         $outputZip->close();
+    }
+
+
+    /**
+     * Download template Excel Kesamaptaan.
+     * Khusus kelas X dan XI TKR Industri.
+     */
+    public function downloadFitnessTemplate(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportService $service
+    ) {
+        $service->authorizePeriod($request->user(), $period);
+
+        $classroom = $period->classroom;
+        $className = strtoupper(trim($classroom->class_name ?? ''));
+
+        abort_unless(
+            preg_match('/^(X|XI)\s+TKR INDUSTRI$/i', $className),
+            404,
+            'Template hanya tersedia untuk kelas X dan XI TKR Industri.'
+        );
+
+        $service->assertEditable($period);
+
+        $students = $service->getStudentsForPeriod($period);
+
+        abort_if($students->isEmpty(), 422, 'Tidak ada siswa aktif.');
+
+        $items = [
+            'Tinggi Badan',
+            'Berat Badan',
+            'Lari',
+            'Push Up',
+            'Sit Up',
+            'Pull Up',
+            'Denyut Jantung',
+        ];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Kesamaptaan');
+
+        $headers = [
+            'No',
+            'Student ID',
+            'NIS',
+            'NISN',
+            'Nama Siswa',
+            'Kelas',
+        ];
+
+        foreach ($items as $item) {
+            $headers[] = $item . ' - Data Awal';
+            $headers[] = $item . ' - Data Akhir';
+            $headers[] = $item . ' - Target Akhir Minimal';
+        }
+
+        $sheet->fromArray([$headers], null, 'A1');
+
+        $row = 2;
+
+        foreach ($students as $index => $student) {
+            $data = [
+                $index + 1,
+                $student->id,
+                $student->nis,
+                $student->nisn,
+                $student->full_name,
+                $classroom->class_name,
+            ];
+
+            // 21 kolom nilai dikosongkan.
+            for ($i = 0; $i < 21; $i++) {
+                $data[] = null;
+            }
+
+            $sheet->fromArray([$data], null, 'A' . $row);
+            $row++;
+        }
+
+        $lastRow = max(2, $row - 1);
+
+        $sheet->getStyle('A1:AA1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:AA1')->getAlignment()
+            ->setWrapText(true)
+            ->setVertical('center');
+
+        $sheet->getStyle('A1:AA' . $lastRow)
+            ->getBorders()->getAllBorders()
+            ->setBorderStyle(
+                \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN
+            );
+
+        $sheet->getRowDimension(1)->setRowHeight(42);
+
+        foreach (
+            [
+                'A' => 7,
+                'B' => 12,
+                'C' => 15,
+                'D' => 15,
+                'E' => 30,
+                'F' => 20,
+            ] as $column => $width
+        ) {
+            $sheet->getColumnDimension($column)->setWidth($width);
+        }
+
+        foreach (range('G', 'Z') as $column) {
+            $sheet->getColumnDimension($column)->setWidth(18);
+        }
+
+        $sheet->getColumnDimension('AA')->setWidth(24);
+        $sheet->freezePane('G2');
+        $sheet->setAutoFilter('A1:AA' . $lastRow);
+
+        $filename = 'Template-Kesamaptaan-'
+            . \Illuminate\Support\Str::slug($classroom->class_name)
+            . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, [
+            'Content-Type' =>
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function fitnessItems(): array
+    {
+        return [
+            'tinggi_badan' => 'Tinggi Badan',
+            'berat_badan' => 'Berat Badan',
+            'lari' => 'Lari',
+            'push_up' => 'Push Up',
+            'sit_up' => 'Sit Up',
+            'pull_up' => 'Pull Up',
+            'denyut_jantung' => 'Denyut Jantung',
+        ];
+    }
+
+    private function authorizeFitnessPeriod(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportService $service
+    ): void {
+        $service->authorizePeriod($request->user(), $period);
+
+        abort_unless(
+            $period->isEditable(),
+            403,
+            'Periode rapor sudah difinalisasi.'
+        );
+
+        $className = strtoupper(trim($period->classroom->class_name ?? ''));
+
+        abort_unless(
+            preg_match('/^(X|XI)\s+TKR INDUSTRI$/i', $className),
+            404,
+            'Fitur hanya tersedia untuk kelas X dan XI TKR Industri.'
+        );
+    }
+
+    /**
+     * Membaca Excel dan menampilkan pratinjau import Kesamaptaan.
+     */
+    public function previewFitnessImport(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportService $service
+    ) {
+        $this->authorizeFitnessPeriod($request, $period, $service);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ]);
+
+        $students = $service->getStudentsForPeriod($period)->keyBy('id');
+
+        $spreadsheet = IOFactory::load(
+            $request->file('file')->getRealPath()
+        );
+
+        $sheet = $spreadsheet->getActiveSheet();
+        $rows = $sheet->toArray(null, true, true, false);
+        $spreadsheet->disconnectWorksheets();
+
+        if (count($rows) < 2) {
+            return back()->withErrors([
+                'file' => 'File Excel tidak memiliki data siswa.'
+            ]);
+        }
+
+        $items = $this->fitnessItems();
+
+        $expectedHeaders = [
+            'No',
+            'Student ID',
+            'NIS',
+            'NISN',
+            'Nama Siswa',
+            'Kelas',
+        ];
+
+        foreach ($items as $label) {
+            $expectedHeaders[] = $label . ' - Data Awal';
+            $expectedHeaders[] = $label . ' - Data Akhir';
+            $expectedHeaders[] = $label . ' - Target Akhir Minimal';
+        }
+
+        $headers = array_map(
+            fn($value) => trim((string) $value),
+            array_shift($rows)
+        );
+
+        if ($headers !== $expectedHeaders) {
+            return back()->withErrors([
+                'file' => 'Format kolom tidak sesuai. Silakan download template terbaru.'
+            ]);
+        }
+
+        $preview = [];
+        $seen = [];
+
+        foreach ($rows as $index => $row) {
+            if (count(array_filter($row, fn($v) => $v !== null && trim((string) $v) !== '')) === 0) {
+                continue;
+            }
+
+            $studentId = (int) ($row[1] ?? 0);
+            $student = $students->get($studentId);
+            $error = null;
+            $measurements = [];
+            $column = 6;
+
+            if (!$student) {
+                $error = 'Student ID tidak ditemukan dalam kelas ini.';
+            } elseif (
+                trim((string) ($row[2] ?? '')) !== trim((string) $student->nis)
+                || trim((string) ($row[3] ?? '')) !== trim((string) $student->nisn)
+                || trim((string) ($row[4] ?? '')) !== trim((string) $student->full_name)
+            ) {
+                $error = 'Identitas siswa tidak sesuai dengan database.';
+            } elseif (isset($seen[$studentId])) {
+                $error = 'Siswa tercantum lebih dari satu kali.';
+            }
+
+            foreach ($items as $key => $label) {
+                $values = [];
+
+                for ($i = 0; $i < 3; $i++) {
+                    $value = trim((string) ($row[$column++] ?? ''));
+
+                    if (strlen($value) > 100) {
+                        $error = "Nilai {$label} melebihi 100 karakter.";
+                    }
+
+                    $values[] = $value === '' ? null : $value;
+                }
+
+                $measurements[$key] = [
+                    'initial_value' => $values[0],
+                    'final_value' => $values[1],
+                    'minimum_target' => $values[2],
+                ];
+            }
+
+            if ($student) {
+                $seen[$studentId] = true;
+            }
+
+            $preview[] = [
+                'line' => $index + 2,
+                'student_id' => $studentId,
+                'name' => $row[4] ?? '',
+                'measurements' => $measurements,
+                'error' => $error,
+            ];
+        }
+
+        if (empty($preview)) {
+            return back()->withErrors([
+                'file' => 'Tidak ditemukan baris siswa yang dapat diproses.'
+            ]);
+        }
+
+        $token = (string) \Illuminate\Support\Str::uuid();
+
+        session()->put('fitness_import.' . $token, [
+            'period_id' => $period->id,
+            'filename' => $request->file('file')->getClientOriginalName(),
+            'rows' => $preview,
+        ]);
+
+        return view(
+            'guru.rapor_mapel_tambahan.kesamaptaan-preview',
+            compact('period', 'preview', 'token')
+        );
+    }
+
+    /**
+     * Menyimpan hasil import yang sudah divalidasi.
+     */
+    public function commitFitnessImport(
+        Request $request,
+        AdditionalReportPeriod $period,
+        AdditionalReportService $service
+    ) {
+        $this->authorizeFitnessPeriod($request, $period, $service);
+
+        $validated = $request->validate([
+            'token' => ['required', 'uuid'],
+        ]);
+
+        $key = 'fitness_import.' . $validated['token'];
+        $batch = session()->get($key);
+
+        abort_unless(
+            $batch && (int) $batch['period_id'] === (int) $period->id,
+            419,
+            'Pratinjau import sudah kedaluwarsa. Silakan unggah ulang.'
+        );
+
+        $invalid = collect($batch['rows'])->whereNotNull('error');
+
+        if ($invalid->isNotEmpty()) {
+            return back()->withErrors([
+                'import' => 'Masih terdapat ' . $invalid->count()
+                    . ' baris yang tidak valid. Perbaiki Excel terlebih dahulu.'
+            ]);
+        }
+
+        DB::transaction(function () use ($batch, $period, $request) {
+            foreach ($batch['rows'] as $row) {
+                foreach ($row['measurements'] as $itemKey => $values) {
+                    $assessment = AdditionalReportFitnessAssessment::firstOrNew([
+                        'additional_report_period_id' => $period->id,
+                        'student_id' => $row['student_id'],
+                        'item_key' => $itemKey,
+                    ]);
+
+                    if (!$assessment->exists) {
+                        $assessment->created_by = $request->user()->id;
+                    }
+
+                    $assessment->initial_value = $values['initial_value'];
+                    $assessment->final_value = $values['final_value'];
+                    $assessment->minimum_target = $values['minimum_target'];
+                    $assessment->updated_by = $request->user()->id;
+
+                    $assessment->save();
+                }
+            }
+        });
+
+        session()->forget($key);
+
+        return redirect()
+            ->route('guru.rapor-mapel-tambahan.fitness.edit', $period)
+            ->with('success', 'Import Kesamaptaan berhasil disimpan.');
     }
 }
