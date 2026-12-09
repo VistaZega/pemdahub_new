@@ -312,23 +312,33 @@ class NatalEventController extends Controller
 
         try {
             $actor = Auth::user();
-            $replaceable = $this->findReplaceableCheckin($actor, $validated['members']);
+            $incomingType = count($validated['members']) > 1 ? 'grup' : ($validated['checkin_type'] ?? 'mandiri');
+            $replaceable = $this->findReplaceableCheckin($actor, $validated['members'], $incomingType);
 
             $isEventDay = NatalAttendanceService::isActualEventDay();
 
             if ($replaceable) {
-                // Aturan "1 orang = 1 foto aktif": foto baru MENIMPA foto lama (tidak menambah galeri)
+                // Aturan terpisah: 1 Foto Mandiri per peserta, Foto Grup tidak menimpa Foto Mandiri (dan sebaliknya)
                 $checkin = $service->updateCheckin($replaceable, $validated, $actor);
                 $checkin->update(['checked_in_at' => now()]);
-                $this->cleanupExtraStudentCheckins($actor, $checkin->id, $service);
-                $message = $isEventDay
-                    ? 'Foto Natal kamu berhasil diganti! Foto lama otomatis dihapus dari galeri.'
-                    : 'Uji coba diperbarui! (Mode Pra-Acara: Tidak dicatat ke Absensi Utama PembdaHUB).';
+                $this->cleanupExtraStudentCheckins($actor, $checkin->id, $incomingType, $validated['members'], $service);
+                if ($isEventDay) {
+                    $message = $incomingType === 'grup'
+                        ? 'Foto Grup Natal berhasil diperbarui! Foto Mandiri masing-masing peserta tetap aman.'
+                        : 'Foto Mandiri Natal kamu berhasil diperbarui! Foto Grup bersama teman tetap aman di galeri.';
+                } else {
+                    $message = 'Uji coba ' . ($incomingType === 'grup' ? 'Foto Grup' : 'Foto Mandiri') . ' diperbarui! (Mode Pra-Acara: Tidak dicatat ke Absensi Utama PembdaHUB).';
+                }
             } else {
                 $checkin = $service->launchCheckin($validated, $actor);
-                $message = $isEventDay
-                    ? 'Puji Tuhan! Absensi Natal berhasil dicatat & Foto telah di-Launch!'
-                    : 'Simulasi Uji Coba berhasil! Foto masuk Galeri Natal (Absensi utama PembdaHUB baru dicatat pada Hari-H ' . NatalCheckin::getEventDate() . ').';
+                $this->cleanupExtraStudentCheckins($actor, $checkin->id, $incomingType, $validated['members'], $service);
+                if ($isEventDay) {
+                    $message = $incomingType === 'grup'
+                        ? 'Puji Tuhan! Absensi Grup Natal (' . count($validated['members']) . ' peserta) berhasil dicatat!'
+                        : 'Puji Tuhan! Absensi Mandiri Natal berhasil dicatat & Foto telah di-Launch!';
+                } else {
+                    $message = 'Simulasi Uji Coba berhasil! Foto masuk Galeri Natal (Absensi utama PembdaHUB baru dicatat pada Hari-H ' . NatalCheckin::getEventDate() . ').';
+                }
             }
             NatalDoorprizeService::clearCaches(NatalCheckin::getEventYear());
 
@@ -534,90 +544,147 @@ class NatalEventController extends Controller
     }
 
     /**
-     * Cari foto lama yang harus DITIMPA agar tidak terjadi foto dobel di galeri.
-     * - Siswa: maksimal 1 foto aktif (foto kiriman sendiri / foto mandiri dirinya).
-     * - Guru/Pegawai: foto yang memuat dirinya sendiri ditimpa; foto "Bantu Absen Siswa" (tanpa dirinya) tetap boleh banyak.
-     * - Tamu (belum login): foto terakhir milik sesi ini ditimpa.
+     * Cari foto lama bertipe SAMA yang aman ditimpa agar tidak terjadi foto dobel di galeri:
+     * - Foto `mandiri`: maksimal 1 foto mandiri per peserta (tidak pernah menimpa atau menghapus foto `grup`).
+     * - Foto `grup`: hanya menimpa foto `grup` sebelumnya milik pengirim/sesi yang sama apabila tidak menghapus
+     *   satu-satunya bukti kehadiran Natal anggota grup lainnya.
      */
-    protected function findReplaceableCheckin($actor, array $members): ?NatalCheckin
+    protected function findReplaceableCheckin($actor, array $members, string $incomingType = 'mandiri'): ?NatalCheckin
     {
         $year = NatalCheckin::getEventYear();
 
-        if ($actor) {
-            $studentId = Student::where('user_id', $actor->id)->value('id');
-            if ($studentId) {
-                return NatalCheckin::where('event_year', $year)
-                    ->where(function ($q) use ($actor, $studentId) {
-                        $q->where('submitted_by_user_id', $actor->id)
-                          ->orWhere(function ($q2) use ($studentId) {
-                              $q2->where('checkin_type', 'mandiri')
-                                 ->whereHas('members', fn ($m) => $m->where('member_type', 'student')->where('student_id', $studentId));
-                          });
-                    })
-                    ->latest('id')
-                    ->first();
-            }
-
-            $employeeId = Employee::where('user_id', $actor->id)->value('id');
-            if ($employeeId) {
-                $includesSelf = collect($members)->contains(
-                    fn ($m) => ($m['type'] ?? '') === 'employee' && (int) ($m['id'] ?? 0) === (int) $employeeId
-                );
-                if (!$includesSelf) {
-                    return null;
-                }
-                return NatalCheckin::where('event_year', $year)
-                    ->where('submitted_by_user_id', $actor->id)
-                    ->whereHas('members', fn ($m) => $m->where('member_type', 'employee')->where('employee_id', $employeeId))
-                    ->latest('id')
-                    ->first();
-            }
-
-            return null; // Admin/panitia bebas membuat beberapa foto
-        }
-
-        // Guest QR Scan (unauthenticated):
-        // 1. Solo (mandiri) check-in for a student/employee replaces ONLY that exact person's prior solo photo
-        //    (safe even when borrowing a friend's phone or clicking "Ganti Nama").
-        if (count($members) === 1 && !empty($members[0]['type']) && !empty($members[0]['id'])) {
+        // 1. Mode MANDIRI (1 peserta): hanya boleh menimpa foto MANDIRI milik peserta tersebut.
+        if ($incomingType === 'mandiri' && count($members) === 1 && !empty($members[0]['type']) && !empty($members[0]['id'])) {
             $mType = $members[0]['type'] === 'employee' ? 'employee' : 'student';
             $mCol = $mType === 'employee' ? 'employee_id' : 'student_id';
+            $mId = (int) $members[0]['id'];
 
             return NatalCheckin::where('event_year', $year)
                 ->where('checkin_type', 'mandiri')
-                ->whereHas('members', fn ($m) => $m->where('member_type', $mType)->where($mCol, (int) $members[0]['id']))
+                ->whereHas('members', fn ($m) => $m->where('member_type', $mType)->where($mCol, $mId))
                 ->latest('id')
                 ->first();
         }
 
-        // 2. Group photo by guest: only replace session's owned group checkin if it shares the same primary member
-        $owned = session('natal_owned_checkin_ids', []);
-        if (!empty($owned) && !empty($members[0]['type']) && !empty($members[0]['id'])) {
-            $mType = $members[0]['type'] === 'employee' ? 'employee' : 'student';
-            $mCol = $mType === 'employee' ? 'employee_id' : 'student_id';
+        // 2. Mode GRUP (2+ peserta):
+        $candidate = null;
+        if ($actor) {
+            $studentId = Student::where('user_id', $actor->id)->value('id');
+            if ($studentId) {
+                $candidate = NatalCheckin::with('members')
+                    ->where('event_year', $year)
+                    ->where('checkin_type', 'grup')
+                    ->where('submitted_by_user_id', $actor->id)
+                    ->latest('id')
+                    ->first();
+            } else {
+                $employeeId = Employee::where('user_id', $actor->id)->value('id');
+                if ($employeeId) {
+                    $includesSelf = collect($members)->contains(
+                        fn ($m) => ($m['type'] ?? '') === 'employee' && (int) ($m['id'] ?? 0) === (int) $employeeId
+                    );
+                    if ($includesSelf) {
+                        $candidate = NatalCheckin::with('members')
+                            ->where('event_year', $year)
+                            ->where('checkin_type', 'grup')
+                            ->where('submitted_by_user_id', $actor->id)
+                            ->whereHas('members', fn ($m) => $m->where('member_type', 'employee')->where('employee_id', $employeeId))
+                            ->latest('id')
+                            ->first();
+                    }
+                }
+            }
+        } else {
+            // Guest QR Scan (unauthenticated): cek foto grup milik sesi ini yang memuat anggota utama yang sama
+            $owned = session('natal_owned_checkin_ids', []);
+            if (!empty($owned) && !empty($members[0]['type']) && !empty($members[0]['id'])) {
+                $mType = $members[0]['type'] === 'employee' ? 'employee' : 'student';
+                $mCol = $mType === 'employee' ? 'employee_id' : 'student_id';
 
-            return NatalCheckin::where('event_year', $year)
-                ->whereIn('id', $owned)
-                ->where('checkin_type', 'grup')
-                ->whereHas('members', fn ($m) => $m->where('member_type', $mType)->where($mCol, (int) $members[0]['id']))
-                ->latest('id')
-                ->first();
+                $candidate = NatalCheckin::with('members')
+                    ->whereIn('id', $owned)
+                    ->where('event_year', $year)
+                    ->where('checkin_type', 'grup')
+                    ->whereHas('members', fn ($m) => $m->where('member_type', $mType)->where($mCol, (int) $members[0]['id']))
+                    ->latest('id')
+                    ->first();
+            }
         }
 
-        return null;
+        if (!$candidate) {
+            return null;
+        }
+
+        // Pastikan menimpa foto grup lama TIDAK membuat anggota grup lama kehilangan satu-satunya catatan Natal mereka
+        if ($this->wouldOrphanGroupMembers($candidate, $members, $year)) {
+            return null;
+        }
+
+        return $candidate;
     }
 
     /**
-     * Bersihkan foto dobel lama milik siswa (sisa sebelum aturan 1 foto aktif diterapkan).
+     * Cek apakah ada anggota pada foto grup lama yang tidak ikut di foto baru
+     * dan belum memiliki check-in Natal lain di tahun ini.
      */
-    protected function cleanupExtraStudentCheckins($actor, int $keepId, NatalAttendanceService $service): void
+    protected function wouldOrphanGroupMembers(NatalCheckin $oldGroup, array $newMembers, int $year): bool
     {
-        if (!$actor || !Student::where('user_id', $actor->id)->exists()) {
+        $newKeys = collect($newMembers)->map(function ($m) {
+            $type = ($m['type'] ?? '') === 'employee' ? 'employee' : 'student';
+            return $type . ':' . (int) ($m['id'] ?? 0);
+        })->all();
+
+        foreach ($oldGroup->members as $oldMember) {
+            $id = $oldMember->member_type === 'employee' ? (int) $oldMember->employee_id : (int) $oldMember->student_id;
+            $key = $oldMember->member_type . ':' . $id;
+
+            if ($id <= 0 || in_array($key, $newKeys, true)) {
+                continue;
+            }
+
+            $col = $oldMember->member_type === 'employee' ? 'employee_id' : 'student_id';
+            $hasOtherCheckin = NatalCheckinMember::where('event_year', $year)
+                ->where('member_type', $oldMember->member_type)
+                ->where($col, $id)
+                ->where('natal_checkin_id', '!=', $oldGroup->id)
+                ->exists();
+
+            if (!$hasOtherCheckin) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Bersihkan foto MANDIRI dobel milik siswa yang bersangkutan (tidak pernah menghapus foto GRUP).
+     */
+    protected function cleanupExtraStudentCheckins(
+        $actor,
+        int $keepId,
+        string $incomingType,
+        array $members,
+        NatalAttendanceService $service
+    ): void {
+        if ($incomingType !== 'mandiri' || count($members) !== 1) {
             return;
         }
+
+        $targetType = $members[0]['type'] ?? null;
+        $targetId = (int) ($members[0]['id'] ?? 0);
+        if ($targetType !== 'student' || $targetId <= 0) {
+            return;
+        }
+
+        if ($actor && !Student::where('user_id', $actor->id)->where('id', $targetId)->exists()) {
+            return;
+        }
+
         NatalCheckin::where('event_year', NatalCheckin::getEventYear())
-            ->where('submitted_by_user_id', $actor->id)
+            ->where('checkin_type', 'mandiri')
             ->where('id', '!=', $keepId)
+            ->whereHas('members', fn ($m) => $m->where('member_type', 'student')->where('student_id', $targetId))
             ->get()
             ->each(fn ($old) => $service->deleteCheckin($old));
     }

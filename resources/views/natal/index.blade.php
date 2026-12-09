@@ -665,8 +665,11 @@
                         <button type="button" onclick="editMyCard()" class="py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
                             <i class="fas fa-pen"></i><span>Edit Ulang</span>
                         </button>
-                        <button type="button" onclick="startNewGroupPhoto()" class="py-2 px-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
-                            <i class="fas fa-users"></i><span>Foto Grup</span>
+                        <button type="button" id="myCardAltModeBtn"
+                                onclick="{{ $myCheckin?->checkin_type === 'grup' ? 'startNewSoloPhoto()' : 'startNewGroupPhoto()' }}"
+                                class="py-2 px-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                            <i id="myCardAltModeIcon" class="fas {{ $myCheckin?->checkin_type === 'grup' ? 'fa-user' : 'fa-users' }}"></i>
+                            <span id="myCardAltModeLabel">{{ $myCheckin?->checkin_type === 'grup' ? 'Foto Mandiri' : 'Foto Grup' }}</span>
                         </button>
                         <button type="button" onclick="deleteMyCard()" class="py-2 px-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-extrabold flex items-center justify-center gap-1">
                             <i class="fas fa-trash"></i><span>Hapus</span>
@@ -2120,8 +2123,12 @@
                 showToast('Pilih minimal 1 peserta di tab Grup!', 'error');
                 return;
             }
-            if (!editingCheckinId && myCheckin && CURRENT_PARTICIPANT?.type === 'student') {
-                if (!confirm('Kamu sudah punya foto Natal. Foto baru ini akan MENGGANTIKAN foto lama kamu di galeri. Lanjutkan?')) {
+            const nextCheckinType = selectedMembers.length > 1 ? 'grup' : editorState.checkinMode;
+            if (!editingCheckinId && myCheckin && CURRENT_PARTICIPANT?.type === 'student' && myCheckin.checkin_type === nextCheckinType) {
+                const confirmMsg = nextCheckinType === 'mandiri'
+                    ? 'Kamu sudah punya Foto Mandiri Natal. Foto baru ini akan MENGGANTIKAN Foto Mandiri lama kamu (Foto Grup bersama teman tetap aman). Lanjutkan?'
+                    : 'Kamu sudah punya Foto Grup Natal. Foto baru ini dapat menggantikan Foto Grup lama jika anggotanya sama (Foto Mandiri tetap aman). Lanjutkan?';
+                if (!confirm(confirmMsg)) {
                     return;
                 }
             }
@@ -2197,6 +2204,15 @@
             document.getElementById('myCardMembers').innerHTML = (myCheckin.members || []).map(m =>
                 `<span class="px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold text-slate-200">${escapeHtml(m.name)}</span>`
             ).join('');
+            const altBtn = document.getElementById('myCardAltModeBtn');
+            const altIcon = document.getElementById('myCardAltModeIcon');
+            const altLabel = document.getElementById('myCardAltModeLabel');
+            if (altBtn && altIcon && altLabel) {
+                const isGroupCard = myCheckin.checkin_type === 'grup';
+                altBtn.setAttribute('onclick', isGroupCard ? 'startNewSoloPhoto()' : 'startNewGroupPhoto()');
+                altIcon.className = isGroupCard ? 'fas fa-user' : 'fas fa-users';
+                altLabel.textContent = isGroupCard ? 'Foto Mandiri' : 'Foto Grup';
+            }
         }
 
         function editMyCard() {
@@ -2250,19 +2266,31 @@
             switchTab('kartu');
         }
 
-        function startNewGroupPhoto() {
+        function startNewPhotoMode(mode) {
             editingCheckinId = null;
             document.getElementById('editBanner').classList.add('hidden');
             document.getElementById('launchBtnText').textContent = DEFAULT_LAUNCH_TEXT;
             clearSelectedPhoto();
-            setCheckinMode('grup');
+            setCheckinMode(mode);
             selectedMembers = activeParticipant ? [activeParticipant] : [];
             renderSelectedMembers();
             switchTab('studio');
         }
 
+        function startNewGroupPhoto() {
+            startNewPhotoMode('grup');
+        }
+
+        function startNewSoloPhoto() {
+            startNewPhotoMode('mandiri');
+        }
+
         async function deleteMyCard() {
-            if (!myCheckin || !confirm('Hapus foto Natal ini?')) return;
+            if (!myCheckin) return;
+            const deletePrompt = myCheckin.checkin_type === 'grup'
+                ? 'Hapus Foto Grup Natal ini? Anggota lain yang hanya hadir lewat foto grup ini akan ikut terhapus dari galeri grup.'
+                : 'Hapus Foto Mandiri Natal ini?';
+            if (!confirm(deletePrompt)) return;
             try {
                 const res = await fetch(`${ROUTES.deleteBase}/${myCheckin.id}`, {
                     method: 'DELETE',
