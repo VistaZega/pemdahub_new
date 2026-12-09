@@ -18,23 +18,38 @@ class NatalCheckin extends Model
     public const ADMIN_ROLES = ['superadmin', 'super_admin', 'admin', 'admin_sekolah', 'kepala_sekolah', 'yayasan'];
     public const ACCESS_MODES = ['auto', 'committee_only', 'public_now'];
 
+    public const PRIMARY_WINNER_CATEGORIES = [
+        'foto_pribadi_siswa_l' => 'Foto Pribadi Terbaik • Siswa Putra',
+        'foto_pribadi_siswa_p' => 'Foto Pribadi Terbaik • Siswa Putri',
+        'foto_pribadi_guru_l'  => 'Foto Pribadi Terbaik • Guru/Pegawai Pria',
+        'foto_pribadi_guru_p'  => 'Foto Pribadi Terbaik • Guru/Pegawai Wanita',
+        'foto_grup'            => 'Foto Grup Terbaik (Semua Unit)',
+        'pesan_terbaik'        => 'Pesan / Ucapan Natal Terbaik',
+    ];
+
     public const WINNER_CATEGORIES = [
-        'foto_pribadi_siswa_l_like'     => 'Foto Pribadi Terbaik • Siswa Putra (Like Terbanyak)',
-        'foto_pribadi_siswa_p_like'     => 'Foto Pribadi Terbaik • Siswa Putri (Like Terbanyak)',
-        'foto_pribadi_guru_l_like'      => 'Foto Pribadi Terbaik • Guru/Staf Pria (Like Terbanyak)',
-        'foto_pribadi_guru_p_like'      => 'Foto Pribadi Terbaik • Guru/Staf Wanita (Like Terbanyak)',
-        'foto_grup_like'                => 'Foto Grup Terbaik (Like Terbanyak)',
-        'pesan_terbaik_like'            => 'Pesan Natal Terbaik (Like Terbanyak)',
-        'foto_pribadi_siswa_l_system'   => 'Foto Pribadi Terbaik • Siswa Putra (Analisa Sistem)',
-        'foto_pribadi_siswa_p_system'   => 'Foto Pribadi Terbaik • Siswa Putri (Analisa Sistem)',
-        'foto_pribadi_guru_l_system'    => 'Foto Pribadi Terbaik • Guru/Staf Pria (Analisa Sistem)',
-        'foto_pribadi_guru_p_system'    => 'Foto Pribadi Terbaik • Guru/Staf Wanita (Analisa Sistem)',
-        'foto_grup_system'              => 'Foto Grup Terbaik (Analisa Sistem)',
-        'pesan_terbaik_system'          => 'Pesan Natal Terbaik (Analisa Sistem)',
-        // Backward compatibility with initial 3 manual categories
-        'ucapan_terbaik'                => 'Ucapan Natal Terbaik',
+        'foto_pribadi_siswa_l'          => 'Foto Pribadi Terbaik • Siswa Putra',
+        'foto_pribadi_siswa_p'          => 'Foto Pribadi Terbaik • Siswa Putri',
+        'foto_pribadi_guru_l'           => 'Foto Pribadi Terbaik • Guru/Pegawai Pria',
+        'foto_pribadi_guru_p'           => 'Foto Pribadi Terbaik • Guru/Pegawai Wanita',
+        'foto_grup'                     => 'Foto Grup Terbaik (Semua Unit)',
+        'pesan_terbaik'                 => 'Pesan / Ucapan Natal Terbaik',
+        // Backward compatibility with previous category keys
+        'foto_pribadi_siswa_l_like'     => 'Foto Pribadi Terbaik • Siswa Putra',
+        'foto_pribadi_siswa_p_like'     => 'Foto Pribadi Terbaik • Siswa Putri',
+        'foto_pribadi_guru_l_like'      => 'Foto Pribadi Terbaik • Guru/Pegawai Pria',
+        'foto_pribadi_guru_p_like'      => 'Foto Pribadi Terbaik • Guru/Pegawai Wanita',
+        'foto_grup_like'                => 'Foto Grup Terbaik (Semua Unit)',
+        'pesan_terbaik_like'            => 'Pesan / Ucapan Natal Terbaik',
+        'foto_pribadi_siswa_l_system'   => 'Foto Pribadi Terbaik • Siswa Putra',
+        'foto_pribadi_siswa_p_system'   => 'Foto Pribadi Terbaik • Siswa Putri',
+        'foto_pribadi_guru_l_system'    => 'Foto Pribadi Terbaik • Guru/Pegawai Pria',
+        'foto_pribadi_guru_p_system'    => 'Foto Pribadi Terbaik • Guru/Pegawai Wanita',
+        'foto_grup_system'              => 'Foto Grup Terbaik (Semua Unit)',
+        'pesan_terbaik_system'          => 'Pesan / Ucapan Natal Terbaik',
+        'ucapan_terbaik'                => 'Pesan / Ucapan Natal Terbaik',
         'foto_mandiri_terbaik'          => 'Foto Mandiri Terbaik',
-        'foto_grup_terbaik'             => 'Foto Grup Terbaik',
+        'foto_grup_terbaik'             => 'Foto Grup Terbaik (Semua Unit)',
     ];
 
     protected $fillable = [
@@ -207,6 +222,16 @@ class NatalCheckin extends Model
             return filter_var($val, FILTER_VALIDATE_BOOLEAN);
         } catch (\Throwable $e) {
             return true;
+        }
+    }
+
+    public static function isStageWinnersPublished(): bool
+    {
+        try {
+            $val = Setting::getValue('natal_stage_winners_published', false);
+            return filter_var($val, FILTER_VALIDATE_BOOLEAN);
+        } catch (\Throwable $e) {
+            return false;
         }
     }
 

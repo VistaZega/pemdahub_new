@@ -128,81 +128,204 @@
         @endif
     </main>
 
-    {{-- MODE 2: CELEBRATORY DOORPRIZE WINNERS STAGE (FESTIVE CHRISTMAS DECORATION) --}}
-    <main id="stageWinners" class="hidden relative z-10 my-auto py-6 space-y-6">
-        <div class="text-center space-y-2 max-w-4xl mx-auto bg-black/35 backdrop-blur-md border-2 border-amber-400/60 rounded-3xl px-6 py-4 shadow-2xl">
-            <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-widest">
+    {{-- MODE 2: CELEBRATORY DOORPRIZE WINNERS STAGE (TABBED BY CATEGORY + FINALE ALL 6 PHOTO-FIRST) --}}
+    <main id="stageWinners" class="hidden relative z-10 my-auto py-5 space-y-5">
+        <div class="text-center space-y-1.5 max-w-4xl mx-auto bg-black/35 backdrop-blur-md border-2 border-amber-400/60 rounded-3xl px-6 py-3.5 shadow-2xl">
+            <div class="inline-flex items-center gap-2 px-4 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase tracking-widest">
                 <span>🎉</span><span>Malam Puncak Apresiasi Natal {{ $eventYear }}</span><span>🎉</span>
             </div>
-            <h2 class="title-font text-3xl lg:text-4xl font-black text-amber-300 drop-shadow">
-                🏆 PEMENANG DOORPRIZE NATAL {{ $eventYear }} 🏆
+            <h2 class="title-font text-2xl lg:text-4xl font-black text-amber-300 drop-shadow">
+                🏆 6 PEMENANG KEJUARAAN NATAL {{ $eventYear }} 🏆
             </h2>
             <p class="text-amber-100 text-xs sm:text-sm font-semibold">
-                Penghargaan <strong>🎄🎅🔔 Juara Favorit (Like Terbanyak)</strong> &amp; <strong>🤖 Pilihan Juri Sistem (Analisa Karya &amp; Ucapan)</strong>
+                Klik tab kategori untuk mengumumkan juara satu per satu, atau pilih tab <strong>Semua 6 Juara</strong> di paling kanan.
             </p>
         </div>
 
-        @if($winners->isEmpty())
+        @if(empty($stageWinnersPublished))
+            <div class="text-center py-16 text-slate-100 bg-slate-950/65 backdrop-blur rounded-3xl border-2 border-amber-400/45 max-w-2xl mx-auto px-6 space-y-3 shadow-2xl">
+                <div class="text-5xl">🛡️</div>
+                <div class="text-xl font-black text-amber-300">Pemenang Masih Dalam Verifikasi Panitia</div>
+                <p class="text-sm text-amber-100/90 leading-relaxed">
+                    Daftar 6 pemenang baru akan tampil di layar proyektor setelah Panitia menekan tombol <strong>Tayangkan ke Layar Proyektor</strong> di Admin (<code>/admin/natal</code>).
+                </p>
+            </div>
+        @elseif($winners->isEmpty())
             <div class="text-center py-16 text-slate-200 text-lg bg-slate-950/50 rounded-3xl border border-amber-400/30 max-w-2xl mx-auto px-6">
-                Pemenang belum dikunci. Klik tombol <strong>Hitung &amp; Kunci Pemenang Otomatis</strong> di panel Admin (<code>/admin/natal</code>).
+                Pemenang belum dikunci. Klik tombol <strong>Hitung &amp; Kunci 6 Pemenang</strong> lalu <strong>Tayangkan ke Layar Proyektor</strong> di Admin (<code>/admin/natal</code>).
             </div>
         @else
             @php
-                $stageCatColors = [
-                    'foto_pribadi_siswa_l' => ['ribbon' => 'linear-gradient(90deg, #be185d, #ec4899)', 'border' => '#db2777', 'panel_bg' => '#fbcfe8', 'accent' => '#9d174d', 'text' => '#ffffff'], // Pink Pastel
-                    'foto_pribadi_siswa_p' => ['ribbon' => 'linear-gradient(90deg, #1d4ed8, #3b82f6)', 'border' => '#2563eb', 'panel_bg' => '#bfdbfe', 'accent' => '#1e40af', 'text' => '#ffffff'], // Biru Pastel
-                    'foto_pribadi_guru_l'  => ['ribbon' => 'linear-gradient(90deg, #a16207, #eab308)', 'border' => '#ca8a04', 'panel_bg' => '#fef08a', 'accent' => '#854d0e', 'text' => '#ffffff'], // Kuning Pastel
-                    'foto_pribadi_guru_p'  => ['ribbon' => 'linear-gradient(90deg, #7e22ce, #a855f7)', 'border' => '#9333ea', 'panel_bg' => '#e9d5ff', 'accent' => '#6b21a8', 'text' => '#ffffff'], // Ungu Pastel
-                    'foto_grup'            => ['ribbon' => 'linear-gradient(90deg, #b91c1c, #ef4444)', 'border' => '#dc2626', 'panel_bg' => '#fecaca', 'accent' => '#991b1b', 'text' => '#ffffff'], // Merah Pastel
-                    'pesan_terbaik'        => ['ribbon' => 'linear-gradient(90deg, #78350f, #b45309)', 'border' => '#92400e', 'panel_bg' => '#e7d3be', 'accent' => '#78350f', 'text' => '#ffffff'], // Coklat Pastel
+                $stageTabs = [
+                    'foto_pribadi_siswa_l' => ['short' => '💗 Siswa Putra',         'title' => 'Foto Pribadi Terbaik • Siswa Putra',       'ribbon' => 'linear-gradient(90deg, #be185d, #ec4899)', 'border' => '#db2777', 'panel_bg' => '#fbcfe8', 'accent' => '#9d174d', 'text' => '#ffffff'],
+                    'foto_pribadi_siswa_p' => ['short' => '💙 Siswa Putri',         'title' => 'Foto Pribadi Terbaik • Siswa Putri',       'ribbon' => 'linear-gradient(90deg, #1d4ed8, #3b82f6)', 'border' => '#2563eb', 'panel_bg' => '#bfdbfe', 'accent' => '#1e40af', 'text' => '#ffffff'],
+                    'foto_pribadi_guru_l'  => ['short' => '💛 Guru/Pegawai Pria',   'title' => 'Foto Pribadi Terbaik • Guru/Pegawai Pria', 'ribbon' => 'linear-gradient(90deg, #a16207, #eab308)', 'border' => '#ca8a04', 'panel_bg' => '#fef08a', 'accent' => '#854d0e', 'text' => '#ffffff'],
+                    'foto_pribadi_guru_p'  => ['short' => '💜 Guru/Pegawai Wanita', 'title' => 'Foto Pribadi Terbaik • Guru/Pegawai Wanita','ribbon' => 'linear-gradient(90deg, #7e22ce, #a855f7)', 'border' => '#9333ea', 'panel_bg' => '#e9d5ff', 'accent' => '#6b21a8', 'text' => '#ffffff'],
+                    'foto_grup'            => ['short' => '❤️ Foto Grup Terbaik',   'title' => 'Foto Grup Terbaik (Semua Unit)',           'ribbon' => 'linear-gradient(90deg, #b91c1c, #ef4444)', 'border' => '#dc2626', 'panel_bg' => '#fecaca', 'accent' => '#991b1b', 'text' => '#ffffff'],
+                    'pesan_terbaik'        => ['short' => '🤎 Pesan Natal Terbaik', 'title' => 'Pesan / Ucapan Natal Terbaik',             'ribbon' => 'linear-gradient(90deg, #78350f, #b45309)', 'border' => '#92400e', 'panel_bg' => '#e7d3be', 'accent' => '#78350f', 'text' => '#ffffff'],
                 ];
             @endphp
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-                @foreach($winners as $w)
-                    @php
-                        $catKey = (string) $w->winner_category;
-                        $baseCat = preg_replace('/_(like|system)$/', '', $catKey);
-                        $stColor = $stageCatColors[$baseCat] ?? ['ribbon' => 'linear-gradient(90deg, #d97706, #fbbf24)', 'border' => '#d97706', 'panel_bg' => '#fef3c7', 'accent' => '#92400e', 'text' => '#ffffff'];
-                        $isSystemWinner = str_ends_with($catKey, '_system');
-                    @endphp
-                    <div class="rounded-3xl overflow-hidden shadow-2xl flex flex-col"
-                         style="background: {{ $stColor['panel_bg'] }}; border: 3px solid {{ $stColor['border'] }}; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
-                        <div class="px-4 py-2.5 flex items-center justify-between gap-2 font-black text-xs uppercase tracking-wider"
-                             style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }};">
-                            <span>🏅 {{ $w->winner_category_label }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px]" style="background: rgba(255,255,255,0.22);">JUARA</span>
-                        </div>
-                        <div class="relative bg-slate-900">
-                            <img src="{{ $w->rendered_photo_url }}" class="w-full h-72 object-contain">
-                            <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-black shadow"
-                                  style="background: rgba(15, 23, 42, 0.9); color: #fde047; border: 1px solid #fbbf24;">
-                                {{ $isSystemWinner ? '🤖 Skor Sistem: ' . (str_starts_with($catKey, 'pesan') ? ($w->system_greeting_score ?? 0) : ($w->system_photo_score ?? 0)) . '/100' : (($w->checkin_type === 'grup' ? '🎅 ' : '🎄 ') . $w->likes_count . ' Foto • 🔔 ' . ($w->greeting_likes_count ?? 0) . ' Kata-Kata') }}
-                            </span>
-                        </div>
-                        <div class="p-5 flex items-start gap-3 flex-1">
-                            <div class="min-w-0 flex-1 space-y-1.5">
-                                <div class="text-xl font-black leading-tight" style="color: #0f172a;">{{ $w->display_names }}</div>
-                                <div class="text-xs font-extrabold" style="color: {{ $stColor['accent'] }};">
-                                    {{ $w->school?->name ?? 'Yayasan Perguruan Pembda' }}
-                                </div>
-                                <p class="text-sm italic pt-0.5 leading-relaxed font-semibold" style="color: #1e293b;">"{{ $w->greeting_message }}"</p>
-                                @if($w->members->count() > 1)
-                                    <div class="flex flex-wrap gap-1 pt-1.5">
-                                        @foreach($w->members as $m)
-                                            <span class="px-2 py-0.5 rounded text-[11px] font-extrabold"
-                                                  style="background: rgba(255,255,255,0.68); color: #0f172a; border: 1px solid {{ $stColor['border'] }};">{{ $m->member_name }}</span>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                            <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-2xl shadow-md"
-                                 style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 2px solid #92400e;"
-                                 title="Medali Juara">
-                                🏅
-                            </div>
-                        </div>
-                    </div>
+
+            {{-- BAR TAB KATEGORI + TAB TERAKHIR SEMUA 6 JUARA --}}
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2">
+                <button type="button" onclick="stepWinnerTab(-1)"
+                        class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-amber-200 text-xs font-black border border-amber-300/35"
+                        title="Kategori Sebelumnya">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                @foreach($stageTabs as $tKey => $tCfg)
+                    <button type="button"
+                            onclick="setWinnerTab('{{ $tKey }}')"
+                            id="wTabBtn-{{ $tKey }}"
+                            data-wtab="{{ $tKey }}"
+                            data-border="{{ $tCfg['border'] }}"
+                            data-bg="{{ $tCfg['panel_bg'] }}"
+                            data-accent="{{ $tCfg['accent'] }}"
+                            class="wtab-btn px-3.5 py-2 rounded-xl text-xs font-black border-2 transition shadow-sm"
+                            style="background: rgba(15, 23, 42, 0.7); color: #f8fafc; border-color: rgba(255,255,255,0.2);">
+                        {{ $tCfg['short'] }}
+                    </button>
                 @endforeach
+                <button type="button"
+                        onclick="setWinnerTab('all')"
+                        id="wTabBtn-all"
+                        data-wtab="all"
+                        data-border="#f59e0b"
+                        data-bg="#fef3c7"
+                        data-accent="#78350f"
+                        class="wtab-btn px-4 py-2 rounded-xl text-xs font-black border-2 transition shadow-sm"
+                        style="background: rgba(15, 23, 42, 0.7); color: #fde047; border-color: rgba(251, 191, 36, 0.5);">
+                    🏆 Semua 6 Juara
+                </button>
+                <button type="button" onclick="stepWinnerTab(1)"
+                        class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-amber-200 text-xs font-black border border-amber-300/35"
+                        title="Kategori Berikutnya">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+
+            {{-- PANEL TAB PER KATEGORI (FOTO PEMENANG SEBAGAI PUSAT UTAMA) --}}
+            @foreach($stageTabs as $tKey => $stColor)
+                @php $w = $winnersByCategory[$tKey] ?? null; @endphp
+                <div id="wTabPanel-{{ $tKey }}" class="wtab-panel hidden max-w-6xl mx-auto">
+                    @if($w)
+                        <div class="rounded-3xl overflow-hidden shadow-2xl"
+                             style="background: {{ $stColor['panel_bg'] }}; border: 3px solid {{ $stColor['border'] }}; box-shadow: 0 24px 50px rgba(0,0,0,0.55);">
+                            <div class="px-6 py-3 flex flex-wrap items-center justify-between gap-2 font-black text-sm uppercase tracking-wider"
+                                 style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }};">
+                                <span>🏅 {{ $stColor['title'] }}</span>
+                                <span class="px-3 py-0.5 rounded-full text-xs" style="background: rgba(255,255,255,0.22);">JUARA RESMI {{ $eventYear }}</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-0">
+                                {{-- FOTO UTAMA PEMENANG (DOMINAN) --}}
+                                <div class="lg:col-span-7 bg-slate-950 flex items-center justify-center p-3 sm:p-4 relative">
+                                    <img src="{{ $w->rendered_photo_url }}" alt="{{ $w->display_names }}"
+                                         class="max-h-[58vh] w-full object-contain rounded-2xl shadow-2xl border-2"
+                                         style="border-color: {{ $stColor['border'] }};">
+                                    <div class="absolute bottom-5 right-5 w-14 h-14 rounded-full flex items-center justify-center text-3xl shadow-xl"
+                                         style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 3px solid #92400e;"
+                                         title="Medali Juara">
+                                        🏅
+                                    </div>
+                                </div>
+
+                                {{-- IDENTITAS & UCAPAN JUARA --}}
+                                <div class="lg:col-span-5 p-6 lg:p-8 space-y-4">
+                                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black"
+                                         style="background: {{ $stColor['border'] }}; color: #ffffff;">
+                                        <span>{{ $w->checkin_type === 'grup' ? '🎅' : ($tKey === 'pesan_terbaik' ? '🔔' : '🎄') }}</span>
+                                        <span>
+                                            @if($tKey === 'pesan_terbaik')
+                                                {{ ($w->greeting_likes_count ?? 0) > 0 ? ($w->greeting_likes_count . ' Like Kata-Kata') : 'Pilihan Evaluasi Sistem' }}
+                                            @else
+                                                {{ ($w->likes_count ?? 0) > 0 ? ($w->likes_count . ' Like Foto') : 'Pilihan Evaluasi Sistem' }}
+                                            @endif
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <div class="text-2xl sm:text-3xl font-black leading-tight" style="color: #0f172a;">
+                                            {{ $w->display_names }}
+                                        </div>
+                                        <div class="text-sm font-extrabold mt-1" style="color: {{ $stColor['accent'] }};">
+                                            {{ $w->school?->name ?? 'Yayasan Perguruan Pembda Nias' }} &bull; {{ $w->checked_in_at?->format('H:i') }} WIB
+                                        </div>
+                                    </div>
+
+                                    <blockquote class="p-4 rounded-2xl text-base sm:text-lg italic font-bold leading-relaxed shadow-inner"
+                                                style="background: rgba(255,255,255,0.68); color: #1e293b; border-left: 5px solid {{ $stColor['border'] }};">
+                                        "{{ $w->greeting_message }}"
+                                    </blockquote>
+
+                                    @if($w->members->count() > 1)
+                                        <div class="space-y-1">
+                                            <div class="text-[11px] font-black uppercase tracking-wider" style="color: {{ $stColor['accent'] }};">Anggota Foto Grup:</div>
+                                            <div class="flex flex-wrap gap-1.5">
+                                                @foreach($w->members as $m)
+                                                    <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold"
+                                                          style="background: rgba(255,255,255,0.78); color: #0f172a; border: 1px solid {{ $stColor['border'] }};">{{ $m->member_name }}</span>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @else
+                        <div class="rounded-3xl p-10 text-center space-y-2"
+                             style="background: {{ $stColor['panel_bg'] }}; border: 3px solid {{ $stColor['border'] }}; color: #0f172a;">
+                            <div class="text-4xl">🏅</div>
+                            <div class="text-lg font-black">{{ $stColor['title'] }}</div>
+                            <p class="text-sm font-semibold opacity-80">Belum ada pemenang ditetapkan untuk kategori ini.</p>
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+
+            {{-- TAB TERAKHIR: SEMUA 6 JUARA SEKALIGUS (FOTO UTAMA + PASTEL KONTRAS + MEDALI) --}}
+            <div id="wTabPanel-all" class="wtab-panel hidden max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    @foreach($stageTabs as $tKey => $stColor)
+                        @php $w = $winnersByCategory[$tKey] ?? null; @endphp
+                        @if($w)
+                            <div class="rounded-3xl overflow-hidden shadow-2xl flex flex-col cursor-pointer hover:scale-[1.01] transition"
+                                 onclick="setWinnerTab('{{ $tKey }}')"
+                                 style="background: {{ $stColor['panel_bg'] }}; border: 3px solid {{ $stColor['border'] }}; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+                                <div class="px-4 py-2.5 flex items-center justify-between gap-2 font-black text-[11px] uppercase tracking-wider"
+                                     style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }};">
+                                    <span>🏅 {{ $stColor['title'] }}</span>
+                                </div>
+                                {{-- FOTO PEMENANG YANG UTAMA --}}
+                                <div class="relative bg-slate-950 p-2">
+                                    <img src="{{ $w->rendered_photo_url }}" alt="{{ $w->display_names }}" class="w-full h-72 object-contain rounded-xl">
+                                    <span class="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-[10px] font-black shadow"
+                                          style="background: rgba(15, 23, 42, 0.9); color: #fde047; border: 1px solid #fbbf24;">
+                                        @if($tKey === 'pesan_terbaik')
+                                            🔔 {{ $w->greeting_likes_count ?? 0 }} Like
+                                        @else
+                                            {{ $w->checkin_type === 'grup' ? '🎅' : '🎄' }} {{ $w->likes_count ?? 0 }} Like
+                                        @endif
+                                    </span>
+                                </div>
+                                <div class="p-4 flex items-center justify-between gap-3">
+                                    <div class="min-w-0 flex-1 space-y-0.5">
+                                        <div class="text-base font-black leading-tight truncate" style="color: #0f172a;">{{ $w->display_names }}</div>
+                                        <div class="text-[11px] font-extrabold truncate" style="color: {{ $stColor['accent'] }};">
+                                            {{ $w->school?->name ?? 'Yayasan Perguruan Pembda' }}
+                                        </div>
+                                        <p class="text-xs italic line-clamp-2 font-semibold pt-0.5" style="color: #1e293b;">"{{ $w->greeting_message }}"</p>
+                                    </div>
+                                    <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xl shadow-md"
+                                         style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 2px solid #92400e;"
+                                         title="Medali Juara">
+                                        🏅
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
             </div>
         @endif
     </main>
@@ -291,6 +414,58 @@
             document.getElementById('spotSchool').textContent = s.school;
         }
 
+        const WINNER_TAB_ORDER = [
+            'foto_pribadi_siswa_l',
+            'foto_pribadi_siswa_p',
+            'foto_pribadi_guru_l',
+            'foto_pribadi_guru_p',
+            'foto_grup',
+            'pesan_terbaik',
+            'all'
+        ];
+        let activeWinnerTab = new URLSearchParams(window.location.search).get('wtab') || 'foto_pribadi_siswa_l';
+        if (!WINNER_TAB_ORDER.includes(activeWinnerTab)) activeWinnerTab = 'foto_pribadi_siswa_l';
+
+        function setWinnerTab(tabKey, withConfetti = true) {
+            if (!WINNER_TAB_ORDER.includes(tabKey)) return;
+            activeWinnerTab = tabKey;
+
+            document.querySelectorAll('.wtab-panel').forEach(p => {
+                p.classList.toggle('hidden', p.id !== `wTabPanel-${tabKey}`);
+            });
+
+            document.querySelectorAll('.wtab-btn').forEach(btn => {
+                const isSelected = btn.dataset.wtab === tabKey;
+                if (isSelected) {
+                    btn.style.background = btn.dataset.bg || '#fef3c7';
+                    btn.style.borderColor = btn.dataset.border || '#f59e0b';
+                    btn.style.color = '#0f172a';
+                    btn.style.transform = 'translateY(-1px) scale(1.03)';
+                } else {
+                    btn.style.background = 'rgba(15, 23, 42, 0.72)';
+                    btn.style.borderColor = btn.dataset.wtab === 'all' ? 'rgba(251, 191, 36, 0.5)' : 'rgba(255,255,255,0.2)';
+                    btn.style.color = btn.dataset.wtab === 'all' ? '#fde047' : '#f8fafc';
+                    btn.style.transform = '';
+                }
+            });
+
+            if (withConfetti && !document.getElementById('stageWinners').classList.contains('hidden')) {
+                launchStageConfetti();
+            }
+        }
+
+        function stepWinnerTab(delta) {
+            const idx = WINNER_TAB_ORDER.indexOf(activeWinnerTab);
+            const nextIdx = (idx + delta + WINNER_TAB_ORDER.length) % WINNER_TAB_ORDER.length;
+            setWinnerTab(WINNER_TAB_ORDER[nextIdx], true);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('stageWinners').classList.contains('hidden')) return;
+            if (e.key === 'ArrowRight') stepWinnerTab(1);
+            if (e.key === 'ArrowLeft') stepWinnerTab(-1);
+        });
+
         function setStageMode(mode) {
             document.getElementById('stageWall').classList.toggle('hidden', mode !== 'wall');
             document.getElementById('stageWinners').classList.toggle('hidden', mode !== 'winners');
@@ -300,7 +475,9 @@
             document.getElementById('btnWinners').className = mode === 'winners'
                 ? 'px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow'
                 : 'px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-extrabold border border-white/25 hover:bg-white/20';
-            if (mode === 'winners') launchStageConfetti();
+            if (mode === 'winners') {
+                setWinnerTab(activeWinnerTab, true);
+            }
         }
 
         function toggleFullscreenStage() {
@@ -311,6 +488,7 @@
             }
         }
 
+        setWinnerTab(activeWinnerTab, false);
         const initialMode = new URLSearchParams(window.location.search).get('mode');
         if (initialMode === 'winners') {
             setStageMode('winners');
@@ -328,6 +506,7 @@
             const url = new URL(window.location.href);
             if (!document.getElementById('stageWinners').classList.contains('hidden')) {
                 url.searchParams.set('mode', 'winners');
+                url.searchParams.set('wtab', activeWinnerTab);
             }
             window.location.href = url.toString();
         }, 60000);

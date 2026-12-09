@@ -212,13 +212,17 @@ class NatalDoorprizeService
         }
     }
 
+    public const MIN_LIKES_TO_WIN = 1;
+
     /**
-     * Build Live Leaderboards for both Methods (Most Likes + System Analysis) across all categories.
+     * Build 6-Category Live Leaderboards:
+     * Priority 1: By Like (>= MIN_LIKES_TO_WIN).
+     * Priority 2 (silent background fallback): System Analysis when no entry meets minimum likes.
      */
     public function getLeaderboards(int $eventYear): array
     {
         if (!Schema::hasTable('natal_checkins') || !Schema::hasColumn('natal_checkins', 'system_photo_score')) {
-            return ['like' => [], 'system' => []];
+            return ['like' => [], 'system' => [], 'categories' => []];
         }
 
         return Cache::remember("natal_leaderboards_{$eventYear}", 20, function () use ($eventYear) {
@@ -246,15 +250,15 @@ class NatalDoorprizeService
                 'scope' => fn ($q) => $q->where('checkin_type', 'mandiri')->where('participant_type', 'siswa')->where('participant_gender', 'P'),
             ],
             'foto_pribadi_guru_l' => [
-                'title' => 'Foto Pribadi • Guru/Staf Pria',
-                'short_tag' => 'Guru / Staf Pria',
+                'title' => 'Foto Pribadi • Guru/Pegawai Pria',
+                'short_tag' => 'Guru/Pegawai Pria',
                 'icon' => '👨‍🏫',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'mandiri')->where('participant_type', 'guru')->where('participant_gender', 'L'),
             ],
             'foto_pribadi_guru_p' => [
-                'title' => 'Foto Pribadi • Guru/Staf Wanita',
-                'short_tag' => 'Guru / Staf Wanita',
+                'title' => 'Foto Pribadi • Guru/Pegawai Wanita',
+                'short_tag' => 'Guru/Pegawai Wanita',
                 'icon' => '👩‍🏫',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'mandiri')->where('participant_type', 'guru')->where('participant_gender', 'P'),
@@ -262,7 +266,7 @@ class NatalDoorprizeService
             'foto_grup' => [
                 'title' => 'Foto Grup Terbaik (Semua Unit)',
                 'short_tag' => 'Foto Grup',
-                'icon' => '👨‍👩‍👧‍👦',
+                'icon' => '🎅',
                 'target' => 'photo',
                 'scope' => fn ($q) => $q->where('checkin_type', 'grup'),
             ],
@@ -277,6 +281,7 @@ class NatalDoorprizeService
 
         $likeBoard = [];
         $systemBoard = [];
+        $categories = [];
 
         foreach ($slots as $key => $cfg) {
             $base = NatalCheckin::with(['members', 'school'])->where('event_year', $eventYear);
@@ -286,34 +291,30 @@ class NatalDoorprizeService
             $likeCol = $cfg['target'] === 'greeting' ? 'greeting_likes_count' : 'likes_count';
             $sysCol = $cfg['target'] === 'greeting' ? 'system_greeting_score' : 'system_photo_score';
 
-            // Most Likes board ONLY ranks submissions that actually received at least 1 like (> 0)
+            // Prioritas 1: By Like (memenuhi syarat minimum like > 0)
             $topLike = (clone $base)
-                ->where($likeCol, '>', 0)
+                ->where($likeCol, '>=', self::MIN_LIKES_TO_WIN)
                 ->orderByDesc($likeCol)
                 ->orderByDesc($sysCol)
                 ->orderBy('checked_in_at')
-                ->limit(5)
+                ->limit(10)
                 ->get();
 
+            // Prioritas 2 (perhitungan di belakang layar): Analisa Sistem bila tidak ada yang memenuhi syarat like
             $topSystem = (clone $base)
                 ->orderByDesc($sysCol)
                 ->orderByDesc($likeCol)
                 ->orderBy('checked_in_at')
-                ->limit(5)
+                ->limit(10)
                 ->get();
 
-            $lockedLike = NatalCheckin::with(['members', 'school'])
+            $lockedWinner = NatalCheckin::with(['members', 'school'])
                 ->where('event_year', $eventYear)
-                ->where('winner_category', $key . '_like')
-                ->first();
-
-            $lockedSystem = NatalCheckin::with(['members', 'school'])
-                ->where('event_year', $eventYear)
-                ->where('winner_category', $key . '_system')
+                ->whereIn('winner_category', [$key, $key . '_like', $key . '_system'])
                 ->first();
 
             $likeBoard[$key] = [
-                'key' => $key . '_like',
+                'key' => $key,
                 'title' => $cfg['title'],
                 'short_tag' => $cfg['short_tag'],
                 'icon' => $cfg['icon'],
@@ -321,12 +322,12 @@ class NatalDoorprizeService
                 'metric_label' => $cfg['target'] === 'greeting' ? 'Like Ucapan' : 'Like Foto',
                 'metric_col' => $likeCol,
                 'total_count' => $totalCount,
-                'locked_winner' => $lockedLike,
+                'locked_winner' => $lockedWinner,
                 'items' => $topLike,
             ];
 
             $systemBoard[$key] = [
-                'key' => $key . '_system',
+                'key' => $key,
                 'title' => $cfg['title'],
                 'short_tag' => $cfg['short_tag'],
                 'icon' => $cfg['icon'],
@@ -334,19 +335,36 @@ class NatalDoorprizeService
                 'metric_label' => $cfg['target'] === 'greeting' ? 'Skor Pesan' : 'Skor Foto',
                 'metric_col' => $sysCol,
                 'total_count' => $totalCount,
-                'locked_winner' => $lockedSystem,
+                'locked_winner' => $lockedWinner,
                 'items' => $topSystem,
+            ];
+
+            $categories[$key] = [
+                'key' => $key,
+                'title' => $cfg['title'],
+                'short_tag' => $cfg['short_tag'],
+                'icon' => $cfg['icon'],
+                'target' => $cfg['target'],
+                'metric_label' => $cfg['target'] === 'greeting' ? 'Like Ucapan' : 'Like Foto',
+                'metric_col' => $likeCol,
+                'total_count' => $totalCount,
+                'locked_winner' => $lockedWinner,
+                'like_leader' => $topLike->first(),
+                'has_qualified_like' => $topLike->isNotEmpty(),
+                'system_fallback' => $topSystem->first(),
             ];
         }
 
         return [
             'like' => $likeBoard,
             'system' => $systemBoard,
+            'categories' => $categories,
         ];
     }
 
     /**
-     * Automatically compute & lock winners for BOTH methods (Most Likes + System Analysis) across all categories!
+     * Lock strictly 6 official winners (1 per category):
+     * Use Most Likes first; if no candidate meets MIN_LIKES_TO_WIN, silently fall back to System Analysis.
      */
     public function computeAndLockWinners(int $eventYear): array
     {
@@ -356,62 +374,44 @@ class NatalDoorprizeService
         $locked = [];
 
         DB::transaction(function () use ($eventYear, $boards, &$usedIds, &$locked) {
-            // Reset previous auto-awards first
             NatalCheckin::where('event_year', $eventYear)->update([
                 'winner_category' => null,
                 'award_badge' => null,
             ]);
 
-            // 1. Lock Most Likes Winners first (only entries with > 0 likes qualify!)
-            foreach ($boards['like'] as $slotKey => $slot) {
-                $col = $slot['metric_col'];
-                $candidate = $slot['items']->first(fn ($item) => (int) ($item->$col ?? 0) > 0 && !in_array($item->id, $usedIds, true))
-                    ?? $slot['items']->first(fn ($item) => (int) ($item->$col ?? 0) > 0);
+            foreach ($boards['categories'] as $slotKey => $slot) {
+                $likeItems = $boards['like'][$slotKey]['items'] ?? collect();
+                $systemItems = $boards['system'][$slotKey]['items'] ?? collect();
 
+                // 1. Prioritas Utama: By Like (>= MIN_LIKES_TO_WIN) yang belum menang di kategori lain
+                $source = 'like';
+                $candidate = $likeItems->first(fn ($item) => !in_array($item->id, $usedIds, true));
+
+                // 2. Fallback Otomatis di belakang layar: bila belum ada yang memenuhi syarat minimum like
                 if (!$candidate) {
-                    continue;
-                }
-
-                $slotIcon = $slotKey === 'pesan_terbaik' ? '🔔' : ($slotKey === 'foto_grup' ? '🎅' : '🎄');
-                $badge = "{$slotIcon} {$slot['title']} (Like Terbanyak)";
-                $candidate->update([
-                    'winner_category' => $slot['key'],
-                    'award_badge' => $badge,
-                    'is_nominated' => true,
-                ]);
-                $usedIds[] = $candidate->id;
-                $locked[] = ['id' => $candidate->id, 'badge' => $badge];
-            }
-
-            // 2. Lock System Analysis Winners (pick highest system-scored item not already crowned above)
-            foreach ($boards['system'] as $slotKey => $slot) {
-                $candidate = $slot['items']->first(fn ($item) => !in_array($item->id, $usedIds, true));
-
-                // If top 3 were all taken by Like winners, query deeper in that category
-                if (!$candidate) {
-                    $q = NatalCheckin::with('members')->where('event_year', $eventYear)->whereNotIn('id', $usedIds);
-                    if ($slotKey === 'foto_pribadi_siswa_l') $q->where('checkin_type', 'mandiri')->where('participant_type', 'siswa')->where('participant_gender', 'L');
-                    elseif ($slotKey === 'foto_pribadi_siswa_p') $q->where('checkin_type', 'mandiri')->where('participant_type', 'siswa')->where('participant_gender', 'P');
-                    elseif ($slotKey === 'foto_pribadi_guru_l') $q->where('checkin_type', 'mandiri')->where('participant_type', 'guru')->where('participant_gender', 'L');
-                    elseif ($slotKey === 'foto_pribadi_guru_p') $q->where('checkin_type', 'mandiri')->where('participant_type', 'guru')->where('participant_gender', 'P');
-                    elseif ($slotKey === 'foto_grup') $q->where('checkin_type', 'grup');
-
-                    $col = str_starts_with($slotKey, 'pesan') ? 'system_greeting_score' : 'system_photo_score';
-                    $candidate = $q->orderByDesc($col)->orderBy('checked_in_at')->first();
+                    $source = 'system';
+                    $candidate = $systemItems->first(fn ($item) => !in_array($item->id, $usedIds, true))
+                        ?? $likeItems->first()
+                        ?? $systemItems->first();
                 }
 
                 if (!$candidate) {
                     continue;
                 }
 
-                $badge = "🤖 {$slot['title']} (Analisa Sistem)";
+                $badge = "🏅 {$slot['title']}";
                 $candidate->update([
-                    'winner_category' => $slot['key'],
+                    'winner_category' => $slotKey,
                     'award_badge' => $badge,
                     'is_nominated' => true,
                 ]);
                 $usedIds[] = $candidate->id;
-                $locked[] = ['id' => $candidate->id, 'badge' => $badge];
+                $locked[] = [
+                    'id' => $candidate->id,
+                    'category' => $slotKey,
+                    'badge' => $badge,
+                    'source' => $source,
+                ];
             }
         });
 

@@ -3265,6 +3265,8 @@ Route::middleware(['auth'])->prefix('admin/natal')->name('admin.natal.')->group(
     Route::post('/settings', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'updateSettings'])->name('settings');
     Route::post('/accessibility', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'updateAccessibility'])->name('accessibility');
     Route::post('/auto-winners', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'autoSelectWinners'])->name('auto-winners');
+    Route::post('/stage-publish', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'toggleStagePublish'])->name('stage-publish');
+    Route::post('/reset-winners', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'resetWinners'])->name('reset-winners');
     Route::post('/{checkin}/nominate', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'toggleNomination'])->name('nominate');
     Route::post('/{checkin}/winner', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'setWinner'])->name('winner');
     Route::delete('/{checkin}', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'destroy'])->name('destroy');

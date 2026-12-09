@@ -140,6 +140,11 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+    @media (min-width: 1024px) {
+        .natal-cat-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
     .natal-curation-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -216,6 +221,11 @@
             <i class="fas fa-check-circle mr-1.5"></i>{{ session('success') }}
         </div>
     @endif
+    @if(session('error'))
+        <div style="padding: 0.9rem 1.15rem; border-radius: 0.85rem; background: #fef2f2; border: 1.5px solid #f87171; color: #991b1b; font-size: 0.875rem; font-weight: 700;">
+            <i class="fas fa-exclamation-triangle mr-1.5"></i>{{ session('error') }}
+        </div>
+    @endif
 
     @if(!\App\Services\NatalAttendanceService::isActualEventDay($eventDate))
         <div style="padding: 0.85rem 1.15rem; border-radius: 0.85rem; background: #fffbeb; border: 1.5px solid #f59e0b; color: #92400e; font-size: 0.82rem; font-weight: 700; display: flex; align-items: flex-start; gap: 0.6rem;">
@@ -284,7 +294,7 @@
         </div>
     </div>
 
-    {{-- PANEL PEMENANG OTOMATIS RINGAN DENGAN MEDALI & WARNA BACKGROUND PASTEL KONTRAS --}}
+    {{-- PANEL 6 KATEGORI PEMENANG (PRIORITAS LIKE + EVALUASI SISTEM OTOMATIS DI BELAKANG LAYAR + DRAFT/PUBLISH STAGE) --}}
     @php
         $catPalette = [
             'foto_pribadi_siswa_l' => ['accent' => '#9d174d', 'border' => '#db2777', 'panel_bg' => '#fbcfe8', 'bg' => '#be185d', 'text' => '#ffffff', 'medal' => '🏅'], // Pink Pastel
@@ -294,125 +304,131 @@
             'foto_grup'            => ['accent' => '#991b1b', 'border' => '#dc2626', 'panel_bg' => '#fecaca', 'bg' => '#b91c1c', 'text' => '#ffffff', 'medal' => '🏅'], // Merah Pastel
             'pesan_terbaik'        => ['accent' => '#78350f', 'border' => '#92400e', 'panel_bg' => '#e7d3be', 'bg' => '#78350f', 'text' => '#ffffff', 'medal' => '🏅'], // Coklat Pastel
         ];
+        $categorySlots = $leaderboards['categories'] ?? [];
     @endphp
     <div class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #d97706;">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
                 <h2 style="font-size: 1.05rem; font-weight: 900; color: #7f1d1d;">
-                    🤖 Penentuan Pemenang Otomatis (Tanpa Cek 1.500 Foto Manual)
+                    🏆 6 Kategori Kejuaraan Natal (Prioritas Like Terbanyak)
                 </h2>
                 <p style="font-size: 0.78rem; color: #475569; margin-top: 0.15rem;">
-                    Setiap kategori diberi warna pastel kontras &amp; medali juara: <strong>🎄/🎅/🔔 Like Terbanyak (&gt; 0 Like)</strong> &amp; <strong>🤖 Analisa Sistem</strong>. Untuk tampilan proyektor meriah saat pengumuman, gunakan <strong>Layar Proyektor Panggung</strong>.
+                    Penentuan pemenang mengutamakan <strong>🎄/🎅/🔔 Like Terbanyak</strong>. Jika suatu kategori belum memenuhi syarat minimal like, sistem otomatis menentukan cadangan di belakang layar. <strong>Tinjau dulu sebelum ditayangkan ke Layar Proyektor!</strong>
                 </p>
             </div>
-            <form action="{{ route('admin.natal.auto-winners') }}" method="POST"
-                  onsubmit="return confirm('Hitung ulang dan kunci semua pemenang otomatis untuk metode Like Terbanyak & Analisa Sistem sekarang?')" class="shrink-0">
-                @csrf
-                <button type="submit" class="natal-btn-gold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
-                    <i class="fas fa-wand-magic-sparkles"></i>
-                    <span>Hitung &amp; Kunci Pemenang Otomatis</span>
-                </button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <form action="{{ route('admin.natal.auto-winners') }}" method="POST"
+                      onsubmit="return confirm('Hitung & kunci 6 pemenang sebagai DRAFT (belum otomatis tampil ke Layar Proyektor sebelum Anda klik Tayangkan)?')">
+                    @csrf
+                    <button type="submit" class="natal-btn-gold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-2">
+                        <i class="fas fa-wand-magic-sparkles"></i>
+                        <span>Hitung &amp; Kunci 6 Pemenang (Draft)</span>
+                    </button>
+                </form>
+
+                @if(!empty($lockedWinnerCount))
+                    <form action="{{ route('admin.natal.reset-winners') }}" method="POST"
+                          onsubmit="return confirm('Kosongkan semua kunci pemenang dan sembunyikan dari layar proyektor?')">
+                        @csrf
+                        <button type="submit" class="px-3.5 py-2.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5"
+                                style="background: #fff1f2; color: #9f1239; border-color: #fda4af;">
+                            <i class="fas fa-rotate-left"></i>
+                            <span>Reset Kunci</span>
+                        </button>
+                    </form>
+                @endif
+            </div>
         </div>
 
-        <div class="natal-doorprize-cols">
-            {{-- METODE 1: LIKE TERBANYAK --}}
-            <div class="rounded-xl p-3.5 space-y-2.5" style="background: #fff1f2; border: 1px solid #fecdd3;">
-                <div style="font-size: 0.82rem; font-weight: 900; color: #9f1239;">🎄🎅🔔 Metode 1: Klasemen Like Terbanyak (&gt; 0 Like)</div>
-                <div class="natal-cat-grid">
-                    @foreach($leaderboards['like'] ?? [] as $slotKey => $slot)
-                        @php
-                            $pal = $catPalette[$slotKey] ?? ['accent' => '#9f1239', 'border' => '#be123c', 'panel_bg' => '#ffe4e6', 'bg' => '#be123c', 'text' => '#ffffff', 'medal' => '🏅'];
-                            $locked = $slot['locked_winner'] ?? null;
-                            $top = $locked ?: $slot['items']->first();
-                            $col = $slot['metric_col'];
-                        @endphp
-                        <div class="rounded-xl p-2.5 flex items-center gap-2.5 shadow-xs"
-                             style="background: {{ $pal['panel_bg'] }}; border: 1.5px solid {{ $pal['border'] }}; border-left: 6px solid {{ $pal['border'] }};">
-                            @if($top)
-                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900" style="border: 1.5px solid {{ $pal['border'] }};">
-                                <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
-                                        {{ $slot['title'] }}
-                                    </span>
-                                    <div style="font-size: 11px; font-weight: 900; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
-                                    <div style="font-size: 10px; font-weight: 800; color: #1e293b;">
-                                        {{ $slot['metric_label'] }}: <strong style="color: {{ $pal['accent'] }};">{{ $top->$col ?? 0 }}</strong>
-                                        @if($locked) &bull; <span style="color: #78350f; font-weight: 900;">🔒 Terkunci</span> @endif
-                                    </div>
-                                </div>
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-lg shadow-xs"
-                                     style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 1.5px solid #b45309;"
-                                     title="Medali Juara">
-                                    {{ $pal['medal'] }}
-                                </div>
-                            @else
-                                <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
-                                        {{ $slot['title'] }}
-                                    </span>
-                                    <div style="font-size: 10px; font-weight: 700; color: #334155;">
-                                        {{ ($slot['total_count'] ?? 0) > 0 ? 'Belum ada like masuk (0 Like)' : 'Belum ada peserta' }}
-                                    </div>
-                                </div>
-                                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm opacity-45"
-                                     style="background: rgba(255,255,255,0.6); border: 1px dashed {{ $pal['border'] }};"
-                                     title="Menunggu Juara">
-                                    🏅
-                                </div>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
+        {{-- STATUS TAYANG LAYAR PROYEKTOR (MENCEGAH TERLANJUR TAYANG SEBELUM FINAL) --}}
+        <div class="rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+             style="{{ !empty($stageWinnersPublished) ? 'background:#ecfdf5;border:1.5px solid #10b981;color:#065f46;' : 'background:#eff6ff;border:1.5px solid #60a5fa;color:#1e3a8a;' }}">
+            <div class="text-xs font-bold leading-relaxed">
+                @if(!empty($stageWinnersPublished))
+                    📺 <strong>STATUS PROYEKTOR: SEDANG TAYANG LIVE</strong> &mdash; {{ $lockedWinnerCount }} Pemenang saat ini tampil pada tab Pengumuman Pemenang di <code>/natal/panggung</code>.
+                @else
+                    🛡️ <strong>STATUS PROYEKTOR: MASIH DRAFT (AMAN / BELUM TAYANG)</strong> &mdash; {{ $lockedWinnerCount }} pemenang sudah dikunci untuk ditinjau panitia, tetapi <strong>belum dikirim ke Layar Proyektor</strong>.
+                @endif
             </div>
+            <div class="shrink-0">
+                @if(!empty($stageWinnersPublished))
+                    <form action="{{ route('admin.natal.stage-publish') }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="publish" value="0">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-black text-white shadow-sm inline-flex items-center gap-1.5"
+                                style="background: #b91c1c;">
+                            <i class="fas fa-eye-slash"></i>
+                            <span>Tarik dari Layar (Kembalikan ke Draft)</span>
+                        </button>
+                    </form>
+                @else
+                    <form action="{{ route('admin.natal.stage-publish') }}" method="POST"
+                          onsubmit="return confirm('Yakin ke-6 juara sudah final dan siap ditayangkan ke Layar Proyektor Panggung?')">
+                        @csrf
+                        <input type="hidden" name="publish" value="1">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-black text-white shadow-sm inline-flex items-center gap-1.5"
+                                style="background: linear-gradient(135deg, #15803d 0%, #166534 100%);">
+                            <i class="fas fa-tv"></i>
+                            <span>Tayangkan ke Layar Proyektor</span>
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
 
-            {{-- METODE 2: ANALISA SISTEM --}}
-            <div class="rounded-xl p-3.5 space-y-2.5" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
-                <div style="font-size: 0.82rem; font-weight: 900; color: #14532d;">🤖 Metode 2: Klasemen Analisa Sistem</div>
-                <div class="natal-cat-grid">
-                    @foreach($leaderboards['system'] ?? [] as $slotKey => $slot)
-                        @php
-                            $pal = $catPalette[$slotKey] ?? ['accent' => '#14532d', 'border' => '#15803d', 'panel_bg' => '#dcfce7', 'bg' => '#15803d', 'text' => '#ffffff', 'medal' => '🏅'];
-                            $locked = $slot['locked_winner'] ?? null;
-                            $top = $locked ?: $slot['items']->first();
-                            $col = $slot['metric_col'];
-                        @endphp
-                        <div class="rounded-xl p-2.5 flex items-center gap-2.5 shadow-xs"
-                             style="background: {{ $pal['panel_bg'] }}; border: 1.5px solid {{ $pal['border'] }}; border-left: 6px solid {{ $pal['border'] }};">
-                            @if($top)
-                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900" style="border: 1.5px solid {{ $pal['border'] }};">
-                                <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
-                                        {{ $slot['title'] }}
-                                    </span>
-                                    <div style="font-size: 11px; font-weight: 900; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
-                                    <div style="font-size: 10px; font-weight: 800; color: #1e293b;">
-                                        {{ $slot['metric_label'] }}: <strong style="color: {{ $pal['accent'] }};">{{ $top->$col ?? 0 }}/100</strong>
-                                        @if($locked) &bull; <span style="color: #78350f; font-weight: 900;">🔒 Terkunci</span> @endif
-                                    </div>
-                                </div>
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-lg shadow-xs"
-                                     style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 1.5px solid #b45309;"
-                                     title="Medali Juara">
-                                    {{ $pal['medal'] }}
-                                </div>
-                            @else
-                                <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
-                                        {{ $slot['title'] }}
-                                    </span>
-                                    <div style="font-size: 10px; font-weight: 700; color: #334155;">Belum ada peserta</div>
-                                </div>
-                                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm opacity-45"
-                                     style="background: rgba(255,255,255,0.6); border: 1px dashed {{ $pal['border'] }};"
-                                     title="Menunggu Juara">
-                                    🏅
-                                </div>
-                            @endif
+        <div class="natal-cat-grid">
+            @foreach($categorySlots as $slotKey => $slot)
+                @php
+                    $pal = $catPalette[$slotKey] ?? ['accent' => '#9f1239', 'border' => '#be123c', 'panel_bg' => '#ffe4e6', 'bg' => '#be123c', 'text' => '#ffffff', 'medal' => '🏅'];
+                    $locked = $slot['locked_winner'] ?? null;
+                    $top = $locked ?: ($slot['like_leader'] ?? null);
+                    $col = $slot['metric_col'];
+                    $likeVal = $top ? (int) ($top->$col ?? 0) : 0;
+                @endphp
+                <div class="rounded-xl p-3 flex items-center gap-2.5 shadow-xs"
+                     style="background: {{ $pal['panel_bg'] }}; border: 1.5px solid {{ $pal['border'] }}; border-left: 6px solid {{ $pal['border'] }};">
+                    @if($top)
+                        <img src="{{ $top->rendered_photo_url }}" alt="" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-slate-900" style="border: 1.5px solid {{ $pal['border'] }};">
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                            <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
+                                {{ $slot['title'] }}
+                            </span>
+                            <div style="font-size: 11.5px; font-weight: 900; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
+                            <div style="font-size: 10px; font-weight: 800; color: #1e293b;">
+                                @if($likeVal > 0)
+                                    {{ $slot['metric_label'] }}: <strong style="color: {{ $pal['accent'] }};">{{ $likeVal }}</strong>
+                                @else
+                                    <span style="color: {{ $pal['accent'] }};">Dipilih Sistem (0 Like)</span>
+                                @endif
+                                @if($locked)
+                                    &bull; <span style="color: #78350f; font-weight: 900;">{{ !empty($stageWinnersPublished) ? '📺 Tayang' : '🔒 Draft Terkunci' }}</span>
+                                @else
+                                    &bull; <span style="color: #475569;">Pimpinan Sementara</span>
+                                @endif
+                            </div>
                         </div>
-                    @endforeach
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-lg shadow-xs"
+                             style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 1.5px solid #b45309;"
+                             title="Medali Juara">
+                            {{ $pal['medal'] }}
+                        </div>
+                    @else
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                            <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
+                                {{ $slot['title'] }}
+                            </span>
+                            <div style="font-size: 10px; font-weight: 700; color: #334155;">
+                                {{ ($slot['total_count'] ?? 0) > 0 ? 'Belum ada like masuk (otomatis terisi saat Hitung & Kunci)' : 'Belum ada peserta' }}
+                            </div>
+                        </div>
+                        <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm opacity-45"
+                             style="background: rgba(255,255,255,0.6); border: 1px dashed {{ $pal['border'] }};"
+                             title="Menunggu Juara">
+                            🏅
+                        </div>
+                    @endif
                 </div>
-            </div>
+            @endforeach
         </div>
     </div>
 
@@ -451,7 +467,6 @@
             <option value="latest" {{ request('sort', 'latest') === 'latest' ? 'selected' : '' }}>Terbaru</option>
             <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>🎄🎅 Top Like Foto</option>
             <option value="popular_greeting" {{ request('sort') === 'popular_greeting' ? 'selected' : '' }}>🔔 Top Kata-Kata Terbaik</option>
-            <option value="system_score" {{ request('sort') === 'system_score' ? 'selected' : '' }}>🤖 Top Skor Sistem</option>
         </select>
         <button type="submit" class="natal-btn-crimson px-5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
             <i class="fas fa-filter"></i><span>Filter</span>
@@ -519,7 +534,6 @@
                                 </td>
                                 <td class="py-2.5 px-3 whitespace-nowrap">
                                     <div class="text-[11px] font-extrabold text-rose-700">{{ $item->checkin_type === 'grup' ? '🎅' : '🎄' }} {{ $item->likes_count }} &bull; 🔔 {{ $item->greeting_likes_count ?? 0 }}</div>
-                                    <div class="text-[10px] font-bold text-emerald-700">🤖 F:{{ $item->system_photo_score ?? 0 }} | P:{{ $item->system_greeting_score ?? 0 }}</div>
                                 </td>
                                 <td class="py-2.5 px-3 whitespace-nowrap">
                                     <button type="button"
@@ -535,12 +549,13 @@
                                                 style="{{ $item->is_nominated ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;' : 'background: #f8fafc; border: 1px solid #cbd5e1; color: #334155;' }}">
                                             {{ $item->is_nominated ? '⭐ Nominasi' : '☆ Nominasi' }}
                                         </button>
+                                        @php $normalizedCat = preg_replace('/_(like|system)$/', '', (string) $item->winner_category); @endphp
                                         <select onchange="setWinner({{ $item->id }}, this.value, this)"
                                                 class="px-2 py-1.5 rounded-lg text-[10px] font-extrabold max-w-[175px]"
                                                 style="{{ $item->winner_category ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;' : 'background: #ffffff; border: 1px solid #cbd5e1; color: #1e293b;' }}">
                                             <option value="">-- Pemenang --</option>
-                                            @foreach(\App\Models\NatalCheckin::WINNER_CATEGORIES as $catKey => $catLabel)
-                                                <option value="{{ $catKey }}" {{ $item->winner_category === $catKey ? 'selected' : '' }}>🏆 {{ $catLabel }}</option>
+                                            @foreach(\App\Models\NatalCheckin::PRIMARY_WINNER_CATEGORIES as $catKey => $catLabel)
+                                                <option value="{{ $catKey }}" {{ $normalizedCat === $catKey ? 'selected' : '' }}>🏅 {{ $catLabel }}</option>
                                             @endforeach
                                         </select>
                                         <form action="{{ route('admin.natal.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus foto ini dari galeri?')" class="inline">
@@ -590,10 +605,6 @@
                             <div class="text-[10px] font-bold truncate" style="color: #475569;">
                                 {{ $item->school?->name ?? 'Yayasan Perguruan Pembda' }} &bull; {{ $item->checked_in_at?->format('H:i') }} WIB
                             </div>
-                            <div class="flex flex-wrap gap-1 text-[9.5px] font-extrabold">
-                                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">🤖 Foto: {{ $item->system_photo_score ?? 0 }}/100</span>
-                                <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">🤖 Pesan: {{ $item->system_greeting_score ?? 0 }}/100</span>
-                            </div>
                             <p class="text-[11px] p-2 rounded-xl italic line-clamp-2" style="color: #1e293b; background: #fffdf8; border: 1px solid #fde68a;">
                                 "{{ $item->greeting_message }}"
                             </p>
@@ -617,12 +628,13 @@
                                 </form>
                             </div>
 
+                            @php $normalizedCat = preg_replace('/_(like|system)$/', '', (string) $item->winner_category); @endphp
                             <select onchange="setWinner({{ $item->id }}, this.value, this)"
                                     class="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold"
                                     style="{{ $item->winner_category ? 'background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f;' : 'background: #ffffff; border: 1.5px solid #cbd5e1; color: #1e293b;' }}">
                                 <option value="">-- Tetapkan Pemenang --</option>
-                                @foreach(\App\Models\NatalCheckin::WINNER_CATEGORIES as $catKey => $catLabel)
-                                    <option value="{{ $catKey }}" {{ $item->winner_category === $catKey ? 'selected' : '' }}>🏆 {{ $catLabel }}</option>
+                                @foreach(\App\Models\NatalCheckin::PRIMARY_WINNER_CATEGORIES as $catKey => $catLabel)
+                                    <option value="{{ $catKey }}" {{ $normalizedCat === $catKey ? 'selected' : '' }}>🏅 {{ $catLabel }}</option>
                                 @endforeach
                             </select>
                         </div>

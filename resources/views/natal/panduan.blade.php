@@ -306,7 +306,7 @@
                     <div class="font-black text-rose-900">🏆 Galeri &amp; Kategori Doorprize</div>
                     <ul class="list-disc pl-5 space-y-1">
                         <li>Di tab <strong>Galeri</strong>, peserta bisa menyaring foto per unit/kategori dan memberi apresiasi bertema Natal secara terpisah: <strong>🎄 Like Foto Mandiri</strong> (Pohon Natal), <strong>🎅 Like Foto Grup</strong> (Topi Santa Claus), dan <strong>🔔 Like Kata-Kata Terbaik</strong> (Lonceng Natal).</li>
-                        <li><strong>Sistem Pemenang Otomatis</strong> mengelompokkan pemenang untuk: <em>Siswa Putra</em>, <em>Siswa Putri</em>, <em>Guru/Staf Pria</em>, <em>Guru/Staf Wanita</em>, <em>Foto Grup Terbaik</em>, dan <em>Pesan Natal Terbaik</em> — masing-masing untuk metode <strong>Like Terbanyak</strong> maupun <strong>Analisa Sistem</strong>.</li>
+                        <li><strong>6 Kategori Kejuaraan Resmi:</strong> <em>Siswa Putra</em>, <em>Siswa Putri</em>, <em>Guru/Pegawai Pria</em>, <em>Guru/Pegawai Wanita</em>, <em>Foto Grup Terbaik</em>, dan <em>Pesan Natal Terbaik</em>. Prioritas penentuan juara adalah <strong>Like Terbanyak</strong> (bila suatu kategori belum memenuhi syarat minimal like, evaluasi sistem otomatis menentukan pemenang di belakang layar). Juara tetap berstatus <em>Draft</em> hingga Panitia klik <strong>Tayangkan ke Layar Proyektor</strong>.</li>
                     </ul>
                 </div>
             </div>

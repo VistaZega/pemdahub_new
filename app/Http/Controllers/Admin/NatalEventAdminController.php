@@ -48,6 +48,10 @@ class NatalEventAdminController extends Controller
         $committeeUserIds = NatalCheckin::getCommitteeUserIds();
         $committeeCount = count($committeeUserIds);
         $isCoreAdmin = NatalCheckin::isCoreAdmin(auth()->user());
+        $stageWinnersPublished = NatalCheckin::isStageWinnersPublished();
+        $lockedWinnerCount = Schema::hasTable('natal_checkins')
+            ? NatalCheckin::where('event_year', $eventYear)->whereNotNull('winner_category')->count()
+            : 0;
 
         $schools = School::schoolsOnly()->orderBy('name')->get();
         $checkins = collect();
@@ -165,6 +169,8 @@ class NatalEventAdminController extends Controller
             'accessMode',
             'committeeCount',
             'isCoreAdmin',
+            'stageWinnersPublished',
+            'lockedWinnerCount',
             'viewMode',
             'schools',
             'schoolBreakdown',
@@ -301,9 +307,58 @@ class NatalEventAdminController extends Controller
         $this->authorizeAdmin();
         $eventYear = NatalCheckin::getEventYear();
         $locked = $doorprizeService->computeAndLockWinners($eventYear);
+        // Tetap simpan sebagai Draft sampai Panitia meninjau & menekan tombol "Tayangkan ke Layar Proyektor"
+        Setting::setValue('natal_stage_winners_published', '0', 'boolean', 'natal_event');
         NatalDoorprizeService::clearCaches($eventYear);
 
-        return back()->with('success', 'Sistem berhasil menghitung & mengunci ' . count($locked) . ' pemenang otomatis (Like Terbanyak & Analisa Sistem)! Silakan cek di Layar Proyektor Panggung.');
+        $likeCount = collect($locked)->where('source', 'like')->count();
+        $sysCount = collect($locked)->where('source', 'system')->count();
+
+        return back()->with(
+            'success',
+            'Berhasil mengunci ' . count($locked) . ' Pemenang (Draft Aman — Belum Tayang ke Layar Proyektor). '
+            . "Rincian: {$likeCount} kategori dari Like Terbanyak" . ($sysCount > 0 ? ", {$sysCount} kategori via evaluasi sistem otomatis." : '.')
+            . ' Silakan periksa daftar pemenang di bawah, lalu klik "Tayangkan ke Layar Proyektor" bila sudah final.'
+        );
+    }
+
+    public function toggleStagePublish(Request $request)
+    {
+        $this->authorizeAdmin();
+        $eventYear = NatalCheckin::getEventYear();
+        $publish = $request->boolean('publish');
+
+        if ($publish) {
+            $count = NatalCheckin::where('event_year', $eventYear)->whereNotNull('winner_category')->count();
+            if ($count === 0) {
+                return back()->with('error', 'Belum ada pemenang yang dikunci. Klik "Hitung & Kunci 6 Pemenang" terlebih dahulu sebelum menayangkan ke layar.');
+            }
+        }
+
+        Setting::setValue('natal_stage_winners_published', $publish ? '1' : '0', 'boolean', 'natal_event');
+        NatalDoorprizeService::clearCaches($eventYear);
+
+        return back()->with(
+            'success',
+            $publish
+                ? '📺 Daftar pemenang resmi SEKARANG DITAYANGKAN di Layar Proyektor Panggung (/natal/panggung)!'
+                : '🙈 Pemenang ditarik kembali ke Mode Draft (disembunyikan dari Layar Proyektor Panggung).'
+        );
+    }
+
+    public function resetWinners()
+    {
+        $this->authorizeAdmin();
+        $eventYear = NatalCheckin::getEventYear();
+
+        NatalCheckin::where('event_year', $eventYear)->update([
+            'winner_category' => null,
+            'award_badge' => null,
+        ]);
+        Setting::setValue('natal_stage_winners_published', '0', 'boolean', 'natal_event');
+        NatalDoorprizeService::clearCaches($eventYear);
+
+        return back()->with('success', '🗑️ Semua kunci pemenang berhasil dikosongkan dan status Layar Proyektor kembali ke Draft.');
     }
 
     public function setWinner(Request $request, NatalCheckin $checkin): JsonResponse
@@ -313,8 +368,19 @@ class NatalEventAdminController extends Controller
             'winner_category' => 'nullable|string|max:80',
         ]);
 
-        $category = $validated['winner_category'] ?? null;
-        $badge = $category ? (NatalCheckin::WINNER_CATEGORIES[$category] ?? $category) : null;
+        $category = $validated['winner_category'] ?: null;
+        if ($category) {
+            $baseKey = preg_replace('/_(like|system)$/', '', $category);
+            NatalCheckin::where('event_year', $checkin->event_year)
+                ->where('id', '!=', $checkin->id)
+                ->whereIn('winner_category', [$baseKey, $baseKey . '_like', $baseKey . '_system'])
+                ->update([
+                    'winner_category' => null,
+                    'award_badge' => null,
+                ]);
+        }
+
+        $badge = $category ? ('🏅 ' . (NatalCheckin::WINNER_CATEGORIES[$category] ?? $category)) : null;
         $checkin->update([
             'winner_category' => $category,
             'award_badge' => $badge,
@@ -359,7 +425,9 @@ class NatalEventAdminController extends Controller
         $eventYear = NatalCheckin::getEventYear();
         $checkins = collect();
         $winners = collect();
+        $winnersByCategory = [];
         $totalParticipants = 0;
+        $stageWinnersPublished = NatalCheckin::isStageWinnersPublished();
 
         if (Schema::hasTable('natal_checkins')) {
             $checkins = NatalCheckin::with(['members', 'school'])
@@ -368,17 +436,32 @@ class NatalEventAdminController extends Controller
                 ->limit(60)
                 ->get();
 
-            $winners = NatalCheckin::with(['members', 'school'])
-                ->where('event_year', $eventYear)
-                ->whereNotNull('winner_category')
-                ->latest('updated_at')
-                ->get();
+            if ($stageWinnersPublished) {
+                $rawWinners = NatalCheckin::with(['members', 'school'])
+                    ->where('event_year', $eventYear)
+                    ->whereNotNull('winner_category')
+                    ->latest('updated_at')
+                    ->get();
+
+                $orderedKeys = array_keys(NatalCheckin::PRIMARY_WINNER_CATEGORIES);
+                foreach ($rawWinners as $w) {
+                    $baseKey = preg_replace('/_(like|system)$/', '', (string) $w->winner_category);
+                    if (!isset($winnersByCategory[$baseKey])) {
+                        $winnersByCategory[$baseKey] = $w;
+                    }
+                }
+                foreach ($orderedKeys as $k) {
+                    if (isset($winnersByCategory[$k])) {
+                        $winners->push($winnersByCategory[$k]);
+                    }
+                }
+            }
 
             $students = NatalCheckinMember::where('event_year', $eventYear)->where('member_type', 'student')->distinct('student_id')->count('student_id');
             $employees = NatalCheckinMember::where('event_year', $eventYear)->where('member_type', 'employee')->distinct('employee_id')->count('employee_id');
             $totalParticipants = $students + $employees;
         }
 
-        return view('natal.panggung', compact('eventYear', 'checkins', 'winners', 'totalParticipants'));
+        return view('natal.panggung', compact('eventYear', 'checkins', 'winners', 'winnersByCategory', 'stageWinnersPublished', 'totalParticipants'));
     }
 }
