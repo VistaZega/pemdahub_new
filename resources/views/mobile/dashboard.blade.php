@@ -367,73 +367,88 @@
     </div>
     @endif
 
-    @if(\App\Services\CirclePointService::isSpaceActive())
-    <!-- 🌟 Top Stories Bar: Kanal & Squad Pembda Space -->
-    <div class="bg-white/80 backdrop-blur-md p-3 rounded-2xl border-2 border-slate-200/80 shadow-xs space-y-2">
+    {{-- 🌸 Top Stories & Komunitas Bar: Kilas & Squad PembdaCIRCLE --}}
+    <div class="bg-white/90 backdrop-blur-md p-3 rounded-2xl border-2 border-pink-200/80 shadow-xs space-y-2">
         <div class="flex items-center justify-between px-0.5">
             <h3 class="text-[11px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                 <span class="relative flex h-2.5 w-2.5">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-pink-500"></span>
                 </span>
-                <span>Space Channel & Squad</span>
+                <span>Kilas & Komunitas Circle</span>
             </h3>
-            <a href="{{ route('mobile.space.index') }}" class="text-[10px] font-black text-purple-600 hover:text-purple-700 flex items-center gap-1">
-                <span>Buka Space</span> <i class="fa-solid fa-chevron-right text-[8px]"></i>
+            <a href="{{ route('circle.feed') }}" class="text-[10px] font-black text-pink-600 hover:text-pink-700 flex items-center gap-1">
+                <span>Buka Circle</span> <i class="fa-solid fa-chevron-right text-[8px]"></i>
             </a>
         </div>
 
-        <div class="flex items-center gap-3.5 overflow-x-auto pb-1 pt-1 px-0.5 no-scrollbar scroll-smooth">
-            <!-- Lobi Utama Bubble -->
-            <a href="{{ route('mobile.space.index') }}" class="flex flex-col items-center gap-1.5 shrink-0 group">
-                <div class="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr from-purple-600 via-pink-500 to-amber-400 shadow-md group-hover:scale-110 transition-all duration-300 relative">
-                    <div class="w-full h-full rounded-[14px] bg-gradient-to-tr from-slate-900 to-indigo-900 flex items-center justify-center text-2xl shadow-inner border border-white/20">
-                        🏛️
+        <div class="flex items-center gap-3 overflow-x-auto pb-1 pt-1 px-0.5 no-scrollbar scroll-smooth">
+            <!-- Beranda / FYP Circle Bubble -->
+            <a href="{{ route('circle.feed') }}" class="flex flex-col items-center gap-1.5 shrink-0 group">
+                <div class="w-14 h-14 rounded-2xl p-[2.5px] pastel-story-ring shadow-md group-hover:scale-105 transition-all duration-300 relative">
+                    <div class="w-full h-full rounded-[13px] bg-gradient-to-tr from-pink-600 via-rose-500 to-amber-400 flex items-center justify-center text-2xl text-white shadow-inner border border-white/40">
+                        ✨
                     </div>
                     <span class="absolute -top-1 -right-1 flex h-3 w-3">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border border-white"></span>
                     </span>
                 </div>
-                <span class="text-[10px] font-black text-slate-800 tracking-tight max-w-[68px] truncate text-center">Lobi Utama</span>
+                <span class="text-[10px] font-black text-slate-800 tracking-tight max-w-[68px] truncate text-center">Feed FYP</span>
             </a>
 
-            @if(isset($spaceGroups) && count($spaceGroups) > 0)
-                @foreach($spaceGroups as $grp)
+            <!-- Kilas / Stories 24 Jam Aktif -->
+            @if(isset($circleStories) && $circleStories->isNotEmpty())
+                @foreach($circleStories as $story)
                     @php
-                        $isNew = $grp->latestThread && $grp->latestThread->created_at && $grp->latestThread->created_at->gt(now()->subDays(2));
-                        $grpIcon = match($grp->type ?? '') {
-                            'classroom' => '👥',
-                            'broadcast' => '📢',
-                            'extracurricular' => '🎨',
-                            'subject' => '📖',
-                            default => '💬'
-                        };
-                        $ringColor = match($grp->type ?? '') {
-                            'classroom' => 'from-emerald-400 via-teal-500 to-blue-500',
-                            'broadcast' => 'from-rose-500 via-pink-500 to-amber-400',
-                            'extracurricular' => 'from-amber-400 via-orange-500 to-rose-500',
-                            'subject' => 'from-blue-500 via-indigo-500 to-purple-500',
-                            default => 'from-purple-500 via-indigo-500 to-blue-400'
-                        };
+                        $storyUser = $story->user;
+                        $storyName = $storyUser?->circleProfile?->nickname ?? explode(' ', $storyUser?->name ?? 'Warga')[0];
+                        $storyMedia = $story->media?->first();
+                        $storyAvatar = $storyMedia && $storyMedia->media_type === 'image'
+                            ? $storyMedia->thumbnail_url
+                            : ($storyUser?->avatar_url ?? 'https://ui-avatars.com/api/?name=' . urlencode($storyName) . '&background=ec4899&color=fff&bold=true');
                     @endphp
-                    <a href="{{ route('mobile.space.group.show', $grp->id) }}" class="flex flex-col items-center gap-1.5 shrink-0 group relative">
-                        <div class="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr {{ $ringColor }} shadow-md group-hover:scale-110 transition-all duration-300">
-                            <div class="w-full h-full rounded-[14px] bg-white flex items-center justify-center text-2xl text-slate-800 font-black border border-slate-100 shadow-inner">
-                                {{ $grpIcon }}
+                    <a href="{{ route('circle.feed', ['post' => $story->id]) }}" class="flex flex-col items-center gap-1.5 shrink-0 group relative">
+                        <div class="w-14 h-14 rounded-full p-[2.5px] pastel-story-ring shadow-md group-hover:scale-105 transition-all duration-300">
+                            <div class="w-full h-full rounded-full p-0.5 bg-white overflow-hidden">
+                                <img src="{{ $storyAvatar }}" alt="{{ $storyName }}"
+                                     onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($storyName) }}&background=ec4899&color=fff&bold=true';"
+                                     class="w-full h-full rounded-full object-cover">
                             </div>
                         </div>
-                        @if($isNew)
-                            <span class="absolute top-0 right-0 w-3.5 h-3.5 bg-rose-500 border-2 border-white rounded-full flex items-center justify-center text-[7px] text-white font-black">!</span>
-                        @endif
-                        <span class="text-[10px] font-black text-slate-800 tracking-tight max-w-[68px] truncate text-center">{{ $grp->name }}</span>
+                        <span class="absolute top-0 right-0 px-1 py-0.2 rounded-full bg-pink-600 text-white text-[7px] font-black border border-white shadow-2xs">KILAS</span>
+                        <span class="text-[10px] font-black text-slate-800 tracking-tight max-w-[68px] truncate text-center">{{ $storyName }}</span>
+                    </a>
+                @endforeach
+            @endif
+
+            <!-- Komunitas & Squad PembdaCIRCLE -->
+            @if(isset($circleCommunities) && $circleCommunities->isNotEmpty())
+                @foreach($circleCommunities as $comm)
+                    @php
+                        $commMeta = \App\Models\CircleCommunity::TYPES[$comm->type ?? 'squad'] ?? \App\Models\CircleCommunity::TYPES['squad'];
+                        $commIcon = $comm->icon ?: ($commMeta['icon'] ?? '🌟');
+                        $ringColor = match($comm->type ?? '') {
+                            'class' => 'from-sky-400 via-blue-500 to-indigo-500',
+                            'sanggar' => 'from-pink-500 via-rose-500 to-amber-400',
+                            'extracurricular' => 'from-amber-400 via-orange-500 to-rose-500',
+                            'vocation' => 'from-purple-500 via-fuchsia-500 to-indigo-500',
+                            'teachers' => 'from-teal-400 via-emerald-500 to-sky-500',
+                            default => 'from-pink-400 via-purple-500 to-sky-400'
+                        };
+                    @endphp
+                    <a href="{{ route('circle.feed', ['community' => $comm->slug]) }}" class="flex flex-col items-center gap-1.5 shrink-0 group relative">
+                        <div class="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr {{ $ringColor }} shadow-md group-hover:scale-105 transition-all duration-300">
+                            <div class="w-full h-full rounded-[14px] bg-white flex items-center justify-center text-2xl text-slate-800 font-black border border-slate-100 shadow-inner">
+                                {{ $commIcon }}
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-black text-slate-800 tracking-tight max-w-[68px] truncate text-center">{{ $comm->name }}</span>
                     </a>
                 @endforeach
             @endif
         </div>
     </div>
-
-    @endif
 
     <!-- 💼 Workspace Duty Switcher Bar (Khusus Guru / Pegawai dengan Multi-Tugas) -->
     @if($isTeacherRole && count($availableDuties ?? []) > 1)
@@ -484,13 +499,13 @@
         <!-- GRID 1: SISWA -->
         @if($isStudentRole)
         <div class="grid grid-cols-4 sm:grid-cols-5 gap-y-3.5 gap-x-2">
-            <!-- Space -->
-            <a href="{{ route('mobile.space.index') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
-                <div class="w-12 h-12 rounded-full clay-purple flex items-center justify-center text-xl text-white shadow-md border-2 border-white/60 relative group-hover:scale-110 transition">
+            <!-- PembdaCIRCLE -->
+            <a href="{{ route('circle.feed') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
+                <div class="w-12 h-12 rounded-full clay-pink flex items-center justify-center text-xl text-white shadow-md border-2 border-white/60 relative group-hover:scale-110 transition">
                     <span class="absolute -top-0.5 -right-0.5 px-1 rounded-full bg-rose-500 text-white text-[7px] font-black animate-pulse shadow-sm">LIVE</span>
-                    💬
+                    ✨
                 </div>
-                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Space</span>
+                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Circle</span>
             </a>
 
             <!-- Jadwal -->
@@ -533,13 +548,13 @@
                 <span class="text-[10px] font-black text-slate-800 text-center leading-none">LMS</span>
             </a>
 
-            <!-- Games STEAM (PembdaCHALLENGE) -->
-            <a href="{{ route('mobile.space.index', ['tab' => 'challenge']) }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
+            <!-- Arena Interaktif PembdaCIRCLE -->
+            <a href="{{ route('circle.feed', ['tab' => 'interactive']) }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
                 <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-400 flex items-center justify-center text-xl text-slate-900 shadow-md border-2 border-white/80 relative group-hover:scale-110 transition">
-                    <span class="absolute -top-1 -right-1 px-1 rounded-full bg-rose-500 text-white text-[7px] font-black animate-pulse shadow-xs">+50</span>
+                    <span class="absolute -top-1 -right-1 px-1 rounded-full bg-rose-500 text-white text-[7px] font-black animate-pulse shadow-xs">+15</span>
                     🎮
                 </div>
-                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Games</span>
+                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Arena</span>
             </a>
 
             <!-- Absensi -->
@@ -599,12 +614,12 @@
         <!-- GRID 2: ORANG TUA -->
         @elseif($isParentRole)
         <div class="grid grid-cols-4 sm:grid-cols-5 gap-y-3.5 gap-x-2">
-            <!-- Space -->
-            <a href="{{ route('mobile.space.index') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
-                <div class="w-12 h-12 rounded-full clay-purple flex items-center justify-center text-xl text-white shadow-md border-2 border-white/60 relative group-hover:scale-110 transition">
-                    💬
+            <!-- PembdaCIRCLE (Orang Tua) -->
+            <a href="{{ route('circle.feed') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
+                <div class="w-12 h-12 rounded-full clay-pink flex items-center justify-center text-xl text-white shadow-md border-2 border-white/60 relative group-hover:scale-110 transition">
+                    ✨
                 </div>
-                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Space</span>
+                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Circle</span>
             </a>
 
             <!-- Nilai Ananda -->
@@ -667,13 +682,13 @@
         <!-- GRID 3: GURU & PEGAWAI (Disesuaikan berdasarkan activeDuty) -->
         @else
         <div class="grid grid-cols-4 sm:grid-cols-5 gap-y-3.5 gap-x-2">
-            <!-- Space (Always available) -->
-            <a href="{{ route('mobile.space.index') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
-                <div class="w-12 h-12 rounded-full clay-purple flex items-center justify-center text-xl text-white shadow-md border-2 border-white/60 relative group-hover:scale-110 transition">
+            <!-- PembdaCIRCLE (Always available) -->
+            <a href="{{ route('circle.feed') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
+                <div class="w-12 h-12 rounded-full clay-pink flex items-center justify-center text-xl text-white shadow-md border-2 border-white/60 relative group-hover:scale-110 transition">
                     <span class="absolute -top-0.5 -right-0.5 px-1 rounded-full bg-rose-500 text-white text-[7px] font-black animate-pulse shadow-sm">LIVE</span>
-                    💬
+                    ✨
                 </div>
-                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Space</span>
+                <span class="text-[10px] font-black text-slate-800 text-center leading-none">Circle</span>
             </a>
 
             {{-- 1. DUTY: WALI KELAS --}}
@@ -964,12 +979,12 @@
                     <span class="text-[10px] font-black text-slate-800 text-center leading-none">Prestasi</span>
                 </a>
 
-                <!-- PembdaSPACE -->
-                <a href="{{ route('mobile.space.index') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
-                    <div class="w-12 h-12 rounded-full clay-purple flex items-center justify-center text-xl text-yellow-300 shadow-md border-2 border-white/60 group-hover:scale-110 transition">
-                        ⚡
+                <!-- PembdaCIRCLE -->
+                <a href="{{ route('circle.feed') }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
+                    <div class="w-12 h-12 rounded-full clay-pink flex items-center justify-center text-xl text-white shadow-md border-2 border-white/60 group-hover:scale-110 transition">
+                        ✨
                     </div>
-                    <span class="text-[10px] font-black text-slate-800 text-center leading-none">PembdaSPACE</span>
+                    <span class="text-[10px] font-black text-slate-800 text-center leading-none">PembdaCIRCLE</span>
                 </a>
 
                 <!-- Profil Pegawai -->
@@ -1046,12 +1061,12 @@
                     <span class="text-[10px] font-black text-slate-800 text-center leading-none">Catatan</span>
                 </a>
 
-                <!-- Games STEAM (PembdaCHALLENGE) -->
-                <a href="{{ route('mobile.space.index', ['tab' => 'challenge']) }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
+                <!-- Arena Interaktif PembdaCIRCLE -->
+                <a href="{{ route('circle.feed', ['tab' => 'interactive']) }}" class="flex flex-col items-center gap-1 group transition active:scale-95">
                     <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-400 flex items-center justify-center text-xl text-slate-900 shadow-md border-2 border-white/80 group-hover:scale-110 transition">
                         🎮
                     </div>
-                    <span class="text-[10px] font-black text-slate-800 text-center leading-none">Games</span>
+                    <span class="text-[10px] font-black text-slate-800 text-center leading-none">Arena</span>
                 </a>
 
                 <!-- Ekskul -->
@@ -1131,66 +1146,112 @@
 
 
 
-    <!-- 🗳️ Poling Interaktif Pembda Space -->
-    @if(isset($activePollThread) && $activePollThread && $activePollThread->poll)
+    {{-- 🗳️ Poling Interaktif PembdaCIRCLE --}}
+    @if(isset($activeCirclePollPost) && $activeCirclePollPost && $activeCirclePollPost->poll)
     @php
-        $poll = $activePollThread->poll;
-        $totalVotes = $poll->options->sum('votes_count');
-        $userVotedOptionId = \App\Models\ForumPollVote::where('forum_poll_id', $poll->id)->where('user_id', Auth::id())->value('forum_poll_option_id');
+        $circlePoll = $activeCirclePollPost->poll;
+        $totalVotes = $circlePoll->totalVotes();
+        $userVotedOptionId = $circlePoll->hasVoted(Auth::id(), request()->ip());
+        $pollAuthorName = $activeCirclePollPost->user?->circleProfile?->nickname ?? ($activeCirclePollPost->user?->name ?? 'PembdaHUB');
     @endphp
-    <div class="clay-purple p-4.5 space-y-3 relative overflow-hidden shadow-lg border-2 border-purple-300" id="dashboard-poll-card">
+    <div x-data="{
+            votedOptionId: {{ $userVotedOptionId ? (int) $userVotedOptionId : 'null' }},
+            totalVotes: {{ (int) $totalVotes }},
+            isVoting: false,
+            options: {{ Js::from($circlePoll->options->map(fn($o) => [
+                'id' => $o->id,
+                'option_text' => $o->option_text,
+                'votes_count' => $o->votes_count,
+                'percentage' => $o->percentage(),
+                'is_selected' => $userVotedOptionId == $o->id,
+            ])) }},
+            async vote(optId) {
+                if (this.votedOptionId || this.isVoting) return;
+                this.isVoting = true;
+                try {
+                    const res = await fetch('{{ route('circle.poll.vote') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({
+                            circle_poll_id: {{ $circlePoll->id }},
+                            circle_poll_option_id: optId
+                        })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.status === 'success') {
+                        this.votedOptionId = data.voted_option_id;
+                        this.totalVotes = data.total_votes;
+                        this.options = data.options;
+                    } else {
+                        Swal.fire({ icon: 'info', title: 'Informasi', text: data.message || 'Gagal mencatat suara.', confirmButtonColor: '#ec4899' });
+                    }
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    this.isVoting = false;
+                }
+            }
+         }"
+         class="clay-purple p-4.5 space-y-3 relative overflow-hidden shadow-lg border-2 border-purple-300" id="dashboard-poll-card">
         <div class="flex items-center justify-between">
             <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[9px] font-black uppercase tracking-wider border border-white/30">
-                🗳️ Poling Interaktif Space
+                🗳️ Jajak Pendapat PembdaCIRCLE
             </span>
             <span class="text-[10px] font-extrabold text-purple-100">
-                <i class="fa-solid fa-users text-amber-300 mr-1"></i><span id="poll-total-votes">{{ $totalVotes }}</span> Suara
+                <i class="fa-solid fa-users text-amber-300 mr-1"></i><span x-text="totalVotes">{{ $totalVotes }}</span> Suara
             </span>
         </div>
 
         <div>
-            <h4 class="text-xs font-black text-white leading-snug">{{ $activePollThread->title }}</h4>
+            <h4 class="text-xs font-black text-white leading-snug">{{ $circlePoll->question }}</h4>
             <p class="text-[10px] text-purple-100/90 font-bold mt-0.5 flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
-                <span>Oleh: {{ $activePollThread->user->name ?? 'Pembda HUB' }}</span>
+                <span>Oleh: {{ $pollAuthorName }}</span>
             </p>
         </div>
 
-        <form onsubmit="submitDashboardPoll(event, {{ $poll->id }})" class="space-y-2 pt-1">
-            @csrf
-            <div class="space-y-1.5" id="poll-options-container">
-                @foreach($poll->options as $opt)
-                    @php
-                        $pct = $totalVotes > 0 ? round(($opt->votes_count / $totalVotes) * 100) : 0;
-                        $isChecked = $userVotedOptionId == $opt->id;
-                    @endphp
-                    <label class="block p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 cursor-pointer transition relative overflow-hidden">
-                        <!-- Progress Bar Fill -->
-                        <div class="absolute left-0 top-0 bottom-0 bg-white/25 transition-all duration-500 rounded-xl" style="width: {{ $pct }}%"></div>
-                        
-                        <div class="flex items-center justify-between relative z-10 text-[11px] font-bold text-white">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <input type="radio" name="option_id" value="{{ $opt->id }}" {{ $isChecked ? 'checked' : '' }} class="w-4 h-4 text-purple-600 focus:ring-0 accent-amber-300 cursor-pointer">
-                                <span class="truncate">{{ $opt->option_text }}</span>
+        <div class="space-y-1.5 pt-1">
+            <template x-for="opt in options" :key="opt.id">
+                <div>
+                    <template x-if="!votedOptionId">
+                        <button type="button" @click="vote(opt.id)" :disabled="isVoting"
+                                class="w-full text-left p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-[11px] font-bold text-white flex items-center justify-between transition active:scale-98">
+                            <span class="truncate pr-2" x-text="opt.option_text"></span>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-amber-300 shrink-0"></i>
+                        </button>
+                    </template>
+
+                    <template x-if="votedOptionId">
+                        <div class="p-2.5 rounded-xl bg-white/10 border cursor-default relative overflow-hidden"
+                             :class="opt.is_selected ? 'border-amber-300 ring-1 ring-amber-300' : 'border-white/20'">
+                            <div class="absolute left-0 top-0 bottom-0 bg-white/25 transition-all duration-500 rounded-xl" :style="'width: ' + opt.percentage + '%'"></div>
+                            <div class="flex items-center justify-between relative z-10 text-[11px] font-bold text-white">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <template x-if="opt.is_selected">
+                                        <i class="fa-solid fa-circle-check text-amber-300 text-xs shrink-0"></i>
+                                    </template>
+                                    <span class="truncate" x-text="opt.option_text"></span>
+                                </div>
+                                <span class="text-[10px] font-black text-amber-300 ml-2 shrink-0" x-text="opt.percentage + '% (' + opt.votes_count + ')'"></span>
                             </div>
-                            <span class="text-[10px] font-black text-amber-300 ml-2 shrink-0">{{ $pct }}% ({{ $opt->votes_count }})</span>
                         </div>
-                    </label>
-                @endforeach
-            </div>
+                    </template>
+                </div>
+            </template>
+        </div>
 
-            <div class="flex items-center justify-between pt-1">
-                <button type="submit" class="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-[11px] rounded-xl shadow-md transition active:scale-95 flex items-center gap-1.5">
-                    <i class="fa-solid fa-check-to-slot"></i>
-                    <span>Kirim Suara</span>
-                </button>
-                <a href="{{ route('mobile.space.show', $activePollThread->id) }}" class="text-[10px] font-extrabold text-purple-100 hover:underline">
-                    Lihat Diskusi <i class="fa-solid fa-arrow-right text-[8px]"></i>
-                </a>
-            </div>
-        </form>
+        <div class="flex items-center justify-between pt-1">
+            <span class="text-[10px] font-bold text-purple-100" x-text="votedOptionId ? '✓ Suara Anda sudah tercatat' : 'Ketuk pilihan untuk memilih'"></span>
+            <a href="{{ route('circle.feed', ['post' => $activeCirclePollPost->id]) }}" class="text-[10px] font-extrabold text-amber-200 hover:underline">
+                Lihat di Circle <i class="fa-solid fa-arrow-right text-[8px]"></i>
+            </a>
+        </div>
 
-        <!-- 📲 Download App Promo Bar (Agar Warga Lain Bisa Install PembdaHUB Mobile) -->
+        <!-- 📲 Download App Promo Bar -->
         <div class="pt-2.5 mt-1 border-t border-white/20 flex items-center justify-between gap-2">
             <div class="text-[10px] font-bold text-purple-100 flex items-center gap-1.5 min-w-0">
                 <span class="text-sm">📱</span>
@@ -1202,182 +1263,124 @@
             </a>
         </div>
     </div>
+    @else
+    <!-- 📲 Compact Download App Promo Bar -->
+    <div class="rounded-2xl p-3 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white shadow-md border-2 border-white/60 flex items-center justify-between gap-2.5">
+        <div class="text-[10px] font-bold text-white flex items-center gap-2 min-w-0">
+            <span class="text-base shrink-0">📱</span>
+            <span class="truncate">Ajak Warga PEMBDA Lain Install PembdaHUB di HP!</span>
+        </div>
+        <a href="{{ route('app.download') }}" target="_blank" class="px-3 py-1.5 bg-white text-purple-900 font-black text-[10px] rounded-xl shadow-sm hover:bg-purple-50 transition shrink-0 flex items-center gap-1 active:scale-95">
+            <i class="fa-solid fa-download text-purple-600"></i>
+            <span>Download App</span>
+        </a>
+    </div>
     @endif
 
-    <!-- Pembda Space Widget (Terbaru & Paling Rame) -->
-    <div x-data="{ spaceTab: 'terbaru' }">
+    {{-- 🌸 PembdaCIRCLE Live Feed & Media Widget (Terbaru, Populer, Galeri Media) --}}
+    <div x-data="{ circleTab: 'terbaru' }">
         <div class="flex items-center justify-between mb-2.5 px-1">
             <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                ⚡ PembdaSPACE Live Feed
+                ✨ PembdaCIRCLE Live & Media
             </h3>
-            <a href="{{ route('mobile.space.index') }}" class="text-[11px] font-black text-purple-600 hover:text-purple-700">
-                Lihat Semua <i class="fa-solid fa-arrow-right text-[9px]"></i>
+            <a href="{{ route('circle.feed') }}" class="text-[11px] font-black text-pink-600 hover:text-pink-700">
+                Buka Feed <i class="fa-solid fa-arrow-right text-[9px]"></i>
             </a>
         </div>
 
-        <!-- Tab Pills (Terbaru vs Paling Rame) -->
-        <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-200/70 rounded-2xl border-2 border-slate-300 mb-3">
-            <button @click="spaceTab = 'terbaru'"
-                    :class="spaceTab === 'terbaru' ? 'bg-purple-600 text-white border-2 border-black shadow-md font-black' : 'text-slate-600 font-extrabold hover:text-slate-900'"
-                    class="py-2 px-2 text-[11px] transition flex items-center justify-center gap-1">
-                ✨ Postingan Terbaru
+        <!-- Tab Pills (Terbaru vs Populer vs Galeri Media) -->
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 bg-pink-100/70 rounded-2xl border-2 border-pink-200 mb-3">
+            <button type="button" @click="circleTab = 'terbaru'"
+                    :class="circleTab === 'terbaru' ? 'bg-pink-600 text-white border-2 border-slate-900 shadow-sm font-black' : 'text-slate-700 font-extrabold hover:text-slate-950'"
+                    class="py-2 px-1.5 rounded-xl text-[10px] transition flex items-center justify-center gap-1">
+                ✨ Terbaru
             </button>
-            <button @click="spaceTab = 'rame'"
-                    :class="spaceTab === 'rame' ? 'bg-rose-600 text-white border-2 border-black shadow-md font-black' : 'text-slate-600 font-extrabold hover:text-slate-900'"
-                    class="py-2 px-2 text-[11px] transition flex items-center justify-center gap-1">
-                🔥 Paling Rame
+            <button type="button" @click="circleTab = 'populer'"
+                    :class="circleTab === 'populer' ? 'bg-rose-600 text-white border-2 border-slate-900 shadow-sm font-black' : 'text-slate-700 font-extrabold hover:text-slate-950'"
+                    class="py-2 px-1.5 rounded-xl text-[10px] transition flex items-center justify-center gap-1">
+                🔥 Populer
+            </button>
+            <button type="button" @click="circleTab = 'galeri'"
+                    :class="circleTab === 'galeri' ? 'bg-purple-600 text-white border-2 border-slate-900 shadow-sm font-black' : 'text-slate-700 font-extrabold hover:text-slate-950'"
+                    class="py-2 px-1.5 rounded-xl text-[10px] transition flex items-center justify-center gap-1">
+                📸 Galeri
             </button>
         </div>
 
         <!-- TAB 1: POSTINGAN TERBARU -->
-        <div x-show="spaceTab === 'terbaru'" x-transition class="space-y-3">
-            @forelse($recentDiscussions as $thread)
-                @php
-                    $authorUser = $thread->user ?? null;
-                    $authorPhoto = $authorUser?->avatar_url ?? null;
-                    if (!$authorPhoto || str_contains($authorPhoto, 'default-avatar') || str_contains($authorPhoto, 'default-student.jpg')) {
-                        if ($authorUser?->student?->photo_url) {
-                            $authorPhoto = $authorUser->student->photo_url;
-                        } elseif ($authorUser?->teacher?->photo_url) {
-                            $authorPhoto = $authorUser->teacher->photo_url;
-                        } else {
-                            $authorPhoto = 'https://ui-avatars.com/api/?name=' . urlencode($authorUser?->name ?? 'User') . '&background=7c3aed&color=fff&bold=true';
-                        }
-                    }
-                    $userLiked = $thread->likes ? $thread->likes->contains('user_id', Auth::id()) : false;
-                @endphp
-                <div class="clay-card p-4.5 space-y-2 bg-white border-2 border-slate-200 hover:border-purple-300 transition">
-                    <!-- Top Category & Time Badge -->
-                    <div class="flex items-center justify-between">
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black rounded-full bg-purple-100 text-purple-800 border border-purple-200">
-                            #💬 {{ $thread->group->name ?? ($thread->category_label ?? $thread->category ?? 'Lobi Utama') }}
-                        </span>
-                        <span class="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                            <i class="fa-regular fa-clock text-purple-500"></i>
-                            {{ $thread->created_at ? $thread->created_at->diffForHumans() : '-' }}
-                        </span>
-                    </div>
-
-                    <!-- Post Title & Content Preview -->
-                    <a href="{{ route('mobile.space.show', $thread->id) }}" class="block space-y-1 group">
-                        <h4 class="text-xs font-black text-slate-900 leading-snug group-hover:text-purple-600 transition">{{ $thread->title }}</h4>
-                        <p class="text-[11px] text-slate-600 line-clamp-2 leading-relaxed font-semibold">{{ Str::limit(strip_tags($thread->content), 85) }}</p>
-                    </a>
-
-                    <!-- Footer: Author & Interactive Action Buttons -->
-                    <div class="flex items-center justify-between text-[10px] text-slate-500 pt-2.5 border-t border-slate-100 font-extrabold">
-                        <span class="text-slate-700 flex items-center gap-1.5 min-w-0 truncate">
-                            <img src="{{ $authorPhoto }}" alt="{{ $authorUser?->name }}"
-                                 onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($authorUser?->name ?? 'User') }}&background=7c3aed&color=fff&bold=true';"
-                                 class="w-5 h-5 rounded-full object-cover border border-purple-200 shrink-0">
-                            <span class="truncate font-black text-slate-800 uppercase tracking-tight text-[10px]">{{ $thread->user->name ?? 'Anonim' }}</span>
-                            @if($authorUser?->ekskul_flair)
-                            <span class="text-[8px] font-black px-1.5 py-0.2 rounded-full border shrink-0 {{ $authorUser->ekskul_flair['badge_css'] }}" title="{{ $authorUser->ekskul_flair['label'] }}">
-                                {{ $authorUser->ekskul_flair['short_label'] }}
-                            </span>
-                            @endif
-                        </span>
-                        <div class="flex items-center space-x-2 shrink-0">
-                            <!-- Direct Like Button (AJAX) -->
-                            <button type="button" 
-                                    onclick="toggleDashboardLike({{ $thread->id }}, this)" 
-                                    class="like-btn px-2.5 py-1 rounded-xl transition flex items-center gap-1 text-[10px] {{ $userLiked ? 'bg-rose-50 text-rose-600 border border-rose-200 font-black' : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600 font-bold' }}">
-                                <i class="{{ $userLiked ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart' }}"></i>
-                                <span class="like-count">{{ $thread->likes_count ?? count($thread->likes ?? []) }}</span>
-                            </button>
-
-                            <!-- Direct Comment Button -->
-                            <a href="{{ route('mobile.space.show', $thread->id) }}" 
-                               class="px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition flex items-center gap-1 text-[10px] font-black">
-                                <i class="fa-regular fa-comment"></i>
-                                <span>{{ $thread->replies_count ?? count($thread->replies ?? []) }}</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
+        <div x-show="circleTab === 'terbaru'" x-transition class="space-y-3">
+            @forelse($recentCirclePosts ?? [] as $post)
+                @include('mobile.partials.circle_feed_card', ['post' => $post, 'isPopular' => false])
             @empty
-                <div class="clay-card p-6 text-center text-slate-500 text-xs font-bold">
-                    Belum ada postingan terbaru di PembdaSPACE.
+                <div class="clay-card p-6 text-center text-slate-500 text-xs font-bold space-y-2">
+                    <p>Belum ada postingan terbaru di PembdaCIRCLE.</p>
+                    <a href="{{ route('circle.feed') }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-600 text-white text-[11px] font-black">
+                        ✨ Buat Postingan Pertama
+                    </a>
                 </div>
             @endforelse
         </div>
 
-        <!-- TAB 2: POSTINGAN PALING RAME -->
-        <div x-show="spaceTab === 'rame'" x-transition class="space-y-3">
-            @forelse($popularDiscussions as $thread)
-                @php
-                    $authorUser = $thread->user ?? null;
-                    $authorPhoto = $authorUser?->avatar_url ?? null;
-                    if (!$authorPhoto || str_contains($authorPhoto, 'default-avatar') || str_contains($authorPhoto, 'default-student.jpg')) {
-                        if ($authorUser?->student?->photo_url) {
-                            $authorPhoto = $authorUser->student->photo_url;
-                        } elseif ($authorUser?->teacher?->photo_url) {
-                            $authorPhoto = $authorUser->teacher->photo_url;
-                        } else {
-                            $authorPhoto = 'https://ui-avatars.com/api/?name=' . urlencode($authorUser?->name ?? 'User') . '&background=e11d48&color=fff&bold=true';
-                        }
-                    }
-                    $userLiked = $thread->likes ? $thread->likes->contains('user_id', Auth::id()) : false;
-                @endphp
-                <div class="clay-card p-4.5 space-y-2 bg-white border-2 border-rose-100 hover:border-rose-300 transition">
-                    <!-- Top Category, Hot Badge & Time -->
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-1.5">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black rounded-full bg-rose-100 text-rose-800 border border-rose-200">
-                                🔥 Paling Rame
-                            </span>
-                            <span class="text-[9px] font-extrabold text-slate-500">
-                                #{{ $thread->group->name ?? ($thread->category_label ?? $thread->category ?? 'Diskusi') }}
-                            </span>
-                        </div>
-                        <span class="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                            <i class="fa-regular fa-clock text-rose-500"></i>
-                            {{ $thread->created_at ? $thread->created_at->diffForHumans() : '-' }}
-                        </span>
-                    </div>
-
-                    <!-- Post Title & Content Preview -->
-                    <a href="{{ route('mobile.space.show', $thread->id) }}" class="block space-y-1 group">
-                        <h4 class="text-xs font-black text-slate-900 leading-snug group-hover:text-rose-600 transition">{{ $thread->title }}</h4>
-                        <p class="text-[11px] text-slate-600 line-clamp-2 leading-relaxed font-semibold">{{ Str::limit(strip_tags($thread->content), 85) }}</p>
-                    </a>
-
-                    <!-- Footer: Author & Interactive Action Buttons -->
-                    <div class="flex items-center justify-between text-[10px] text-slate-500 pt-2.5 border-t border-slate-100 font-extrabold">
-                        <span class="text-slate-700 flex items-center gap-1.5 min-w-0 truncate">
-                            <img src="{{ $authorPhoto }}" alt="{{ $authorUser?->name }}"
-                                 onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($authorUser?->name ?? 'User') }}&background=e11d48&color=fff&bold=true';"
-                                 class="w-5 h-5 rounded-full object-cover border border-rose-200 shrink-0">
-                            <span class="truncate font-black text-slate-800 uppercase tracking-tight text-[10px]">{{ $thread->user->name ?? 'Anonim' }}</span>
-                            @if($authorUser?->ekskul_flair)
-                            <span class="text-[8px] font-black px-1.5 py-0.2 rounded-full border shrink-0 {{ $authorUser->ekskul_flair['badge_css'] }}" title="{{ $authorUser->ekskul_flair['label'] }}">
-                                {{ $authorUser->ekskul_flair['short_label'] }}
-                            </span>
-                            @endif
-                        </span>
-                        <div class="flex items-center space-x-2 shrink-0">
-                            <!-- Direct Like Button (AJAX) -->
-                            <button type="button" 
-                                    onclick="toggleDashboardLike({{ $thread->id }}, this)" 
-                                    class="like-btn px-2.5 py-1 rounded-xl transition flex items-center gap-1 text-[10px] {{ $userLiked ? 'bg-rose-50 text-rose-600 border border-rose-200 font-black' : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600 font-bold' }}">
-                                <i class="{{ $userLiked ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart' }}"></i>
-                                <span class="like-count">{{ $thread->likes_count ?? count($thread->likes ?? []) }}</span>
-                            </button>
-
-                            <!-- Direct Comment Button -->
-                            <a href="{{ route('mobile.space.show', $thread->id) }}" 
-                               class="px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition flex items-center gap-1 text-[10px] font-black">
-                                <i class="fa-regular fa-comment"></i>
-                                <span>{{ $thread->replies_count ?? count($thread->replies ?? []) }}</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
+        <!-- TAB 2: POSTINGAN POPULER / MENYALA -->
+        <div x-show="circleTab === 'populer'" x-transition class="space-y-3" style="display: none;">
+            @forelse($popularCirclePosts ?? [] as $post)
+                @include('mobile.partials.circle_feed_card', ['post' => $post, 'isPopular' => true])
             @empty
                 <div class="clay-card p-6 text-center text-slate-500 text-xs font-bold">
-                    Belum ada postingan ramai di PembdaSPACE.
+                    Belum ada postingan populer di PembdaCIRCLE.
                 </div>
             @endforelse
+        </div>
+
+        <!-- TAB 3: GALERI MEDIA FOTO & VIDEO -->
+        <div x-show="circleTab === 'galeri'" x-transition style="display: none;">
+            @if(isset($mediaCirclePosts) && $mediaCirclePosts->isNotEmpty())
+                <div class="grid grid-cols-2 gap-2.5">
+                    @foreach($mediaCirclePosts as $mPost)
+                        @php
+                            $firstMedia = $mPost->media->whereIn('media_type', ['image', 'video'])->first();
+                            $mAuthor = $mPost->user?->circleProfile?->nickname ?? explode(' ', $mPost->user?->name ?? 'Warga')[0];
+                            $mUrl = route('circle.feed', array_filter(['post' => $mPost->id, 'community' => $mPost->community?->slug]));
+                            $mTotal = $mPost->media->count();
+                        @endphp
+                        @if($firstMedia)
+                            <a href="{{ $mUrl }}" class="group relative rounded-2xl overflow-hidden bg-slate-900 border-2 border-white shadow-md aspect-square block active:scale-95 transition">
+                                @if($firstMedia->media_type === 'image')
+                                    <img src="{{ $firstMedia->thumbnail_url }}" alt="{{ $mPost->title ?? $mAuthor }}"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+                                @else
+                                    <video src="{{ $firstMedia->url }}" preload="metadata" muted playsinline class="w-full h-full object-cover opacity-85"></video>
+                                    <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-pink-600/90 text-white flex items-center justify-center shadow-md border border-white">
+                                        <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                                    </span>
+                                @endif
+
+                                @if($mTotal > 1)
+                                    <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[9px] font-black backdrop-blur-xs">
+                                        📸 {{ $mTotal }}
+                                    </span>
+                                @elseif($firstMedia->media_type === 'video')
+                                    <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[9px] font-black">
+                                        🎬
+                                    </span>
+                                @endif
+
+                                <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/90 via-black/55 to-transparent text-white">
+                                    <div class="text-[10px] font-black truncate">{{ $mPost->title ?: ($mPost->content ? Str::limit(strip_tags($mPost->content), 32) : $mAuthor) }}</div>
+                                    <div class="flex items-center justify-between text-[9px] text-pink-200 font-bold mt-0.5">
+                                        <span class="truncate">{{ $mAuthor }}</span>
+                                        <span class="shrink-0">🔥 {{ $mPost->likes_count ?? 0 }}</span>
+                                    </div>
+                                </div>
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
+            @else
+                <div class="clay-card p-6 text-center text-slate-500 text-xs font-bold">
+                    Belum ada foto atau video yang dibagikan di PembdaCIRCLE.
+                </div>
+            @endif
         </div>
     </div>
 </div>
@@ -1504,31 +1507,33 @@
         );
     }
 
-    function toggleDashboardLike(threadId, btn) {
-        fetch(`/mobile/space/threads/${threadId}/like`, {
+    function toggleDashboardCircleReaction(postId, btn) {
+        fetch('{{ route('circle.react') }}', {
             method: 'POST',
             headers: {
+                'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest'
-            }
+            },
+            body: JSON.stringify({
+                circle_post_id: postId,
+                reaction_type: 'lit'
+            })
         })
         .then(res => res.json())
         .then(data => {
-            if (data.success) {
-                const countSpan = btn.querySelector('.like-count');
-                const icon = btn.querySelector('i');
-                if (countSpan) countSpan.textContent = data.likes_count;
-                if (data.liked) {
-                    btn.classList.remove('bg-slate-100', 'text-slate-600');
-                    btn.classList.add('bg-rose-50', 'text-rose-600', 'border-rose-200', 'font-black');
-                    icon.classList.remove('fa-regular');
-                    icon.classList.add('fa-solid', 'text-rose-500');
+            if (data && data.status) {
+                const countSpan = btn.querySelector('.reaction-count');
+                if (countSpan && typeof data.likes_count !== 'undefined') {
+                    countSpan.textContent = data.likes_count;
+                }
+                if (data.status === 'removed') {
+                    btn.classList.add('bg-slate-100', 'text-slate-600', 'font-bold');
+                    btn.classList.remove('bg-orange-50', 'text-orange-700', 'border', 'border-orange-300', 'font-black');
                 } else {
-                    btn.classList.add('bg-slate-100', 'text-slate-600');
-                    btn.classList.remove('bg-rose-50', 'text-rose-600', 'border-rose-200', 'font-black');
-                    icon.classList.remove('fa-solid', 'text-rose-500');
-                    icon.classList.add('fa-regular');
+                    btn.classList.remove('bg-slate-100', 'text-slate-600', 'font-bold');
+                    btn.classList.add('bg-orange-50', 'text-orange-700', 'border', 'border-orange-300', 'font-black');
                 }
             }
         })

@@ -7,14 +7,15 @@ use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
-use App\Models\ForumThread;
+use App\Models\CircleCommunity;
+use App\Models\CirclePost;
 use App\Models\LmsCourse;
 use App\Models\LmsAssignment;
 use App\Models\LmsSubmission;
 use App\Models\PklPlacement;
 use App\Models\FinalProject;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class MobileDashboardController extends Controller
 {
@@ -343,104 +344,106 @@ class MobileDashboardController extends Controller
             }
         }
 
-        // Pembda Space Engine Data: Kanal & Squad Stories Bar
-        $spaceGroups = \App\Models\ForumGroup::whereHas('members', fn($q) => $q->where('user_id', $user->id))
-            ->with(['latestThread'])
-            ->take(6)
-            ->get();
+        $circleStories = collect();
+        $circleCommunities = collect();
+        $activeCirclePollPost = null;
+        $recentCirclePosts = collect();
+        $popularCirclePosts = collect();
+        $mediaCirclePosts = collect();
 
-        if ($spaceGroups->isEmpty()) {
-            $spaceGroups = \App\Models\ForumGroup::take(6)->get();
-        }
+        if (Schema::hasTable('circle_posts')) {
+            CirclePost::expireStaleLivePosts();
 
-        // Active Poll Thread (Poling Resmi PembdaHUB oleh Super Admin dengan 5 Pilihan)
-        $activePollThread = ForumThread::where('title', 'LIKE', '%Penerapan PembdaHUB%')
-            ->whereHas('poll')
-            ->with(['poll.options', 'user', 'group'])
-            ->first();
+            // 1. Kilas / Stories 24 Jam PembdaCIRCLE
+            $rawStories = CirclePost::with(['user.circleProfile', 'media'])
+                ->where('post_type', 'story')
+                ->where('expires_at', '>', now())
+                ->latest()
+                ->take(20)
+                ->get();
 
-        if (!$activePollThread) {
-            $superAdmin = \App\Models\User::where('role', 'superadmin')->first() 
-                ?? \App\Models\User::where('name', 'LIKE', '%Admin%')->first() 
-                ?? $user;
+            foreach ($rawStories as $st) {
+                $isDuplicate = $circleStories->contains(function ($existing) use ($st) {
+                    return $existing->user_id === $st->user_id
+                        && $existing->content === $st->content
+                        && abs($existing->created_at->diffInSeconds($st->created_at)) < 120;
+                });
+                if (!$isDuplicate) {
+                    $circleStories->push($st);
+                }
+            }
+            $circleStories = $circleStories->unique('user_id')->take(10)->values();
 
-            $lobiGroup = \App\Models\ForumGroup::where('slug', 'lobi-utama')->first() ?? \App\Models\ForumGroup::first();
+            // 2. Komunitas & Squad PembdaCIRCLE milik user (fallback ke komunitas publik teramai)
+            if (Schema::hasTable('circle_communities')) {
+                $circleCommunities = $user->circleCommunities()
+                    ->with('school')
+                    ->orderByDesc('posts_count')
+                    ->orderByDesc('members_count')
+                    ->take(6)
+                    ->get();
 
-            $activePollThread = ForumThread::create([
-                'user_id' => $superAdmin->id,
-                'group_id' => $lobiGroup?->id,
-                'category' => 'pengumuman',
-                'title' => 'Bagaimana Pendapat Kamu tentang Penerapan PembdaHUB Mobile?',
-                'content' => "Halo Warga YAYASAN PEMBDA! Bagaimana kesan & pendapat kalian mengenai penggunaan aplikasi PembdaHUB Mobile saat ini? Yuk berikan suaramu!\n\n📱 Belum install aplikasi di HP? Download & install aplikasi PembdaHUB Mobile resmi via: " . route('app.download'),
-            ]);
+                if ($circleCommunities->isEmpty()) {
+                    $circleCommunities = CircleCommunity::publicVisible()
+                        ->with('school')
+                        ->orderByDesc('members_count')
+                        ->take(6)
+                        ->get();
+                }
+            }
 
-            $poll = \App\Models\ForumPoll::create([
-                'forum_thread_id' => $activePollThread->id,
-                'question' => 'Bagaimana Pendapat Kamu tentang Penerapan PembdaHUB Mobile?',
-            ]);
+            // 3. Poling Interaktif Terbaru di PembdaCIRCLE
+            if (Schema::hasTable('circle_polls')) {
+                $activeCirclePollPost = CirclePost::with(['poll.options', 'poll.votes', 'user.circleProfile', 'community'])
+                    ->active()
+                    ->publicVisible()
+                    ->whereHas('poll')
+                    ->latest()
+                    ->first();
+            }
 
-            $options = [
-                '🚀 Sangat Bagus, Canggih & Membantu',
-                '👍 Cukup Baik & Sangat Praktis',
-                '💡 Fitur Lengkap, Perlu Sosialisasi',
-                '⭐ Menarik, Ingin Ditambah Fitur Baru',
-                '🛠️ Perlu Peningkatan & Optimalisasi',
+            $circleFeedRelations = [
+                'user.circleProfile',
+                'user.student',
+                'user.teacher',
+                'user.school',
+                'community',
+                'media',
+                'reactions',
             ];
 
-            foreach ($options as $optText) {
-                \App\Models\ForumPollOption::create([
-                    'forum_poll_id' => $poll->id,
-                    'option_text' => $optText,
-                    'votes_count' => 0,
-                ]);
-            }
+            // 4. Feed Postingan Terbaru PembdaCIRCLE (beserta media & reaksi)
+            $recentCirclePosts = CirclePost::with($circleFeedRelations)
+                ->where('post_type', '!=', 'story')
+                ->active()
+                ->meaningful()
+                ->publicVisible()
+                ->latest()
+                ->take(6)
+                ->get();
 
-            $activePollThread->load(['poll.options', 'user', 'group']);
-        } else if ($activePollThread->poll) {
-            $currentOptionsCount = $activePollThread->poll->options->count();
-            if ($currentOptionsCount < 5) {
-                $missingOptions = [
-                    '🚀 Sangat Bagus, Canggih & Membantu',
-                    '👍 Cukup Baik & Sangat Praktis',
-                    '💡 Fitur Lengkap, Perlu Sosialisasi',
-                    '⭐ Menarik, Ingin Ditambah Fitur Baru',
-                    '🛠️ Perlu Peningkatan & Optimalisasi',
-                ];
+            // 5. Feed Postingan Paling Menyala / Populer di PembdaCIRCLE
+            $popularCirclePosts = CirclePost::with($circleFeedRelations)
+                ->where('post_type', '!=', 'story')
+                ->active()
+                ->meaningful()
+                ->publicVisible()
+                ->orderByDesc('likes_count')
+                ->orderByDesc('comments_count')
+                ->latest()
+                ->take(6)
+                ->get();
 
-                \App\Models\ForumPollOption::where('forum_poll_id', $activePollThread->poll->id)->delete();
-                foreach ($missingOptions as $optText) {
-                    \App\Models\ForumPollOption::create([
-                        'forum_poll_id' => $activePollThread->poll->id,
-                        'option_text' => $optText,
-                        'votes_count' => 0,
-                    ]);
-                }
-                $activePollThread->load(['poll.options']);
-            }
-
-            foreach ($activePollThread->poll->options as $opt) {
-                $realVoteCount = \App\Models\ForumPollVote::where('forum_poll_option_id', $opt->id)->count();
-                if ($opt->votes_count !== $realVoteCount) {
-                    $opt->votes_count = $realVoteCount;
-                    \App\Models\ForumPollOption::where('id', $opt->id)->update(['votes_count' => $realVoteCount]);
-                }
-            }
+            // 6. Galeri Media Foto / Video Terbaru di PembdaCIRCLE
+            $mediaCirclePosts = CirclePost::with($circleFeedRelations)
+                ->where('post_type', '!=', 'story')
+                ->active()
+                ->publicVisible()
+                ->whereHas('media', fn($mq) => $mq->whereIn('media_type', ['image', 'video']))
+                ->latest()
+                ->take(8)
+                ->get();
         }
-
-        // Recent Forum discussions (Pembda Space Terbaru)
-        $recentDiscussions = ForumThread::with(['user.student', 'user.teacher', 'group', 'likes'])
-            ->withCount(['replies', 'likes'])
-            ->latest()
-            ->take(5)
-            ->get();
-
-        // Popular Forum discussions (Pembda Space Paling Rame)
-        $popularDiscussions = ForumThread::with(['user.student', 'user.teacher', 'group', 'likes'])
-            ->withCount(['replies', 'likes'])
-            ->orderByDesc('replies_count')
-            ->latest()
-            ->take(5)
-            ->get();
 
         $dnaAnalysis = null;
         if ($student) {
@@ -464,10 +467,12 @@ class MobileDashboardController extends Controller
             'teacherAttendanceStats',
             'managementStats',
             'dutyData',
-            'recentDiscussions',
-            'popularDiscussions',
-            'spaceGroups',
-            'activePollThread',
+            'circleStories',
+            'circleCommunities',
+            'activeCirclePollPost',
+            'recentCirclePosts',
+            'popularCirclePosts',
+            'mediaCirclePosts',
             'activeCourses',
             'showPkl',
             'showProjectAkhir',

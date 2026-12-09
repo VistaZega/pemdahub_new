@@ -50,8 +50,8 @@
         </div>
     </div>
 
-    {{-- Sorotan Cerita Ekskul di PembdaSPACE --}}
-    @if(isset($showcaseThreads) && $showcaseThreads->isNotEmpty())
+    {{-- Sorotan Cerita Ekskul di PembdaCIRCLE --}}
+    @if(isset($showcaseCirclePosts) && $showcaseCirclePosts->isNotEmpty())
     <div class="space-y-2">
         <div class="flex items-center justify-between px-1">
             <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
@@ -64,14 +64,20 @@
         </div>
 
         <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
-            @foreach($showcaseThreads as $scThread)
-            <a href="{{ route('mobile.space.show', $scThread) }}" class="min-w-[220px] max-w-[240px] p-3 rounded-2xl bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 shadow-2xs space-y-1.5 shrink-0 block active:scale-95 transition">
+            @foreach($showcaseCirclePosts as $scPost)
+            @php
+                $scThumb = $scPost->media?->firstWhere('media_type', 'image')?->thumbnail_url;
+            @endphp
+            <a href="{{ route('circle.feed', array_filter(['post' => $scPost->id, 'community' => $scPost->community?->slug])) }}" class="min-w-[220px] max-w-[240px] p-3 rounded-2xl bg-gradient-to-br from-pink-50 to-amber-50/70 border border-pink-200 shadow-2xs space-y-1.5 shrink-0 block active:scale-95 transition">
+                @if($scThumb)
+                    <img src="{{ $scThumb }}" alt="{{ $scPost->title }}" class="w-full h-24 rounded-xl object-cover border border-pink-100" loading="lazy">
+                @endif
                 <div class="flex items-center gap-1.5">
-                    <span class="text-sm p-1 rounded-lg bg-white shadow-2xs">{{ $scThread->group?->icon ?? '🏆' }}</span>
-                    <span class="text-[9px] font-black text-purple-950 truncate">{{ $scThread->group?->name ?? 'Ekskul Resmi' }}</span>
+                    <span class="text-sm p-1 rounded-lg bg-white shadow-2xs">{{ $scPost->community?->icon ?? '🏆' }}</span>
+                    <span class="text-[9px] font-black text-pink-950 truncate">{{ $scPost->community?->name ?? 'Ekskul Resmi' }}</span>
                 </div>
-                <h4 class="text-[11px] font-bold text-slate-900 line-clamp-1">{{ $scThread->title }}</h4>
-                <p class="text-[10px] text-slate-500 line-clamp-1 font-medium">{{ Str::limit(strip_tags($scThread->content), 60) }}</p>
+                <h4 class="text-[11px] font-bold text-slate-900 line-clamp-1">{{ $scPost->title ?: ($scPost->event_name ?? 'Dokumentasi Ekskul') }}</h4>
+                <p class="text-[10px] text-slate-500 line-clamp-1 font-medium">{{ Str::limit(strip_tags($scPost->content), 60) }}</p>
             </a>
             @endforeach
         </div>

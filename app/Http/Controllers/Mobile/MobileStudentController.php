@@ -1130,19 +1130,23 @@ class MobileStudentController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Sorotan Update & Showcase Ekskul dari Pembda Space
-        $showcaseThreads = \App\Models\ForumThread::with(['user', 'group'])
-            ->where(function ($q) {
-                $q->whereIn('category', ['ekskul_showcase', 'ekskul_recruit'])
-                  ->orWhereHas('group', function ($gq) {
-                      $gq->where('type', 'extracurricular');
-                  });
-            })
-            ->latest()
-            ->take(4)
-            ->get();
+        // Sorotan Update & Showcase Ekskul dari PembdaCIRCLE
+        $showcaseCirclePosts = collect();
+        if (\Illuminate\Support\Facades\Schema::hasTable('circle_posts')) {
+            $showcaseCirclePosts = \App\Models\CirclePost::with(['user.circleProfile', 'community', 'media'])
+                ->active()
+                ->meaningful()
+                ->publicVisible()
+                ->where(function ($q) {
+                    $q->where('reference_type', 'ekskul_activity')
+                      ->orWhereHas('community', fn ($cq) => $cq->whereIn('type', ['extracurricular', 'sanggar']));
+                })
+                ->latest()
+                ->take(4)
+                ->get();
+        }
 
-        return view('mobile.student.ekskul', compact('student', 'myMemberships', 'availableEkskuls', 'joinedEkskulIds', 'showcaseThreads'));
+        return view('mobile.student.ekskul', compact('student', 'myMemberships', 'availableEkskuls', 'joinedEkskulIds', 'showcaseCirclePosts'));
     }
 
     /**

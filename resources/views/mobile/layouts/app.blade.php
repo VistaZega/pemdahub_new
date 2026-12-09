@@ -171,6 +171,23 @@
         .clay-btn:active {
             transform: scale(0.95);
         }
+
+        /* PembdaCIRCLE Pastel Ring & Animated Gradient Text */
+        .pastel-story-ring {
+            background: linear-gradient(135deg, #f472b6, #fbbf24, #4ade80, #38bdf8);
+        }
+        .circle-gradient-text {
+            background: linear-gradient(135deg, #ec4899 0%, #f43f5e 25%, #8b5cf6 50%, #06b6d4 75%, #ec4899 100%);
+            background-size: 300% 300%;
+            animation: circleGradientFlow 5s ease infinite;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        @keyframes circleGradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
     </style>
     @stack('styles')
 </head>
@@ -328,16 +345,7 @@
                 <span class="text-[9px] font-black tracking-tight text-pink-600">CIRCLE</span>
             </a>
 
-            @if(\App\Services\CirclePointService::isSpaceActive())
-            <!-- Tab 3: PembdaSPACE (Forum & Tanya Jawab) -->
-            <a href="{{ route('mobile.space.index') }}" 
-               class="flex flex-col items-center py-1.5 px-1.5 rounded-2xl transition duration-200 {{ request()->routeIs('mobile.space.*') ? 'text-purple-600 font-black bg-purple-50 scale-105 shadow-sm border border-purple-200' : 'text-slate-400 hover:text-slate-700' }}">
-                <i class="fa-solid fa-bolt text-base mb-0.5 {{ request()->routeIs('mobile.space.*') ? 'text-amber-500' : '' }}"></i>
-                <span class="text-[9px] font-black tracking-tight">SPACE</span>
-            </a>
-            @endif
-
-            <!-- Tab 4: LMS -->
+            <!-- Tab 3: LMS -->
             <a href="{{ route('mobile.lms.index') }}" 
                class="flex flex-col items-center py-1.5 px-2 rounded-2xl transition duration-200 {{ request()->routeIs('mobile.lms.*') ? 'text-blue-600 font-black bg-blue-50 scale-105 shadow-sm border border-blue-200' : 'text-slate-400 hover:text-slate-700' }}">
                 <i class="fa-solid fa-book-open text-base mb-0.5"></i>
