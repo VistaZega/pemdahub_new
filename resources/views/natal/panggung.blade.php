@@ -45,10 +45,10 @@
         .stage-bulb { animation: stageBulbPulse 2.2s ease-in-out infinite; }
         @media (min-width: 1024px) {
             .stage-viewport-fit {
-                height: calc(100vh - 128px);
+                height: calc(100vh - 138px);
             }
             .stage-six-grid {
-                height: calc(100vh - 128px);
+                height: calc(100vh - 138px);
                 grid-template-rows: repeat(2, minmax(0, 1fr));
             }
         }
@@ -152,32 +152,27 @@
         @else
             @php
                 $stageTabs = [
-                    'foto_pribadi_siswa_l' => ['short' => '💗 Siswa Putra',         'title' => 'Foto Pribadi • Siswa Putra',       'ribbon' => 'linear-gradient(90deg, #be185d, #ec4899)', 'border' => '#db2777', 'panel_bg' => '#fbcfe8', 'accent' => '#9d174d', 'text' => '#ffffff'],
-                    'foto_pribadi_siswa_p' => ['short' => '💙 Siswa Putri',         'title' => 'Foto Pribadi • Siswa Putri',       'ribbon' => 'linear-gradient(90deg, #1d4ed8, #3b82f6)', 'border' => '#2563eb', 'panel_bg' => '#bfdbfe', 'accent' => '#1e40af', 'text' => '#ffffff'],
-                    'foto_pribadi_guru_l'  => ['short' => '💛 Guru/Pegawai Pria',   'title' => 'Foto Pribadi • Guru/Pegawai Pria', 'ribbon' => 'linear-gradient(90deg, #a16207, #eab308)', 'border' => '#ca8a04', 'panel_bg' => '#fef08a', 'accent' => '#854d0e', 'text' => '#ffffff'],
-                    'foto_pribadi_guru_p'  => ['short' => '💜 Guru/Pegawai Wanita', 'title' => 'Foto Pribadi • Guru/Pegawai Wanita','ribbon' => 'linear-gradient(90deg, #7e22ce, #a855f7)', 'border' => '#9333ea', 'panel_bg' => '#e9d5ff', 'accent' => '#6b21a8', 'text' => '#ffffff'],
-                    'foto_grup'            => ['short' => '❤️ Foto Grup Terbaik',   'title' => 'Foto Grup Terbaik (Semua Unit)',   'ribbon' => 'linear-gradient(90deg, #b91c1c, #ef4444)', 'border' => '#dc2626', 'panel_bg' => '#fecaca', 'accent' => '#991b1b', 'text' => '#ffffff'],
-                    'pesan_terbaik'        => ['short' => '🤎 Pesan Natal Terbaik', 'title' => 'Pesan / Ucapan Natal Terbaik',     'ribbon' => 'linear-gradient(90deg, #78350f, #b45309)', 'border' => '#92400e', 'panel_bg' => '#e7d3be', 'accent' => '#78350f', 'text' => '#ffffff'],
+                    'foto_pribadi_siswa_l' => ['num' => '1', 'short' => '1. Siswa Putra',    'grid_label' => 'SISWA PUTRA',         'title' => 'Foto Pribadi Terbaik • Siswa Putra',       'ribbon' => 'linear-gradient(90deg, #9d174d, #db2777)', 'solid' => '#be185d', 'border' => '#db2777', 'panel_bg' => '#fbcfe8', 'accent' => '#831843', 'text' => '#ffffff'],
+                    'foto_pribadi_siswa_p' => ['num' => '2', 'short' => '2. Siswa Putri',    'grid_label' => 'SISWA PUTRI',         'title' => 'Foto Pribadi Terbaik • Siswa Putri',       'ribbon' => 'linear-gradient(90deg, #1e40af, #2563eb)', 'solid' => '#1d4ed8', 'border' => '#2563eb', 'panel_bg' => '#bfdbfe', 'accent' => '#1e3a8a', 'text' => '#ffffff'],
+                    'foto_pribadi_guru_l'  => ['num' => '3', 'short' => '3. Guru Pria',      'grid_label' => 'GURU / PEGAWAI PRIA', 'title' => 'Foto Pribadi Terbaik • Guru/Pegawai Pria', 'ribbon' => 'linear-gradient(90deg, #854d0e, #ca8a04)', 'solid' => '#a16207', 'border' => '#ca8a04', 'panel_bg' => '#fef08a', 'accent' => '#713f12', 'text' => '#ffffff'],
+                    'foto_pribadi_guru_p'  => ['num' => '4', 'short' => '4. Guru Wanita',    'grid_label' => 'GURU / PEGAWAI WANITA','title' => 'Foto Pribadi Terbaik • Guru/Pegawai Wanita','ribbon' => 'linear-gradient(90deg, #6b21a8, #9333ea)', 'solid' => '#7e22ce', 'border' => '#9333ea', 'panel_bg' => '#e9d5ff', 'accent' => '#581c87', 'text' => '#ffffff'],
+                    'foto_grup'            => ['num' => '5', 'short' => '5. Foto Grup',      'grid_label' => 'FOTO GRUP TERBAIK',   'title' => 'Foto Grup Terbaik (Semua Unit)',           'ribbon' => 'linear-gradient(90deg, #991b1b, #dc2626)', 'solid' => '#b91c1c', 'border' => '#dc2626', 'panel_bg' => '#fecaca', 'accent' => '#7f1d1d', 'text' => '#ffffff'],
+                    'pesan_terbaik'        => ['num' => '6', 'short' => '6. Pesan Natal',    'grid_label' => 'PESAN NATAL TERBAIK', 'title' => 'Pesan / Ucapan Natal Terbaik',             'ribbon' => 'linear-gradient(90deg, #78350f, #92400e)', 'solid' => '#78350f', 'border' => '#92400e', 'panel_bg' => '#e7d3be', 'accent' => '#451a03', 'text' => '#ffffff'],
                 ];
             @endphp
 
-            {{-- BAR TAB KATEGORI COMPACT + TAB TERAKHIR SEMUA 6 JUARA --}}
-            <div class="max-w-7xl w-full mx-auto flex flex-wrap items-center justify-center gap-1.5 shrink-0">
-                <button type="button" onclick="stepWinnerTab(-1)"
-                        class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-amber-200 text-[11px] font-black border border-amber-300/35"
-                        title="Kategori Sebelumnya">
-                    <i class="fas fa-chevron-left"></i>
-                </button>
+            {{-- BAR 7 TAB KATEGORI DI ATAS FOTO (1-6 = MASING-MASING 1 KEJUARAAN, 7 = SEMUA 6 JUARA) --}}
+            <div class="max-w-7xl w-full mx-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 sm:gap-2 shrink-0">
                 @foreach($stageTabs as $tKey => $tCfg)
                     <button type="button"
                             onclick="setWinnerTab('{{ $tKey }}')"
                             id="wTabBtn-{{ $tKey }}"
                             data-wtab="{{ $tKey }}"
                             data-border="{{ $tCfg['border'] }}"
+                            data-solid="{{ $tCfg['solid'] }}"
                             data-bg="{{ $tCfg['panel_bg'] }}"
-                            data-accent="{{ $tCfg['accent'] }}"
-                            class="wtab-btn px-3 py-1.5 rounded-lg text-[11px] font-black border-2 transition shadow-sm"
-                            style="background: rgba(15, 23, 42, 0.7); color: #f8fafc; border-color: rgba(255,255,255,0.2);">
+                            class="wtab-btn px-2.5 py-2 rounded-xl text-xs sm:text-sm lg:text-[14px] font-black border-2 transition shadow-md text-center truncate"
+                            style="background: rgba(15, 23, 42, 0.85); color: #ffffff; border-color: {{ $tCfg['border'] }};">
                         {{ $tCfg['short'] }}
                     </button>
                 @endforeach
@@ -185,31 +180,26 @@
                         onclick="setWinnerTab('all')"
                         id="wTabBtn-all"
                         data-wtab="all"
-                        data-border="#f59e0b"
+                        data-border="#fde047"
+                        data-solid="#d97706"
                         data-bg="#fef3c7"
-                        data-accent="#78350f"
-                        class="wtab-btn px-3.5 py-1.5 rounded-lg text-[11px] font-black border-2 transition shadow-sm"
-                        style="background: rgba(15, 23, 42, 0.7); color: #fde047; border-color: rgba(251, 191, 36, 0.5);">
-                    🏆 Semua 6 Juara
-                </button>
-                <button type="button" onclick="stepWinnerTab(1)"
-                        class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-amber-200 text-[11px] font-black border border-amber-300/35"
-                        title="Kategori Berikutnya">
-                    <i class="fas fa-chevron-right"></i>
+                        class="wtab-btn col-span-2 sm:col-span-4 lg:col-span-1 px-2.5 py-2 rounded-xl text-xs sm:text-sm lg:text-[14px] font-black border-2 transition shadow-md text-center truncate"
+                        style="background: rgba(15, 23, 42, 0.85); color: #fde047; border-color: #f59e0b;">
+                    7. Semua 6 Juara
                 </button>
             </div>
 
-            {{-- PANEL TAB PER KATEGORI (FULL VIEWPORT & FOTO PEMENANG DOMINAN UTUH) --}}
+            {{-- PANEL TAB 1–6 (MASING-MASING 1 KEJUARAAN — FOTO UTAMA & JUDUL KATEGORI BESAR JELAS) --}}
             @foreach($stageTabs as $tKey => $stColor)
                 @php $w = $winnersByCategory[$tKey] ?? null; @endphp
                 <div id="wTabPanel-{{ $tKey }}" class="wtab-panel hidden max-w-6xl w-full mx-auto min-h-0">
                     @if($w)
                         <div class="stage-viewport-fit rounded-3xl overflow-hidden shadow-2xl flex flex-col"
                              style="background: {{ $stColor['panel_bg'] }}; border: 3px solid {{ $stColor['border'] }}; box-shadow: 0 24px 50px rgba(0,0,0,0.55);">
-                            <div class="px-5 py-2 flex flex-wrap items-center justify-between gap-2 font-black text-xs sm:text-sm uppercase tracking-wider shrink-0"
-                                 style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }};">
+                            <div class="px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 font-black text-base sm:text-xl lg:text-2xl uppercase tracking-wide shrink-0"
+                                 style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }}; text-shadow: 0 2px 4px rgba(0,0,0,0.4);">
                                 <span>🏅 {{ $stColor['title'] }}</span>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px]" style="background: rgba(255,255,255,0.22);">JUARA NATAL {{ $eventYear }}</span>
+                                <span class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-black" style="background: rgba(0,0,0,0.32); color: #fde047; border: 1px solid rgba(253,224,71,0.45);">JUARA {{ $stColor['num'] }}/6 &bull; NATAL {{ $eventYear }}</span>
                             </div>
 
                             <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 items-stretch gap-0">
@@ -218,8 +208,8 @@
                                     <img src="{{ $w->rendered_photo_url }}" alt="{{ $w->display_names }}"
                                          class="max-h-full max-w-full w-auto h-auto object-contain rounded-2xl shadow-2xl border-2"
                                          style="border-color: {{ $stColor['border'] }};">
-                                    <div class="absolute bottom-4 right-4 w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-xl"
-                                         style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 2.5px solid #92400e;"
+                                    <div class="absolute bottom-4 right-4 w-14 h-14 rounded-full flex items-center justify-center text-3xl shadow-xl"
+                                         style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 3px solid #92400e;"
                                          title="Medali Juara">
                                         🏅
                                     </div>
@@ -227,8 +217,8 @@
 
                                 {{-- IDENTITAS & UCAPAN JUARA --}}
                                 <div class="lg:col-span-5 p-5 lg:p-6 flex flex-col justify-center space-y-3.5 overflow-y-auto">
-                                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black self-start"
-                                         style="background: {{ $stColor['border'] }}; color: #ffffff;">
+                                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-black self-start"
+                                         style="background: {{ $stColor['solid'] }}; color: #ffffff;">
                                         <span>{{ $w->checkin_type === 'grup' ? '🎅' : ($tKey === 'pesan_terbaik' ? '🔔' : '🎄') }}</span>
                                         <span>
                                             @if($tKey === 'pesan_terbaik')
@@ -240,26 +230,26 @@
                                     </div>
 
                                     <div>
-                                        <div class="text-2xl lg:text-3xl font-black leading-tight" style="color: #0f172a;">
+                                        <div class="text-2xl lg:text-4xl font-black leading-tight" style="color: #0f172a;">
                                             {{ $w->display_names }}
                                         </div>
-                                        <div class="text-sm font-extrabold mt-1" style="color: {{ $stColor['accent'] }};">
+                                        <div class="text-sm sm:text-base font-extrabold mt-1" style="color: {{ $stColor['accent'] }};">
                                             {{ $w->school?->name ?? 'Yayasan Perguruan Pembda Nias' }} &bull; {{ $w->checked_in_at?->format('H:i') }} WIB
                                         </div>
                                     </div>
 
-                                    <blockquote class="p-3.5 rounded-2xl text-sm sm:text-base lg:text-lg italic font-bold leading-relaxed shadow-inner"
-                                                style="background: rgba(255,255,255,0.72); color: #1e293b; border-left: 5px solid {{ $stColor['border'] }};">
+                                    <blockquote class="p-4 rounded-2xl text-base sm:text-lg lg:text-xl italic font-bold leading-relaxed shadow-inner"
+                                                style="background: rgba(255,255,255,0.78); color: #0f172a; border-left: 5px solid {{ $stColor['border'] }};">
                                         "{{ $w->greeting_message }}"
                                     </blockquote>
 
                                     @if($w->members->count() > 1)
                                         <div class="space-y-1">
-                                            <div class="text-[10px] font-black uppercase tracking-wider" style="color: {{ $stColor['accent'] }};">Anggota Foto Grup:</div>
-                                            <div class="flex flex-wrap gap-1">
+                                            <div class="text-xs font-black uppercase tracking-wider" style="color: {{ $stColor['accent'] }};">Anggota Foto Grup:</div>
+                                            <div class="flex flex-wrap gap-1.5">
                                                 @foreach($w->members as $m)
-                                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold"
-                                                          style="background: rgba(255,255,255,0.78); color: #0f172a; border: 1px solid {{ $stColor['border'] }};">{{ $m->member_name }}</span>
+                                                    <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold"
+                                                          style="background: rgba(255,255,255,0.82); color: #0f172a; border: 1.5px solid {{ $stColor['border'] }};">{{ $m->member_name }}</span>
                                                 @endforeach
                                             </div>
                                         </div>
@@ -271,14 +261,14 @@
                         <div class="rounded-3xl p-10 text-center space-y-2"
                              style="background: {{ $stColor['panel_bg'] }}; border: 3px solid {{ $stColor['border'] }}; color: #0f172a;">
                             <div class="text-4xl">🏅</div>
-                            <div class="text-lg font-black">{{ $stColor['title'] }}</div>
+                            <div class="text-xl font-black">{{ $stColor['title'] }}</div>
                             <p class="text-sm font-semibold opacity-80">Belum ada pemenang ditetapkan untuk kategori ini.</p>
                         </div>
                     @endif
                 </div>
             @endforeach
 
-            {{-- TAB TERAKHIR: SEMUA 6 JUARA FIT 1 LAYAR PROYEKTOR (GRID 3x2, FOTO UTAMA DOMINAN + PASTEL KONTRAS + MEDALI) --}}
+            {{-- TAB 7: SEMUA 6 JUARA FIT 1 LAYAR PROYEKTOR (TEKS KATEGORI BESAR JELAS + FOTO UTAMA + PASTEL KONTRAS + MEDALI) --}}
             <div id="wTabPanel-all" class="wtab-panel hidden max-w-7xl w-full mx-auto min-h-0">
                 <div class="stage-six-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 lg:gap-3">
                     @foreach($stageTabs as $tKey => $stColor)
@@ -287,10 +277,10 @@
                             <div class="rounded-2xl overflow-hidden shadow-xl flex flex-col min-h-0 cursor-pointer hover:scale-[1.01] transition"
                                  onclick="setWinnerTab('{{ $tKey }}')"
                                  style="background: {{ $stColor['panel_bg'] }}; border: 2.5px solid {{ $stColor['border'] }}; box-shadow: 0 14px 30px rgba(0,0,0,0.45);">
-                                <div class="px-3 py-1.5 flex items-center justify-between gap-2 font-black text-[10px] sm:text-[11px] uppercase tracking-wider shrink-0"
-                                     style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }};">
-                                    <span class="truncate">🏅 {{ $stColor['title'] }}</span>
-                                    <span class="px-1.5 py-0.2 rounded-full text-[9px] shrink-0" style="background: rgba(0,0,0,0.28); color: #fde047;">
+                                <div class="px-3.5 py-2 flex items-center justify-between gap-2 font-black text-xs sm:text-sm lg:text-[15px] uppercase tracking-wide shrink-0"
+                                     style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }}; text-shadow: 0 1px 3px rgba(0,0,0,0.4);">
+                                    <span class="truncate">🏅 {{ $stColor['grid_label'] }}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-black shrink-0" style="background: rgba(0,0,0,0.34); color: #fde047;">
                                         @if($tKey === 'pesan_terbaik')
                                             🔔 {{ $w->greeting_likes_count ?? 0 }}
                                         @else
@@ -303,15 +293,15 @@
                                     <img src="{{ $w->rendered_photo_url }}" alt="{{ $w->display_names }}"
                                          class="max-h-full max-w-full w-auto h-auto object-contain rounded-lg">
                                 </div>
-                                <div class="px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+                                <div class="px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
                                     <div class="min-w-0 flex-1">
-                                        <div class="text-xs sm:text-sm font-black leading-tight truncate" style="color: #0f172a;">{{ $w->display_names }}</div>
-                                        <div class="text-[10px] font-extrabold truncate" style="color: {{ $stColor['accent'] }};">
+                                        <div class="text-sm sm:text-base lg:text-[17px] font-black leading-tight truncate" style="color: #0f172a;">{{ $w->display_names }}</div>
+                                        <div class="text-xs sm:text-[13px] font-extrabold truncate" style="color: {{ $stColor['accent'] }};">
                                             {{ $w->school?->name ?? 'Yayasan Perguruan Pembda' }}
                                         </div>
                                     </div>
-                                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-base shadow"
-                                         style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 1.5px solid #92400e;"
+                                    <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-lg shadow"
+                                         style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 2px solid #92400e;"
                                          title="Medali Juara">
                                         🏅
                                     </div>
@@ -321,8 +311,8 @@
                             <div class="rounded-2xl p-4 flex flex-col items-center justify-center text-center min-h-0 opacity-75"
                                  style="background: {{ $stColor['panel_bg'] }}; border: 2px dashed {{ $stColor['border'] }}; color: #0f172a;">
                                 <div class="text-2xl mb-1">🏅</div>
-                                <div class="text-xs font-black">{{ $stColor['title'] }}</div>
-                                <div class="text-[10px] font-semibold">Belum ada pemenang</div>
+                                <div class="text-sm font-black">{{ $stColor['grid_label'] }}</div>
+                                <div class="text-xs font-semibold">Belum ada pemenang</div>
                             </div>
                         @endif
                     @endforeach
@@ -438,14 +428,16 @@
             document.querySelectorAll('.wtab-btn').forEach(btn => {
                 const isSelected = btn.dataset.wtab === tabKey;
                 if (isSelected) {
-                    btn.style.background = btn.dataset.bg || '#fef3c7';
-                    btn.style.borderColor = btn.dataset.border || '#f59e0b';
-                    btn.style.color = '#0f172a';
+                    btn.style.background = btn.dataset.solid || '#d97706';
+                    btn.style.borderColor = '#fde047';
+                    btn.style.color = '#ffffff';
+                    btn.style.textShadow = '0 1px 2px rgba(0,0,0,0.45)';
                     btn.style.transform = 'translateY(-1px) scale(1.03)';
                 } else {
-                    btn.style.background = 'rgba(15, 23, 42, 0.72)';
-                    btn.style.borderColor = btn.dataset.wtab === 'all' ? 'rgba(251, 191, 36, 0.5)' : 'rgba(255,255,255,0.2)';
-                    btn.style.color = btn.dataset.wtab === 'all' ? '#fde047' : '#f8fafc';
+                    btn.style.background = 'rgba(15, 23, 42, 0.85)';
+                    btn.style.borderColor = btn.dataset.border || 'rgba(255,255,255,0.28)';
+                    btn.style.color = btn.dataset.wtab === 'all' ? '#fde047' : '#ffffff';
+                    btn.style.textShadow = '';
                     btn.style.transform = '';
                 }
             });
