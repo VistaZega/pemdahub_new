@@ -33,9 +33,22 @@
             @foreach($news as $item)
                 <article class="bg-white border-2 border-[#121316] rounded-2xl p-6 shadow-[4px_4px_0px_#121316] flex flex-col justify-between hover:-translate-y-1 transition-all group cursor-pointer" onclick="openNewsDetailModal({{ $item->id }})">
                     <div>
-                        @if($item->thumbnail_url || $item->image)
-                            <div class="h-44 rounded-xl bg-slate-100 overflow-hidden mb-4 border border-[#121316] relative">
-                                <img src="{{ $item->thumbnail_url ?? asset('storage/' . $item->image) }}" alt="{{ $item->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        @php
+                            $itemImg = $item->thumbnail_url ?? $item->image_url ?? ($item->image ? asset('storage/' . $item->image) : null);
+                            $itemVideo = $item->video_url ?? null;
+                        @endphp
+                        @if($itemImg || $itemVideo)
+                            <div class="h-44 rounded-xl {{ $itemImg ? 'bg-slate-100' : 'bg-black' }} overflow-hidden mb-4 border border-[#121316] relative">
+                                @if($itemImg)
+                                    <img src="{{ $itemImg }}" alt="{{ $item->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                @else
+                                    <video src="{{ $itemVideo }}#t=0.5" preload="metadata" muted playsinline class="w-full h-full object-cover"></video>
+                                @endif
+                                @if($itemVideo)
+                                    <div class="absolute top-2 right-2 px-2 py-0.5 bg-[#ff3823] text-white rounded text-[9px] font-mono-code font-black uppercase flex items-center gap-1 shadow">
+                                        <i class="fa-solid fa-play text-[8px]"></i> VIDEO MP4
+                                    </div>
+                                @endif
                                 <div class="absolute bottom-2 left-2 px-2 py-0.5 bg-[#121316]/80 text-white rounded text-[9px] font-mono-code font-bold uppercase">
                                     {{ $item->category_label ?? ucfirst($item->category ?? 'Warta') }}
                                 </div>

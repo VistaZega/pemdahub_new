@@ -92,16 +92,30 @@
                         </td>
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-4">
-                                <div class="w-16 h-12 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center"
+                                <div class="relative w-16 h-12 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center"
                                      style="background: linear-gradient(135deg, {{ $item->gradient_from }}, {{ $item->gradient_to }});">
                                     @if($item->image)
                                         <img src="{{ $item->image_url }}" alt="{{ $item->title }}" class="w-full h-full object-cover">
+                                    @elseif($item->video_url)
+                                        <video src="{{ $item->video_url }}#t=0.5" preload="metadata" muted playsinline class="w-full h-full object-cover bg-black"></video>
                                     @else
                                         <i class="{{ $item->icon }} text-white text-lg opacity-50"></i>
                                     @endif
+                                    @if($item->video_url)
+                                        <span class="absolute bottom-0.5 right-0.5 px-1 py-0.5 rounded bg-black/75 text-white text-[9px] font-bold leading-none">
+                                            <i class="fas fa-play"></i>
+                                        </span>
+                                    @endif
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-gray-900 text-sm">{{ Str::limit($item->title, 50) }}</div>
+                                    <div class="font-semibold text-gray-900 text-sm flex items-center gap-2">
+                                        <span>{{ Str::limit($item->title, 50) }}</span>
+                                        @if($item->video_url)
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">
+                                                <i class="fas fa-video"></i> MP4
+                                            </span>
+                                        @endif
+                                    </div>
                                     <div class="text-xs text-gray-500 mt-0.5">{{ Str::limit($item->excerpt, 60) }}</div>
                                 </div>
                             </div>

@@ -12,7 +12,7 @@ class News extends Model
 
     protected $fillable = [
         'title', 'slug', 'excerpt', 'content', 'category',
-        'image', 'icon', 'gradient_from', 'gradient_to',
+        'image', 'video', 'icon', 'gradient_from', 'gradient_to',
         'is_published', 'published_at', 'author_id',
     ];
 
@@ -56,6 +56,20 @@ class News extends Model
                 return asset($this->image);
             }
             return asset('storage/' . $this->image);
+        }
+        return null;
+    }
+
+    public function getVideoUrlAttribute()
+    {
+        if ($this->video) {
+            if (\Illuminate\Support\Str::startsWith($this->video, ['http://', 'https://'])) {
+                return $this->video;
+            }
+            if (\Illuminate\Support\Str::startsWith($this->video, ['videos/', 'images/'])) {
+                return asset($this->video);
+            }
+            return asset('storage/' . $this->video);
         }
         return null;
     }

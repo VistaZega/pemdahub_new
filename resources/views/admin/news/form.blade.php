@@ -67,22 +67,56 @@
                     </div>
                 </div>
 
-                <!-- Image Upload -->
+                <!-- Media Upload (Gambar & Video MP4) -->
                 <div class="bg-white rounded-2xl shadow-lg p-6 space-y-5">
                     <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
-                        <i class="fas fa-image text-rose-500"></i> Gambar
+                        <i class="fas fa-photo-film text-rose-500"></i> Gambar &amp; Video Berita (MP4)
                     </h3>
+
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Gambar</label>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Gambar / Poster Thumbnail</label>
                         @if($news->image)
-                        <div class="mb-3">
+                        <div class="mb-3 space-y-2">
                             <img src="{{ $news->image_url }}" alt="{{ $news->title }}" class="w-40 h-28 object-cover rounded-xl border">
-                            <p class="text-xs text-gray-500 mt-1">Gambar saat ini (upload baru untuk mengganti)</p>
+                            <label class="inline-flex items-center gap-2 text-xs text-red-600 font-semibold cursor-pointer">
+                                <input type="checkbox" name="remove_image" value="1" class="rounded border-gray-300 text-red-600 focus:ring-red-500">
+                                <span>Hapus gambar saat ini</span>
+                            </label>
                         </div>
                         @endif
                         <input type="file" name="image" accept="image/*"
                             class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:border-transparent file:mr-3 file:py-1 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100">
-                        <p class="text-xs text-gray-500 mt-1">JPG, PNG, WebP. Maks 10MB.</p>
+                        <p class="text-xs text-gray-500 mt-1">JPG, PNG, WebP. Maks 10MB. Jika ada video MP4, gambar ini juga dipakai sebagai poster thumbnail.</p>
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-100 space-y-3">
+                        <label class="block text-sm font-semibold text-gray-700">Upload Video Berita (MP4)</label>
+                        @if($news->video_url)
+                        <div class="mb-3 space-y-2">
+                            <video controls preload="metadata" @if($news->image_url) poster="{{ $news->image_url }}" @endif class="w-full max-h-64 rounded-xl border border-gray-200 bg-black">
+                                <source src="{{ $news->video_url }}">
+                                Browser tidak mendukung pemutar video HTML5.
+                            </video>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="text-gray-500 truncate max-w-md">{{ $news->video }}</span>
+                                <label class="inline-flex items-center gap-2 text-red-600 font-semibold cursor-pointer">
+                                    <input type="checkbox" name="remove_video" value="1" class="rounded border-gray-300 text-red-600 focus:ring-red-500">
+                                    <span>Hapus video saat ini</span>
+                                </label>
+                            </div>
+                        </div>
+                        @endif
+                        <input type="file" name="video" accept="video/mp4,.mp4,video/webm,video/quicktime,.m4v"
+                            class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:border-transparent file:mr-3 file:py-1 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100">
+                        <p class="text-xs text-gray-500">MP4 (H.264 disarankan), M4V, WebM, MOV. Maks 100MB.</p>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Atau URL Langsung Video MP4 (Opsional)</label>
+                            <input type="url" name="video_url"
+                                value="{{ old('video_url', ($news->video && \Illuminate\Support\Str::startsWith($news->video, ['http://', 'https://'])) ? $news->video : '') }}"
+                                class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:border-transparent"
+                                placeholder="https://contoh.com/liputan-konser.mp4">
+                        </div>
                     </div>
                 </div>
             </div>

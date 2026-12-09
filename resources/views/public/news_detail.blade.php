@@ -12,6 +12,9 @@
     @if($newsItem->image_url || $newsItem->image)
         <meta property="og:image" content="{{ $newsItem->image_url ?? asset('storage/' . $newsItem->image) }}">
     @endif
+    @if($newsItem->video_url)
+        <meta property="og:video" content="{{ $newsItem->video_url }}">
+    @endif
     <meta property="og:type" content="article">
 
     <link rel="icon" href="{{ asset('images/logo-pembda.png') }}" type="image/png">
@@ -128,11 +131,24 @@
                 {{ $newsItem->title }}
             </h1>
 
-            <!-- Image with Newspaper Caption Frame -->
+            <!-- Media (Video MP4 atau Gambar) with Newspaper Caption Frame -->
             @php
                 $newsImg = $newsItem->image_url ?? ($newsItem->thumbnail_url ?? ($newsItem->image ? asset('storage/' . $newsItem->image) : null));
+                $newsVideo = $newsItem->video_url ?? null;
             @endphp
-            @if($newsImg)
+            @if($newsVideo)
+                <div class="mb-8">
+                    <div class="border-2 border-[#121316] rounded-xl overflow-hidden bg-black shadow-sm">
+                        <video controls playsinline preload="metadata" @if($newsImg) poster="{{ $newsImg }}" @endif class="w-full max-h-[520px] bg-black">
+                            <source src="{{ $newsVideo }}">
+                            Browser Anda tidak mendukung pemutaran video MP4.
+                        </video>
+                    </div>
+                    <div class="mt-2 text-center text-xs font-mono-code text-[#71717a] italic">
+                        Liputan Video Resmi: Humas Yayasan Perguruan PEMBDA Nias &bull; Dokumentasi Civitas
+                    </div>
+                </div>
+            @elseif($newsImg)
                 <div class="mb-8">
                     <div class="border-2 border-[#121316] rounded-xl overflow-hidden bg-slate-100 shadow-sm">
                         <img src="{{ $newsImg }}" alt="{{ $newsItem->title }}" class="w-full max-h-[460px] object-cover">
@@ -202,8 +218,11 @@
                     @foreach($otherNews as $other)
                         <a href="{{ route('public.news.show', $other->slug ?? $other->id) }}" class="p-4 bg-white border-2 border-[#121316] rounded-xl hover:-translate-y-1 transition-transform shadow-[3px_3px_0px_#121316] flex flex-col justify-between group">
                             <div>
-                                <div class="text-[10px] font-mono-code font-bold text-[#2563eb] uppercase mb-1">
-                                    {{ $other->category_label ?? 'WARTA' }} &bull; {{ $other->published_at ? \Carbon\Carbon::parse($other->published_at)->translatedFormat('d M Y') : 'Baru' }}
+                                <div class="text-[10px] font-mono-code font-bold text-[#2563eb] uppercase mb-1 flex items-center justify-between gap-2">
+                                    <span>{{ $other->category_label ?? 'WARTA' }} &bull; {{ $other->published_at ? \Carbon\Carbon::parse($other->published_at)->translatedFormat('d M Y') : 'Baru' }}</span>
+                                    @if($other->video_url)
+                                        <span class="px-1.5 py-0.5 bg-[#ff3823] text-white rounded text-[9px] font-black">MP4</span>
+                                    @endif
                                 </div>
                                 <h4 class="font-newspaper text-sm sm:text-base font-bold text-[#121316] leading-snug line-clamp-2 group-hover:text-[#ff3823] transition-colors mb-2">
                                     {{ $other->title }}

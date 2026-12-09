@@ -160,18 +160,28 @@
                                     {{ $featuredNews->title }}
                                 </h3>
 
-                                <!-- Image & Snippet Layout -->
+                                <!-- Image / Video & Snippet Layout -->
                                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
                                     @php
                                         $leadImg = $featuredNews->image_url ?? ($featuredNews->thumbnail_url ?? ($featuredNews->image ? asset('storage/' . $featuredNews->image) : null));
+                                        $leadVideo = $featuredNews->video_url ?? null;
                                     @endphp
 
-                                    @if($leadImg)
+                                    @if($leadImg || $leadVideo)
                                         <div class="sm:col-span-5">
-                                            <div class="relative rounded-lg overflow-hidden border border-[#121316] bg-slate-100 shadow-sm aspect-[4/3]">
-                                                <img src="{{ $leadImg }}" alt="{{ $featuredNews->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                            <div class="relative rounded-lg overflow-hidden border border-[#121316] {{ $leadImg ? 'bg-slate-100' : 'bg-black' }} shadow-sm aspect-[4/3]">
+                                                @if($leadImg)
+                                                    <img src="{{ $leadImg }}" alt="{{ $featuredNews->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                                @else
+                                                    <video src="{{ $leadVideo }}#t=0.5" preload="metadata" muted playsinline class="w-full h-full object-cover"></video>
+                                                @endif
+                                                @if($leadVideo)
+                                                    <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-[#ff3823] text-white rounded text-[8px] font-mono-code font-black uppercase flex items-center gap-1 shadow">
+                                                        <i class="fa-solid fa-play text-[7px]"></i> VIDEO MP4
+                                                    </div>
+                                                @endif
                                                 <div class="absolute bottom-0 inset-x-0 bg-[#121316]/80 backdrop-blur-[2px] text-white text-[8px] font-mono-code px-1.5 py-0.5 truncate text-center">
-                                                    Dok. Humas Yayasan
+                                                    {{ $leadVideo ? 'Liputan Video Humas' : 'Dok. Humas Yayasan' }}
                                                 </div>
                                             </div>
                                         </div>
@@ -215,9 +225,14 @@
                                 @foreach($secondaryNews as $sub)
                                     <div class="border-2 border-[#121316] bg-white p-2.5 rounded-lg flex flex-col justify-between hover:bg-[#fffdf7] hover:-translate-y-0.5 transition-all cursor-pointer group shadow-[2px_2px_0px_#121316]" onclick="openNewsDetailModal({{ $sub->id }})">
                                         <div>
-                                            <div class="text-[9px] font-mono-code font-bold text-[#2563eb] uppercase mb-1 flex items-center justify-between">
+                                            <div class="text-[9px] font-mono-code font-bold text-[#2563eb] uppercase mb-1 flex items-center justify-between gap-1">
                                                 <span class="truncate max-w-[110px]">[{{ $sub->category_label ?? 'KILAS' }}]</span>
-                                                <span class="text-[#777]">{{ $sub->published_at ? \Carbon\Carbon::parse($sub->published_at)->translatedFormat('d M') : 'Baru' }}</span>
+                                                <span class="flex items-center gap-1 flex-shrink-0">
+                                                    @if($sub->video_url)
+                                                        <span class="px-1 py-0.5 bg-[#ff3823] text-white rounded text-[8px] font-black">MP4</span>
+                                                    @endif
+                                                    <span class="text-[#777]">{{ $sub->published_at ? \Carbon\Carbon::parse($sub->published_at)->translatedFormat('d M') : 'Baru' }}</span>
+                                                </span>
                                             </div>
                                             <h4 class="font-newspaper text-xs font-bold text-[#121316] leading-snug line-clamp-2 group-hover:text-[#ff3823] transition-colors">
                                                 {{ $sub->title }}
@@ -317,6 +332,18 @@
                 -
             </h2>
 
+            <!-- Video MP4 Container -->
+            <div id="modalNewsVideoContainer" class="mb-5 hidden">
+                <div class="border border-[#121316] rounded-xl overflow-hidden bg-black shadow-sm">
+                    <video id="modalNewsVideo" controls playsinline preload="metadata" class="w-full max-h-96 bg-black">
+                        Browser Anda tidak mendukung pemutaran video MP4.
+                    </video>
+                </div>
+                <p class="text-[10px] font-mono-code text-[#71717a] mt-1.5 italic text-center">
+                    Liputan Video Resmi Yayasan Perguruan PEMBDA Nias
+                </p>
+            </div>
+
             <!-- Image Container -->
             <div id="modalNewsImageContainer" class="mb-5 hidden">
                 <div class="border border-[#121316] rounded-xl overflow-hidden bg-slate-100 shadow-sm">
@@ -382,6 +409,7 @@
                     date: @json($item->published_at ? \Carbon\Carbon::parse($item->published_at)->translatedFormat('l, d F Y') : 'Edisi Terbaru'),
                     author: @json($item->author_name ?? ($item->author->name ?? 'Redaksi Humas PEMBDA')),
                     image: @json($item->image_url ?? ($item->thumbnail_url ?? ($item->image ? asset('storage/' . $item->image) : null))),
+                    video: @json($item->video_url),
                     excerpt: @json($item->excerpt ?? ''),
                     content: @json($item->content ?? $item->excerpt ?? ''),
                     url: @json(url('/berita/' . ($item->slug ?? $item->id)))
@@ -403,13 +431,32 @@
         document.getElementById('modalNewsDate').textContent = item.date;
         document.getElementById('modalNewsAuthor').textContent = 'Oleh: ' + item.author;
 
+        const videoContainer = document.getElementById('modalNewsVideoContainer');
+        const videoElem = document.getElementById('modalNewsVideo');
         const imgContainer = document.getElementById('modalNewsImageContainer');
         const imgElem = document.getElementById('modalNewsImage');
-        if (item.image) {
+
+        if (videoElem) {
+            videoElem.pause();
+            videoElem.removeAttribute('src');
+            videoElem.removeAttribute('poster');
+            videoElem.load();
+        }
+
+        if (item.video) {
+            videoElem.src = item.video;
+            if (item.image) {
+                videoElem.poster = item.image;
+            }
+            videoContainer.classList.remove('hidden');
+            imgContainer.classList.add('hidden');
+        } else if (item.image) {
+            videoContainer.classList.add('hidden');
             imgElem.src = item.image;
             imgElem.alt = item.title;
             imgContainer.classList.remove('hidden');
         } else {
+            videoContainer.classList.add('hidden');
             imgContainer.classList.add('hidden');
         }
 
@@ -442,6 +489,12 @@
     }
 
     function closeNewsDetailModal() {
+        const videoElem = document.getElementById('modalNewsVideo');
+        if (videoElem) {
+            videoElem.pause();
+            videoElem.removeAttribute('src');
+            videoElem.load();
+        }
         const modal = document.getElementById('newspaperModal');
         modal.classList.add('hidden');
         modal.classList.remove('flex');
