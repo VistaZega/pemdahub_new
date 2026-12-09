@@ -12,32 +12,90 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --emerald-950: #03150d;
+            --emerald-900: #062517;
+            --emerald-800: #0b3b25;
+            --emerald-700: #115335;
+            --gold-400: #f5d076;
+            --gold-500: #d4af37;
+            --silver-200: #e2e8f0;
+            --silver-400: #94a3b8;
+            --crimson-600: #be123c;
+            --crimson-700: #991b1b;
+        }
+        ::selection {
+            background: #e5b84b;
+            color: #03150d;
+        }
         body {
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-            background: radial-gradient(circle at top, #5c0c0c 0%, #1d0909 45%, #090d16 100%);
-            color: #f8fafc;
+            background-color: #03150d;
+            background-image:
+                radial-gradient(ellipse 80% 55% at 50% 0%, rgba(16, 85, 52, 0.45) 0%, rgba(4, 24, 15, 0.86) 55%, rgba(2, 13, 9, 0.98) 100%),
+                url("{{ asset('images/natal/3d-hero-stage.jpg?v=1') }}");
+            background-size: cover;
+            background-position: center top;
+            background-attachment: fixed;
+            color: #f1f5f9;
             min-height: 100vh;
             -webkit-tap-highlight-color: transparent;
         }
+        .font-royal {
+            font-family: 'Cinzel', 'Playfair Display', serif;
+        }
         .glass-card {
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(251, 191, 36, 0.24);
+            background: linear-gradient(160deg, rgba(8, 42, 26, 0.88) 0%, rgba(4, 24, 15, 0.92) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.34);
+            box-shadow:
+                inset 0 1px 0 rgba(226, 232, 240, 0.14),
+                0 18px 42px -12px rgba(0, 0, 0, 0.65);
+        }
+        .royal-silver-card {
+            background: linear-gradient(160deg, rgba(10, 46, 30, 0.90) 0%, rgba(5, 28, 18, 0.94) 100%);
+            border: 1px solid rgba(203, 213, 225, 0.32);
+            box-shadow:
+                inset 0 1px 0 rgba(248, 250, 252, 0.16),
+                0 16px 36px -10px rgba(0, 0, 0, 0.6);
         }
         .gold-gradient {
-            background: linear-gradient(135deg, #f59e0b 0%, #fde68a 50%, #d97706 100%);
+            background: linear-gradient(135deg, #c9972c 0%, #f5d076 45%, #fef08a 60%, #b8860b 100%);
+            color: #041a10 !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.55),
+                0 8px 24px -6px rgba(212, 175, 55, 0.45);
+        }
+        .silver-gradient {
+            background: linear-gradient(135deg, #94a3b8 0%, #e2e8f0 45%, #f8fafc 60%, #64748b 100%);
+            color: #041a10 !important;
         }
         .christmas-btn {
-            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
-            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+            background: linear-gradient(135deg, #be123c 0%, #991b1b 55%, #7f1d1d 100%);
+            border: 1px solid rgba(245, 208, 118, 0.55);
+            box-shadow:
+                inset 0 1px 0 rgba(254, 240, 138, 0.32),
+                0 10px 26px -6px rgba(159, 18, 57, 0.58);
         }
+        .christmas-btn:hover { filter: brightness(1.06); }
         .christmas-btn:active { transform: scale(0.98); }
         .chip-active {
-            background: linear-gradient(135deg, #fbbf24, #d97706);
-            color: #0f172a !important;
-            border-color: #fde68a !important;
+            background: linear-gradient(135deg, #d4af37 0%, #f5d076 52%, #b8860b 100%);
+            color: #03150d !important;
+            border-color: #fef08a !important;
             font-weight: 800;
+            box-shadow: 0 3px 12px rgba(212, 175, 55, 0.35);
+        }
+        .royal-input {
+            background: rgba(3, 21, 13, 0.88);
+            border: 1px solid rgba(203, 213, 225, 0.24);
+            color: #f8fafc;
+        }
+        .royal-input:focus {
+            outline: none;
+            border-color: #f5d076;
+            box-shadow: 0 0 0 2px rgba(245, 208, 118, 0.2);
         }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -45,26 +103,34 @@
             width: 2.4rem;
             height: 2.4rem;
             border-radius: 9999px;
-            background: rgba(15, 23, 42, 0.72);
-            border: 1.5px solid rgba(253, 224, 71, 0.7);
+            background: rgba(4, 24, 15, 0.82);
+            border: 1.5px solid rgba(245, 208, 118, 0.78);
             color: #fef08a;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.45);
-            transition: transform 0.12s ease, background 0.12s ease;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+            transition: transform 0.14s ease, background 0.14s ease;
         }
-        .photobox-arrow:active { transform: scale(0.9); background: rgba(245, 158, 11, 0.9); color: #0f172a; }
+        .photobox-arrow:active { transform: scale(0.9); background: #d4af37; color: #03150d; }
+        .float-3d {
+            animation: float3d 5s ease-in-out infinite;
+            filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.58));
+        }
+        @keyframes float3d {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1.2deg); }
+        }
         .snow-bg {
             position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
         }
         .snowflake {
-            position: absolute; top: -10px; color: rgba(255,255,255,0.4);
+            position: absolute; top: -10px;
             animation: fall linear infinite; user-select: none;
         }
         @keyframes fall {
-            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.7; }
-            100% { transform: translateY(105vh) rotate(360deg); opacity: 0.1; }
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.75; }
+            100% { transform: translateY(105vh) rotate(360deg); opacity: 0.08; }
         }
         body.is-landscape-mode #natalMain { max-width: 56rem !important; }
         @media (orientation: landscape) and (max-height: 540px) {
@@ -79,31 +145,35 @@
 <body class="pb-16">
     <div class="snow-bg" id="snowBg" aria-hidden="true"></div>
 
-    {{-- SLIM COMPACT HEADER --}}
-    <header id="natalHeader" class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-amber-400/20">
+    {{-- ROYAL EVERGREEN HEADER --}}
+    <header id="natalHeader" class="sticky top-0 z-40 bg-[#03170e]/92 backdrop-blur-md border-b border-[#d4af37]/30 shadow-[0_6px_24px_rgba(0,0,0,0.45)]">
         <div class="header-top-row max-w-xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-                <img src="{{ asset('images/logo-yayasan.png') }}" alt="Logo" class="w-7 h-7 rounded-full object-contain bg-white p-0.5 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="relative w-9 h-9 shrink-0 flex items-center justify-center">
+                    <img src="{{ asset('images/natal/3d-crest-badge.png?v=1') }}" alt="Royal Crest Natal" class="w-9 h-9 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.65)]">
+                    <img src="{{ asset('images/logo-yayasan.png') }}" alt="Logo" class="w-4 h-4 rounded-full object-contain bg-white/95 p-[1px] absolute" style="top: 52%; left: 50%; transform: translate(-50%, -50%);">
+                </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-black uppercase tracking-wide text-amber-300 truncate">Natal Pembda {{ $eventYear }}</span>
+                        <span class="font-royal text-xs sm:text-[13px] font-black uppercase tracking-wider text-[#f5d076] truncate drop-shadow">Natal Pembda {{ $eventYear }}</span>
                         @if($isTestMode)
-                            <span class="px-1.5 py-0.5 text-[9px] font-black rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">TEST</span>
+                            <span class="px-1.5 py-0.5 text-[9px] font-black rounded bg-rose-900/80 text-amber-200 border border-[#f5d076]/50">TEST</span>
                         @endif
                     </div>
+                    <div class="text-[9px] font-semibold tracking-wide text-slate-300/85 truncate hidden sm:block">Snap Hadir &bull; Yayasan Perguruan Pembda Nias</div>
                 </div>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[10px] text-emerald-300 font-bold hidden sm:inline"><i class="fas fa-users mr-1"></i><span id="statParticipants">{{ $stats['total_participants'] }}</span> Hadir</span>
+                <span class="text-[10px] text-emerald-200 font-bold hidden sm:inline px-2 py-0.5 rounded-full bg-emerald-900/60 border border-emerald-400/30"><i class="fas fa-users mr-1 text-[#f5d076]"></i><span id="statParticipants">{{ $stats['total_participants'] }}</span> Hadir</span>
                 <a href="{{ route('natal.panduan') }}" target="_blank" title="Manual Book & Panduan Absensi"
-                   class="px-2 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-[10px] font-extrabold text-amber-200 border border-amber-400/35">
+                   class="px-2 py-1 rounded-lg bg-[#093220] hover:bg-[#0e472e] text-[10px] font-extrabold text-[#f5d076] border border-[#d4af37]/45 transition">
                     <i class="fas fa-book-open mr-1"></i>Panduan
                 </a>
                 @if(!empty($isCommitteeOrAdmin) && (\App\Models\NatalCheckin::isCoreAdmin(Auth::user()) || \App\Models\NatalCheckin::isCommitteeCanManageAdmin()))
                     <a href="{{ route('admin.natal.index') }}" title="Panel Panitia & Kurasi"
-                       class="px-2 py-1 rounded-lg bg-indigo-500/30 hover:bg-indigo-500/45 text-[10px] font-extrabold text-indigo-100 border border-indigo-400/45">
-                        <i class="fas fa-user-shield mr-1"></i>Panitia
+                       class="px-2 py-1 rounded-lg bg-rose-900/75 hover:bg-rose-800 text-[10px] font-extrabold text-amber-100 border border-[#f5d076]/45 transition">
+                        <i class="fas fa-user-shield mr-1 text-[#f5d076]"></i>Panitia
                     </a>
                 @endif
                 @auth
@@ -115,31 +185,31 @@
                             default => url('/'),
                         };
                     @endphp
-                    <a href="{{ $dashUrl }}" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white border border-white/15">
-                        <i class="fas fa-arrow-left mr-1"></i>Portal
+                    <a href="{{ $dashUrl }}" class="px-2.5 py-1 rounded-lg bg-slate-200/15 hover:bg-slate-200/25 text-[11px] font-bold text-slate-100 border border-slate-300/30 transition">
+                        <i class="fas fa-arrow-left mr-1 text-[#f5d076]"></i>Portal
                     </a>
                 @else
-                    <a href="{{ url('/') }}" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white border border-white/15">
-                        <i class="fas fa-home mr-1"></i>Beranda
+                    <a href="{{ url('/') }}" class="px-2.5 py-1 rounded-lg bg-slate-200/15 hover:bg-slate-200/25 text-[11px] font-bold text-slate-100 border border-slate-300/30 transition">
+                        <i class="fas fa-home mr-1 text-[#f5d076]"></i>Beranda
                     </a>
                 @endauth
             </div>
         </div>
 
-        {{-- 3 COMPACT MAIN TABS --}}
+        {{-- 3 COMPACT METALLIC TABS --}}
         @if($canAccessPortal)
         <div class="header-tabs-row max-w-xl mx-auto px-3 pb-2">
-            <div class="grid grid-cols-3 gap-1 bg-slate-900/90 p-0.5 rounded-xl border border-white/10">
+            <div class="grid grid-cols-3 gap-1 bg-[#041d12] p-1 rounded-xl border border-[#d4af37]/30 shadow-inner">
                 <button type="button" onclick="switchTab('studio')" id="tabBtn-studio"
-                        class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1">
+                        class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1.5">
                     <i class="fas fa-camera-retro"></i><span>Snap Hadir</span>
                 </button>
                 <button type="button" onclick="switchTab('kartu')" id="tabBtn-kartu"
-                        class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1">
+                        class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1.5">
                     <i class="fas fa-gift"></i><span>Kartu &amp; Share</span>
                 </button>
                 <button type="button" onclick="switchTab('galeri')" id="tabBtn-galeri"
-                        class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1">
+                        class="tab-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition flex items-center justify-center gap-1.5">
                     <i class="fas fa-images"></i><span>Galeri (<span id="statPhotos">{{ $stats['total_photos'] }}</span>)</span>
                 </button>
             </div>
@@ -227,26 +297,28 @@
             </div>
 
             {{-- GUEST QR ONBOARDING: "CARI NAMA ANDA" (KHUSUS BELUM LOGIN, TANPA PIN/TGL LAHIR) --}}
-            <div id="guestOnboardingCard" class="{{ $currentParticipant ? 'hidden' : '' }} glass-card rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-xl border-amber-400/45">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-xl shadow shrink-0">
-                        👋
+            <div id="guestOnboardingCard" class="{{ $currentParticipant ? 'hidden' : '' }} glass-card rounded-3xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-16 h-16 shrink-0 flex items-center justify-center relative">
+                        <img src="{{ asset('images/natal/3d-crest-badge.png?v=1') }}" alt="Emblem Natal 3D" class="w-16 h-16 object-contain float-3d">
                     </div>
                     <div>
-                        <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase tracking-wider">Absensi Cepat Tanpa Login</span>
-                        <h2 class="text-sm sm:text-base font-black text-white leading-tight mt-0.5">Langkah 1: Cari &amp; Pilih Nama Anda</h2>
-                        <p class="text-[11px] text-slate-300">Cari nama Anda sendiri di bawah ini sebelum mengambil foto Natal.</p>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-800/90 text-[#fef08a] border border-[#f5d076]/50 text-[9px] font-black uppercase tracking-wider shadow-xs">
+                            <i class="fas fa-bolt text-[#f5d076]"></i> Absensi Cepat Tanpa Login
+                        </span>
+                        <h2 class="font-royal text-sm sm:text-base font-black text-[#f5d076] leading-tight mt-1">Langkah 1: Cari &amp; Pilih Nama Anda</h2>
+                        <p class="text-[11px] text-emerald-100/85">Cari nama Anda sendiri sebelum mengambil foto Natal.</p>
                     </div>
                 </div>
 
                 {{-- Search Controls --}}
                 <div id="guestSearchSection" class="space-y-2">
                     <div class="grid grid-cols-2 gap-2">
-                        <select id="guestType" onchange="triggerGuestSearch()" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
-                            <option value="student">👨‍🎓 Saya Siswa</option>
-                            <option value="employee">👩‍🏫 Saya Guru / Pegawai</option>
+                        <select id="guestType" onchange="triggerGuestSearch()" class="royal-input px-3 py-2 rounded-xl text-xs font-bold">
+                            <option value="student">Saya Siswa</option>
+                            <option value="employee">Saya Guru / Pegawai</option>
                         </select>
-                        <select id="guestSchoolId" onchange="triggerGuestSearch()" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-white">
+                        <select id="guestSchoolId" onchange="triggerGuestSearch()" class="royal-input px-3 py-2 rounded-xl text-xs font-bold">
                             <option value="">Semua Unit Sekolah</option>
                             @foreach($schools as $sch)
                                 <option value="{{ $sch->id }}">{{ $sch->name }}</option>
@@ -254,30 +326,30 @@
                         </select>
                     </div>
                     <div class="relative">
-                        <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-300 text-xs"></i>
+                        <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#f5d076] text-xs"></i>
                         <input type="text" id="guestSearchQuery" oninput="debouncedGuestSearch()"
                                placeholder="Ketik nama lengkap atau kelas Anda (mis. Marvel atau XI TKJ)..."
-                               class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-amber-400/40 text-xs text-white focus:outline-none focus:border-amber-400">
+                               class="royal-input w-full pl-9 pr-3 py-2.5 rounded-xl text-xs">
                     </div>
-                    <div id="guestSearchResults" class="hidden max-h-56 overflow-y-auto rounded-2xl bg-slate-950 border border-amber-400/35 divide-y divide-white/10"></div>
+                    <div id="guestSearchResults" class="hidden max-h-56 overflow-y-auto rounded-2xl bg-[#03150d] border border-[#d4af37]/40 divide-y divide-emerald-800/60"></div>
                 </div>
 
                 {{-- Confirmation Box (No PIN, No DOB — Visual Profile Photo Verification) --}}
-                <div id="guestConfirmBox" class="hidden rounded-2xl p-3.5 bg-emerald-950/55 border border-emerald-400/55 space-y-3">
+                <div id="guestConfirmBox" class="hidden rounded-2xl p-3.5 bg-[#062919]/90 border border-[#f5d076]/45 space-y-3 shadow-lg">
                     <div class="flex items-center gap-3">
                         <img id="guestConfirmPhoto"
                              src="{{ asset('images/default-avatar.svg') }}"
                              alt="Foto Profil Peserta"
-                             class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400 shadow-lg bg-slate-800 shrink-0">
+                             class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-[#f5d076] shadow-lg bg-[#03150d] shrink-0">
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[11px] font-bold text-amber-200">Konfirmasi Identitas Anda:</span>
-                                <span id="guestConfirmPhotoBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 text-[9px] font-extrabold">
+                                <span class="text-[11px] font-bold text-[#f5d076]">Konfirmasi Identitas Anda:</span>
+                                <span id="guestConfirmPhotoBadge" class="px-1.5 py-0.5 rounded bg-emerald-800/80 text-emerald-100 border border-emerald-400/45 text-[9px] font-extrabold">
                                     Foto Profil PembdaHUB
                                 </span>
                             </div>
                             <div id="guestConfirmName" class="text-sm sm:text-base font-black text-white mt-0.5 leading-snug"></div>
-                            <div id="guestConfirmLabel" class="text-[11px] text-emerald-300 font-semibold truncate"></div>
+                            <div id="guestConfirmLabel" class="text-[11px] text-emerald-200 font-semibold truncate"></div>
                             <p class="text-[10px] text-slate-300 mt-1 leading-relaxed">
                                 Pastikan foto &amp; nama di atas benar diri Anda sendiri. Tekan tombol di bawah untuk melanjutkan foto Natal.
                             </p>
@@ -285,12 +357,12 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" onclick="cancelGuestCandidate()"
-                                class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200">
-                            🔄 Bukan Saya / Cari Ulang
+                                class="py-2.5 px-3 rounded-xl bg-slate-200/15 hover:bg-slate-200/25 border border-slate-300/25 text-xs font-bold text-slate-100">
+                            <i class="fas fa-rotate-left mr-1 text-slate-300"></i> Bukan Saya
                         </button>
                         <button type="button" onclick="confirmGuestIdentity()"
-                                class="py-2.5 px-3 rounded-xl gold-gradient text-slate-950 text-xs font-black shadow-lg">
-                            ✅ Benar, Ini Saya
+                                class="py-2.5 px-3 rounded-xl gold-gradient text-xs font-black shadow-lg">
+                            <i class="fas fa-check mr-1"></i> Benar, Ini Saya
                         </button>
                     </div>
                 </div>
@@ -300,31 +372,41 @@
             <input type="file" id="cameraInput" accept="image/*" capture="user" class="hidden" onchange="handlePhotoSelected(event)">
             <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handlePhotoSelected(event)">
 
-            {{-- EMPTY STATE (BEFORE PHOTO TAKEN) --}}
-            <div id="photoEmptyState" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-3xl p-5 text-center space-y-3.5 shadow-xl">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-extrabold text-amber-300">🎄 Snap Hadir Natal {{ $eventYear }}</span>
-                    <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-white/10 text-[10px] font-bold">
+            {{-- EMPTY STATE (3D BLENDER PHOTOBOOTH HERO) --}}
+            <div id="photoEmptyState" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-3xl p-5 sm:p-6 text-center space-y-4 relative overflow-hidden">
+                <div class="flex items-center justify-between relative z-10">
+                    <span class="font-royal text-[11px] font-black tracking-wider uppercase text-[#f5d076] flex items-center gap-1.5">
+                        <i class="fas fa-sparkles text-rose-400"></i> Snap Hadir Natal {{ $eventYear }}
+                    </span>
+                    <div class="flex items-center bg-[#03150d] rounded-lg p-0.5 border border-slate-300/25 text-[10px] font-bold">
                         <button type="button" onclick="setRatio('9:16')" class="ratio-pill-916 px-2 py-0.5 rounded chip-active">9:16</button>
-                        <button type="button" onclick="setRatio('1:1')" class="ratio-pill-11 px-2 py-0.5 rounded text-slate-300">1:1</button>
-                        <button type="button" onclick="setRatio('16:9')" class="ratio-pill-169 px-2 py-0.5 rounded text-slate-300">16:9</button>
+                        <button type="button" onclick="setRatio('1:1')" class="ratio-pill-11 px-2 py-0.5 rounded text-slate-200">1:1</button>
+                        <button type="button" onclick="setRatio('16:9')" class="ratio-pill-169 px-2 py-0.5 rounded text-slate-200">16:9</button>
                     </div>
                 </div>
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-3xl shadow-lg">📸</div>
-                <div>
-                    <p class="text-sm font-black text-white">Ambil Foto &amp; Hias Langsung!</p>
-                    <p class="text-[11px] text-slate-300 mt-0.5">28 Frame Natal Kekinian &bull; 14 Filter &bull; 12 Effect &bull; Bebas GPS &amp; Jam Masuk</p>
-                    <div id="ratioHintBadge" class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[10px] font-bold text-amber-200">
-                        📱 Story 9:16 (WA Status / IG Story / TikTok)
+
+                {{-- Bespoke Blender 3D Emerald-Gold-Silver-Crimson Camera --}}
+                <div class="relative py-1 flex items-center justify-center">
+                    <div class="absolute w-36 h-36 rounded-full bg-gradient-to-tr from-emerald-500/20 via-[#f5d076]/20 to-rose-600/20 blur-2xl pointer-events-none"></div>
+                    <img src="{{ asset('images/natal/3d-camera-ornament.png?v=1') }}"
+                         alt="Kamera Natal 3D PembdaHUB"
+                         class="w-32 h-32 sm:w-36 sm:h-36 object-contain float-3d relative z-10">
+                </div>
+
+                <div class="relative z-10">
+                    <h2 class="font-royal text-base sm:text-lg font-black text-white tracking-wide">Ambil Foto &amp; Hias Langsung</h2>
+                    <p class="text-[11px] text-emerald-100/85 mt-1">28 Frame Royal &amp; Pop &bull; 14 Filter &bull; 12 Effect &bull; Bebas GPS &amp; Jam Masuk</p>
+                    <div id="ratioHintBadge" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#041d12] border border-slate-300/30 text-[10px] font-bold text-slate-200">
+                        <i class="fas fa-mobile-screen-button text-[#f5d076]"></i> Story 9:16 (WA Status / IG Story / TikTok)
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-2 gap-2.5 relative z-10">
                     <button type="button" onclick="openLiveCamera()"
                             class="christmas-btn py-3 px-3 rounded-2xl text-xs font-extrabold text-white flex items-center justify-center gap-2">
-                        <i class="fas fa-camera text-sm"></i><span>Kamera Live</span>
+                        <i class="fas fa-camera text-sm text-[#fef08a]"></i><span>Kamera Live</span>
                     </button>
                     <button type="button" onclick="openPhotoPicker('galleryInput')"
-                            class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center gap-2">
+                            class="gold-gradient py-3 px-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 transition hover:brightness-105">
                         <i class="fas fa-images text-sm"></i><span>Galeri HP</span>
                     </button>
                 </div>
@@ -333,7 +415,7 @@
             {{-- LIVE IN-BROWSER PHOTO BOX CAMERA (ZERO ANDROID LOW-MEMORY CRASH!) --}}
             <div id="liveCameraWrap" class="hidden glass-card rounded-3xl p-2.5 space-y-2.5 shadow-2xl">
                 <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-white/10 text-[10px] font-bold">
+                    <div class="flex items-center bg-[#03150d] rounded-lg p-0.5 border border-slate-300/20 text-[10px] font-bold">
                         <button type="button" onclick="setRatio('9:16')" class="ratio-pill-916 px-2 py-0.5 rounded chip-active">9:16</button>
                         <button type="button" onclick="setRatio('1:1')" class="ratio-pill-11 px-2 py-0.5 rounded text-slate-300">1:1</button>
                         <button type="button" onclick="setRatio('16:9')" class="ratio-pill-169 px-2 py-0.5 rounded text-slate-300">16:9</button>
@@ -350,7 +432,7 @@
                     </div>
                 </div>
 
-                <div id="liveCameraBox" class="relative mx-auto rounded-2xl overflow-hidden bg-black border border-amber-400/50 transition-all" style="aspect-ratio: 9 / 16; width: min(100%, 30.5vh); max-height: 54vh;">
+                <div id="liveCameraBox" class="relative mx-auto rounded-2xl overflow-hidden bg-black border-2 border-[#d4af37]/60 shadow-2xl transition-all" style="aspect-ratio: 9 / 16; width: min(100%, 30.5vh); max-height: 54vh;">
                     <video id="liveCameraVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover block" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"></video>
                     <img id="liveCameraFrameOverlay" src="" alt="" class="hidden absolute inset-0 w-full h-full pointer-events-none" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill;">
 
@@ -361,23 +443,23 @@
                     <button type="button" onclick="cycleLiveCameraFrame(1)" class="photobox-arrow absolute right-2 top-1/2 -translate-y-1/2 z-20" aria-label="Frame Berikutnya">
                         <i class="fas fa-chevron-right text-sm"></i>
                     </button>
-                    <div id="liveCameraFrameBadge" class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-3 py-0.5 rounded-full bg-slate-950/80 border border-amber-400/50 text-[10px] font-extrabold text-amber-200 whitespace-nowrap pointer-events-none">
-                        📷 Polos (Geser ◀ ▶ untuk coba Frame)
+                    <div id="liveCameraFrameBadge" class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-3 py-0.5 rounded-full bg-[#03150d]/85 border border-[#d4af37]/55 text-[10px] font-extrabold text-[#f5d076] whitespace-nowrap pointer-events-none">
+                        Polos (Geser ◀ ▶ untuk coba Frame)
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2 items-center">
                     <button type="button" onclick="openPhotoPicker('galleryInput')"
-                            class="py-2.5 px-2 rounded-xl bg-white/10 text-white text-[11px] font-bold flex items-center justify-center gap-1">
-                        <i class="fas fa-images text-amber-300"></i><span>Galeri</span>
+                            class="py-2.5 px-2 rounded-xl bg-[#062618] hover:bg-[#0a3b25] border border-slate-300/25 text-slate-100 text-[11px] font-bold flex items-center justify-center gap-1.5">
+                        <i class="fas fa-images text-[#f5d076]"></i><span>Galeri</span>
                     </button>
                     <button type="button" onclick="captureLivePhoto()"
-                            class="py-3 px-3 rounded-2xl christmas-btn text-white text-xs font-black flex items-center justify-center gap-1.5 border-2 border-amber-300 shadow-xl">
-                        <i class="fas fa-camera text-sm"></i><span>JEPRET!</span>
+                            class="py-3 px-3 rounded-2xl christmas-btn text-white text-xs font-black flex items-center justify-center gap-1.5 border-2 border-[#f5d076] shadow-xl">
+                        <i class="fas fa-camera text-sm text-[#fef08a]"></i><span>JEPRET!</span>
                     </button>
                     <button type="button" onclick="flipLiveCamera()"
-                            class="py-2.5 px-2 rounded-xl bg-white/10 text-white text-[11px] font-bold flex items-center justify-center gap-1">
-                        <i class="fas fa-rotate text-amber-300"></i><span>Putar Cam</span>
+                            class="py-2.5 px-2 rounded-xl bg-[#062618] hover:bg-[#0a3b25] border border-slate-300/25 text-slate-100 text-[11px] font-bold flex items-center justify-center gap-1.5">
+                        <i class="fas fa-rotate text-[#f5d076]"></i><span>Putar Cam</span>
                     </button>
                 </div>
             </div>
@@ -388,33 +470,33 @@
                 <div class="glass-card rounded-3xl p-2.5 space-y-2 shadow-2xl">
                     {{-- Micro Top Bar: Ratio + Photo CRUD Icons --}}
                     <div class="flex items-center justify-between gap-1.5">
-                        <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-white/10 text-[10px] font-bold">
+                        <div class="flex items-center bg-[#03150d] rounded-lg p-0.5 border border-slate-300/20 text-[10px] font-bold">
                             <button type="button" onclick="setRatio('9:16')" class="ratio-pill-916 px-2 py-0.5 rounded chip-active">9:16</button>
-                            <button type="button" onclick="setRatio('1:1')" class="ratio-pill-11 px-2 py-0.5 rounded text-slate-300">1:1</button>
-                            <button type="button" onclick="setRatio('16:9')" class="ratio-pill-169 px-2 py-0.5 rounded text-slate-300">16:9</button>
+                            <button type="button" onclick="setRatio('1:1')" class="ratio-pill-11 px-2 py-0.5 rounded text-slate-200">1:1</button>
+                            <button type="button" onclick="setRatio('16:9')" class="ratio-pill-169 px-2 py-0.5 rounded text-slate-200">16:9</button>
                         </div>
                         <div class="flex items-center gap-1">
                             <button type="button" onclick="openLiveCamera()" title="Foto Ulang Kamera Live"
-                                    class="px-2 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold flex items-center gap-1">
-                                <i class="fas fa-camera-rotate"></i><span class="hidden sm:inline">Retake</span>
+                                    class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 border border-[#f5d076]/40 text-white text-[10px] font-bold flex items-center gap-1">
+                                <i class="fas fa-camera-rotate text-[#fef08a]"></i><span class="hidden sm:inline">Retake</span>
                             </button>
                             <button type="button" onclick="openPhotoPicker('galleryInput')" title="Ganti dari Galeri"
-                                    class="px-2 py-1 rounded-lg bg-white/10 text-white text-[10px] font-bold">
-                                <i class="fas fa-image"></i>
+                                    class="px-2 py-1 rounded-lg bg-[#093220] border border-slate-300/25 text-slate-100 text-[10px] font-bold">
+                                <i class="fas fa-image text-[#f5d076]"></i>
                             </button>
                             <button type="button" onclick="rotatePhoto90()" title="Putar 90°"
-                                    class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/30 text-[10px] font-bold">
+                                    class="px-2 py-1 rounded-lg bg-[#093220] text-[#f5d076] border border-[#d4af37]/40 text-[10px] font-bold">
                                 <i class="fas fa-rotate-right"></i>
                             </button>
                             <button type="button" onclick="clearSelectedPhoto()" title="Hapus Foto"
-                                    class="px-2 py-1 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
+                                    class="px-2 py-1 rounded-lg bg-rose-950/90 text-rose-200 border border-rose-500/40 text-[10px] font-bold">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
                     </div>
 
                     {{-- PHOTO CANVAS WITH LEFT / RIGHT ARROWS ON PHOTO --}}
-                    <div id="canvasFrameBox" class="relative mx-auto rounded-2xl overflow-hidden bg-slate-950 border border-amber-400/40 flex items-center justify-center" style="max-width: 100%;">
+                    <div id="canvasFrameBox" class="relative mx-auto rounded-2xl overflow-hidden bg-[#020d08] border border-[#d4af37]/45 flex items-center justify-center shadow-inner" style="max-width: 100%;">
                         <canvas id="studioCanvas" class="w-auto h-auto max-w-full block mx-auto" style="max-height: 44vh;"></canvas>
 
                         {{-- Floating Left Arrow --}}
@@ -431,31 +513,31 @@
 
                         {{-- Active Decor Pill Overlay at Bottom of Photo --}}
                         <div id="activeDecorBadge"
-                             class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-950/80 border border-amber-400/50 text-[10px] font-extrabold text-amber-200 whitespace-nowrap shadow-lg pointer-events-none">
-                            🖼️ Frame 1/8 • Royal Natal
+                             class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-[#03150d]/88 border border-[#d4af37]/55 text-[10px] font-extrabold text-[#f5d076] whitespace-nowrap shadow-lg pointer-events-none">
+                            Frame 1/8 &bull; Royal Natal
                         </div>
                     </div>
 
                     {{-- COMPACT 5-ICON DECORATION DOCK --}}
-                    <div class="grid grid-cols-5 gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/10">
+                    <div class="grid grid-cols-5 gap-1 bg-[#03150d] p-1 rounded-xl border border-[#d4af37]/25">
                         <button type="button" onclick="setDock('frame')" id="dockBtn-frame"
                                 class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 chip-active">
                             <i class="fas fa-border-all text-xs"></i><span>Frame</span>
                         </button>
                         <button type="button" onclick="setDock('filter')" id="dockBtn-filter"
-                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-300">
+                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-200">
                             <i class="fas fa-wand-magic-sparkles text-xs"></i><span>Filter</span>
                         </button>
                         <button type="button" onclick="setDock('effect')" id="dockBtn-effect"
-                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-300">
+                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-200">
                             <i class="fas fa-snowflake text-xs"></i><span>Effect</span>
                         </button>
                         <button type="button" onclick="setDock('teks')" id="dockBtn-teks"
-                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-300">
+                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-200">
                             <i class="fas fa-font text-xs"></i><span>Teks</span>
                         </button>
                         <button type="button" onclick="setDock('grup')" id="dockBtn-grup"
-                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-300">
+                                class="dock-btn py-1.5 rounded-lg text-[10px] font-extrabold flex flex-col items-center gap-0.5 text-slate-200">
                             <i class="fas fa-users text-xs"></i><span>Grup (<span id="dockMemberCount">0</span>)</span>
                         </button>
                     </div>
@@ -464,14 +546,14 @@
                     <div id="dock-frame" class="dock-panel space-y-1.5">
                         <div class="flex items-center justify-between gap-1.5">
                             <div class="flex items-center gap-1 text-[10px] font-bold overflow-x-auto hide-scrollbar">
-                                <button type="button" onclick="setFrameGroup('all')" id="fgBtn-all" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 chip-active">Semua (28)</button>
-                                <button type="button" onclick="setFrameGroup('pop')" id="fgBtn-pop" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-amber-200">🧸 Lucu &amp; Pop (8)</button>
-                                <button type="button" onclick="setFrameGroup('real')" id="fgBtn-real" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">📸 Realistis (10)</button>
-                                <button type="button" onclick="setFrameGroup('vector')" id="fgBtn-vector" class="shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-slate-300">🎨 Vektor (10)</button>
+                                <button type="button" onclick="setFrameGroup('all')" id="fgBtn-all" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 chip-active">Semua (28)</button>
+                                <button type="button" onclick="setFrameGroup('pop')" id="fgBtn-pop" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-[#f5d076]">Lucu &amp; Pop (8)</button>
+                                <button type="button" onclick="setFrameGroup('real')" id="fgBtn-real" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-slate-200">Realistis (10)</button>
+                                <button type="button" onclick="setFrameGroup('vector')" id="fgBtn-vector" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-slate-200">Vektor (10)</button>
                             </div>
                         </div>
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="frameStrip"></div>
-                        <div class="grid grid-cols-3 gap-2 px-1 text-[10px] font-bold text-slate-300">
+                        <div class="grid grid-cols-3 gap-2 px-1 text-[10px] font-bold text-slate-200">
                             <label class="flex items-center gap-1.5"><span>Zoom</span><input type="range" id="ctrlZoom" min="1" max="2.2" step="0.05" value="1" oninput="updateEditor()" class="w-full accent-amber-400"></label>
                             <label class="flex items-center gap-1.5"><span>X</span><input type="range" id="ctrlOffsetX" min="-50" max="50" step="1" value="0" oninput="updateEditor()" class="w-full accent-amber-400"></label>
                             <label class="flex items-center gap-1.5"><span>Y</span><input type="range" id="ctrlOffsetY" min="-50" max="50" step="1" value="0" oninput="updateEditor()" class="w-full accent-amber-400"></label>
@@ -481,8 +563,8 @@
                     {{-- DOCK PANEL 2: FILTER (1-ROW COMPACT) --}}
                     <div id="dock-filter" class="dock-panel hidden space-y-1.5">
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="filterStrip"></div>
-                        <div class="flex items-center gap-2 px-1 text-[10px] font-bold text-slate-300">
-                            <span class="shrink-0"><i class="fas fa-sun text-amber-400 mr-1"></i>Cahaya</span>
+                        <div class="flex items-center gap-2 px-1 text-[10px] font-bold text-slate-200">
+                            <span class="shrink-0"><i class="fas fa-sun text-[#f5d076] mr-1"></i>Cahaya</span>
                             <input type="range" id="ctrlBrightness" min="80" max="130" step="2" value="100" oninput="updateEditor()" class="w-full accent-amber-400">
                         </div>
                     </div>
@@ -491,10 +573,10 @@
                     <div id="dock-effect" class="dock-panel hidden space-y-1.5">
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="effectStrip"></div>
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-                            <button type="button" onclick="toggleOpt('sticker_star')" id="opt-sticker_star" class="shrink-0 px-2.5 py-1 rounded-lg border border-white/15 text-[10px] font-bold chip-active">⭐ Bintang</button>
-                            <button type="button" onclick="toggleOpt('sticker_tree')" id="opt-sticker_tree" class="shrink-0 px-2.5 py-1 rounded-lg border border-white/15 text-[10px] font-bold bg-slate-900 text-slate-200">🎄 Pohon</button>
-                            <button type="button" onclick="toggleOpt('sticker_santa')" id="opt-sticker_santa" class="shrink-0 px-2.5 py-1 rounded-lg border border-white/15 text-[10px] font-bold bg-slate-900 text-slate-200">🎅 Santa</button>
-                            <button type="button" onclick="toggleOpt('show_unit_badge')" id="opt-show_unit_badge" class="shrink-0 px-2.5 py-1 rounded-lg border border-white/15 text-[10px] font-bold chip-active">🏫 Badge Unit</button>
+                            <button type="button" onclick="toggleOpt('sticker_star')" id="opt-sticker_star" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold chip-active">⭐ Bintang</button>
+                            <button type="button" onclick="toggleOpt('sticker_tree')" id="opt-sticker_tree" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold bg-[#041d12] text-slate-200">🎄 Pohon</button>
+                            <button type="button" onclick="toggleOpt('sticker_santa')" id="opt-sticker_santa" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold bg-[#041d12] text-slate-200">🎅 Santa</button>
+                            <button type="button" onclick="toggleOpt('show_unit_badge')" id="opt-show_unit_badge" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold chip-active">🏫 Badge Unit</button>
                         </div>
                     </div>
 
@@ -503,22 +585,22 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                             <input type="text" id="ctrlOverlayText" maxlength="70" value="Selamat Hari Natal 2026" oninput="updateEditor()"
                                    placeholder="Teks judul pada foto..."
-                                   class="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white font-bold focus:outline-none focus:border-amber-400">
+                                   class="royal-input w-full px-3 py-1.5 rounded-xl text-xs font-bold">
                             <div class="grid grid-cols-3 gap-1">
-                                <select id="ctrlFont" onchange="updateEditor()" class="px-1.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[10px] font-bold text-white">
+                                <select id="ctrlFont" onchange="updateEditor()" class="royal-input px-1.5 py-1.5 rounded-xl text-[10px] font-bold">
                                     <option value="Plus Jakarta Sans">Modern</option>
                                     <option value="Playfair Display">Serif</option>
                                     <option value="Dancing Script">Script</option>
                                     <option value="Cinzel">Royal</option>
                                 </select>
-                                <select id="ctrlTextStyle" onchange="updateEditor()" class="px-1.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[10px] font-bold text-white">
+                                <select id="ctrlTextStyle" onchange="updateEditor()" class="royal-input px-1.5 py-1.5 rounded-xl text-[10px] font-bold">
                                     <option value="gold_glass">Emas Glass</option>
                                     <option value="white_glass">Putih Glass</option>
                                     <option value="red_gold">Pita Merah</option>
                                     <option value="gold_clean">Emas Polos</option>
                                     <option value="white_clean">Putih Polos</option>
                                 </select>
-                                <select id="ctrlTextPosSelect" onchange="setTextPos(this.value)" class="px-1.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[10px] font-bold text-white">
+                                <select id="ctrlTextPosSelect" onchange="setTextPos(this.value)" class="royal-input px-1.5 py-1.5 rounded-xl text-[10px] font-bold">
                                     <option value="bottom" selected>Bawah</option>
                                     <option value="center">Tengah</option>
                                     <option value="top">Atas</option>
@@ -526,14 +608,14 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 text-[10px] font-bold text-slate-300 px-0.5">
+                        <div class="flex items-center gap-2 text-[10px] font-bold text-slate-200 px-0.5">
                             <span class="shrink-0">Ukuran</span>
                             <input type="range" id="ctrlFontSize" min="28" max="68" step="2" value="44" oninput="updateEditor()" class="w-full accent-amber-400">
                         </div>
 
                         <textarea id="ctrlGreeting" rows="2" maxlength="500" oninput="updateEditor()"
                                   placeholder="Tulis Ucapan Selamat Natal terbaikmu (ikut Doorprize Ucapan Terbaik!)..."
-                                  class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-amber-400/40 text-xs text-white focus:outline-none focus:border-amber-400"></textarea>
+                                  class="royal-input w-full px-3 py-2 rounded-xl text-xs"></textarea>
 
                         {{-- Quick Greeting Ideas --}}
                         <div class="flex gap-1 overflow-x-auto hide-scrollbar pb-0.5">
@@ -544,7 +626,7 @@
                                 '🎉 Santai & Seru' => 'Selamat Natal gengs Pembda! Semoga makin kompak, makin berprestasi, dan penuh sukacita!',
                             ] as $ideaTitle => $ideaText)
                                 <button type="button" onclick="applyGreetingIdea(@js($ideaText))"
-                                        class="shrink-0 px-2 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-[10px] font-bold text-amber-200">
+                                        class="shrink-0 px-2.5 py-1 rounded-lg bg-[#082d1c] hover:bg-[#0c422a] border border-[#d4af37]/35 text-[10px] font-bold text-[#f5d076]">
                                     {{ $ideaTitle }}
                                 </button>
                             @endforeach
@@ -554,7 +636,7 @@
                         <div class="flex gap-1 overflow-x-auto hide-scrollbar pb-0.5">
                             @foreach(['Selfie Ceria', '✌️ Peace Gemas', '🫶 Finger Heart', '🦌 Pose Tanduk', 'Kompak Sekelas', 'Bareng Wali Kelas', 'OOTD Natal', 'Pose Kreatif'] as $pose)
                                 <button type="button" onclick="setPose(@js($pose))" data-pose="{{ $pose }}"
-                                        class="pose-btn shrink-0 px-2 py-0.5 rounded-lg border border-white/15 bg-slate-900 text-[10px] font-bold text-slate-300">
+                                        class="pose-btn shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-[10px] font-bold text-slate-200">
                                     {{ $pose }}
                                 </button>
                             @endforeach
@@ -564,19 +646,19 @@
                     {{-- DOCK PANEL 5: TAG ANGGOTA GRUP (CRUD) --}}
                     <div id="dock-grup" class="dock-panel hidden space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-emerald-300"><i class="fas fa-check-circle mr-1"></i>Yang ditandai otomatis HADIR:</span>
-                            <div class="flex bg-slate-900 rounded-lg p-0.5 border border-white/10 text-[10px] font-bold">
+                            <span class="text-[11px] font-bold text-emerald-200"><i class="fas fa-check-circle text-[#f5d076] mr-1"></i>Yang ditandai otomatis HADIR:</span>
+                            <div class="flex bg-[#03150d] rounded-lg p-0.5 border border-slate-300/20 text-[10px] font-bold">
                                 <button type="button" onclick="setCheckinMode('mandiri')" id="modeBtn-mandiri" class="px-2 py-0.5 rounded chip-active">Mandiri</button>
-                                <button type="button" onclick="setCheckinMode('grup')" id="modeBtn-grup" class="px-2 py-0.5 rounded text-slate-300">Grup</button>
+                                <button type="button" onclick="setCheckinMode('grup')" id="modeBtn-grup" class="px-2 py-0.5 rounded text-slate-200">Grup</button>
                             </div>
                         </div>
-                        <div id="selectedMembersBox" class="flex flex-wrap gap-1 min-h-[32px] p-1.5 rounded-xl bg-slate-900/80 border border-white/10"></div>
+                        <div id="selectedMembersBox" class="flex flex-wrap gap-1 min-h-[32px] p-1.5 rounded-xl bg-[#03150d] border border-slate-300/20"></div>
                         <div class="grid grid-cols-2 gap-1.5">
-                            <select id="searchMemberType" onchange="triggerMemberSearch()" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
-                                <option value="student">👨‍🎓 Siswa</option>
-                                <option value="employee">👩‍🏫 Guru/Pegawai</option>
+                            <select id="searchMemberType" onchange="triggerMemberSearch()" class="royal-input px-2 py-1.5 rounded-xl text-[11px] font-bold">
+                                <option value="student">Siswa</option>
+                                <option value="employee">Guru/Pegawai</option>
                             </select>
-                            <select id="searchSchoolId" onchange="triggerMemberSearch()" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                            <select id="searchSchoolId" onchange="triggerMemberSearch()" class="royal-input px-2 py-1.5 rounded-xl text-[11px] font-bold">
                                 <option value="">Semua Unit</option>
                                 @foreach($schools as $sch)
                                     <option value="{{ $sch->id }}">{{ $sch->name }}</option>
@@ -585,15 +667,15 @@
                         </div>
                         <input type="text" id="searchMemberQuery" oninput="debouncedMemberSearch()"
                                placeholder="Ketik nama teman / kelas / NIS / nama guru..."
-                               class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400">
-                        <div id="searchResultsBox" class="hidden max-h-40 overflow-y-auto rounded-xl bg-slate-950 border border-amber-400/30 divide-y divide-white/10"></div>
+                               class="royal-input w-full px-3 py-2 rounded-xl text-xs">
+                        <div id="searchResultsBox" class="hidden max-h-40 overflow-y-auto rounded-xl bg-[#03150d] border border-[#d4af37]/35 divide-y divide-emerald-800/60"></div>
                     </div>
 
                     {{-- ALWAYS-ACCESSIBLE LAUNCH BUTTON --}}
                     <div class="pt-1">
                         <button type="button" id="launchBtn" onclick="launchNatalPhoto()"
-                                class="w-full py-3 px-4 rounded-xl christmas-btn text-white font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 border border-amber-300/45 disabled:opacity-50">
-                            <i class="fas fa-rocket text-amber-300"></i>
+                                class="w-full py-3 px-4 rounded-xl christmas-btn text-white font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50">
+                            <i class="fas fa-rocket text-[#fef08a]"></i>
                             <span id="launchBtnText">{{ !empty($isEventDay) ? 'LAUNCH FOTO & ABSEN HADIR' : 'LAUNCH FOTO UJI COBA (GALERI)' }}</span>
                         </button>
                     </div>
@@ -605,12 +687,15 @@
         {{-- TAB 2: KARTU NATAL SAYA & SHARE (WA / FB / IG / TIKTOK)           --}}
         {{-- ================================================================= --}}
         <section id="tab-kartu" class="hidden space-y-3.5">
-            <div id="myCardEmpty" class="{{ $myCheckin ? 'hidden' : '' }} glass-card rounded-3xl p-8 text-center space-y-3">
-                <div class="text-4xl">🎁</div>
-                <h3 class="text-base font-extrabold text-amber-300">Belum Ada Kartu Natal</h3>
-                <p class="text-xs text-slate-300">Ambil foto &amp; hias di tab <strong>Snap Hadir</strong> untuk mencatat kehadiran dan membuat Kartu Natalmu.</p>
-                <button type="button" onclick="switchTab('studio')" class="christmas-btn px-5 py-2.5 rounded-xl text-xs font-extrabold text-white">
-                    <i class="fas fa-camera mr-1.5"></i>Buka Snap Hadir
+            <div id="myCardEmpty" class="{{ $myCheckin ? 'hidden' : '' }} glass-card rounded-3xl p-8 text-center space-y-3.5">
+                <div class="relative flex items-center justify-center">
+                    <div class="absolute w-28 h-28 rounded-full bg-gradient-to-tr from-rose-600/20 via-[#f5d076]/20 to-emerald-500/20 blur-xl pointer-events-none"></div>
+                    <img src="{{ asset('images/natal/3d-gift-seal.png?v=1') }}" alt="Kartu Natal 3D" class="w-28 h-28 object-contain float-3d relative z-10">
+                </div>
+                <h3 class="font-royal text-base font-black text-[#f5d076]">Belum Ada Kartu Natal</h3>
+                <p class="text-xs text-emerald-100/85 max-w-xs mx-auto">Ambil foto &amp; hias di tab <strong>Snap Hadir</strong> untuk mencatat kehadiran dan membuat Kartu Natalmu.</p>
+                <button type="button" onclick="switchTab('studio')" class="christmas-btn px-5 py-2.5 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-2">
+                    <i class="fas fa-camera text-[#fef08a]"></i><span>Buka Snap Hadir</span>
                 </button>
             </div>
 
@@ -618,29 +703,29 @@
                 <div class="glass-card rounded-3xl p-4 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
                         @if(!empty($isEventDay))
-                            <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1.5">
-                                <i class="fas fa-check-circle"></i> Tercatat Hadir di PembdaHUB
+                            <span class="px-3 py-1 rounded-full bg-emerald-800/80 border border-emerald-400/45 text-emerald-100 text-xs font-extrabold inline-flex items-center gap-1.5">
+                                <i class="fas fa-check-circle text-[#f5d076]"></i> Tercatat Hadir di PembdaHUB
                             </span>
                         @else
-                            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-extrabold inline-flex items-center gap-1.5">
-                                <i class="fas fa-flask"></i> Mode Uji Coba (Tidak Masuk Absensi Utama)
+                            <span class="px-3 py-1 rounded-full bg-rose-900/75 border border-[#f5d076]/50 text-[#fef08a] text-[11px] font-extrabold inline-flex items-center gap-1.5">
+                                <i class="fas fa-flask"></i> Mode Uji Coba (Pra-Acara)
                             </span>
                         @endif
-                        <span id="myCardTime" class="text-[11px] font-bold text-slate-300">
+                        <span id="myCardTime" class="text-[11px] font-bold text-slate-200">
                             {{ $myCheckin?->checked_in_at?->format('H:i') }} WIB
                         </span>
                     </div>
 
-                    <div class="relative mx-auto rounded-2xl overflow-hidden shadow-2xl border border-amber-400/40 bg-slate-950" style="max-width: 360px;">
+                    <div class="relative mx-auto rounded-2xl overflow-hidden shadow-2xl border border-[#d4af37]/45 bg-[#020d08]" style="max-width: 360px;">
                         <img id="myCardImg" src="{{ $myCheckin?->rendered_photo_url }}" alt="Kartu Natal Saya" class="w-full h-auto block">
                     </div>
 
-                    <div class="bg-slate-900/80 rounded-2xl p-3 border border-white/10 space-y-2">
-                        <p id="myCardGreeting" class="text-xs sm:text-sm text-amber-100 italic font-medium">"{{ $myCheckin?->greeting_message }}"</p>
+                    <div class="bg-[#041d12] rounded-2xl p-3 border border-slate-300/20 space-y-2">
+                        <p id="myCardGreeting" class="text-xs sm:text-sm text-[#fef3c7] italic font-medium">"{{ $myCheckin?->greeting_message }}"</p>
                         <div id="myCardMembers" class="flex flex-wrap gap-1 pt-1">
                             @if($myCheckin)
                                 @foreach($myCheckin->members as $m)
-                                    <span class="px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold text-slate-200">{{ $m->member_name }}</span>
+                                    <span class="px-2 py-0.5 rounded-lg bg-emerald-900/65 border border-slate-300/20 text-[10px] font-bold text-slate-100">{{ $m->member_name }}</span>
                                 @endforeach
                             @endif
                         </div>
@@ -648,30 +733,30 @@
 
                     <div class="space-y-2">
                         <button type="button" onclick="shareMyCard()"
-                                class="w-full py-3.5 px-4 rounded-2xl gold-gradient text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg">
+                                class="w-full py-3.5 px-4 rounded-2xl gold-gradient font-black text-sm flex items-center justify-center gap-2 shadow-lg">
                             <i class="fas fa-share-nodes text-base"></i><span>Bagikan ke WA / IG / FB / TikTok</span>
                         </button>
                         <div class="grid grid-cols-2 gap-2">
-                            <button type="button" onclick="downloadMyCard()" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-extrabold text-white flex items-center justify-center gap-1.5">
-                                <i class="fas fa-download text-amber-300"></i><span>Simpan HD</span>
+                            <button type="button" onclick="downloadMyCard()" class="py-2.5 px-3 rounded-xl bg-[#072919] hover:bg-[#0c3f27] border border-slate-300/30 text-xs font-extrabold text-slate-100 flex items-center justify-center gap-1.5 transition">
+                                <i class="fas fa-download text-[#f5d076]"></i><span>Simpan HD</span>
                             </button>
-                            <button type="button" onclick="copyShareCaption()" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-extrabold text-white flex items-center justify-center gap-1.5">
-                                <i class="fas fa-copy text-amber-300"></i><span>Salin Caption</span>
+                            <button type="button" onclick="copyShareCaption()" class="py-2.5 px-3 rounded-xl bg-[#072919] hover:bg-[#0c3f27] border border-slate-300/30 text-xs font-extrabold text-slate-100 flex items-center justify-center gap-1.5 transition">
+                                <i class="fas fa-copy text-[#f5d076]"></i><span>Salin Caption</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10">
-                        <button type="button" onclick="editMyCard()" class="py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#d4af37]/25">
+                        <button type="button" onclick="editMyCard()" class="py-2 px-2 rounded-xl bg-[#0a3622] border border-[#d4af37]/45 text-[#f5d076] text-[11px] font-extrabold flex items-center justify-center gap-1">
                             <i class="fas fa-pen"></i><span>Edit Ulang</span>
                         </button>
                         <button type="button" id="myCardAltModeBtn"
                                 onclick="{{ $myCheckin?->checkin_type === 'grup' ? 'startNewSoloPhoto()' : 'startNewGroupPhoto()' }}"
-                                class="py-2 px-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
-                            <i id="myCardAltModeIcon" class="fas {{ $myCheckin?->checkin_type === 'grup' ? 'fa-user' : 'fa-users' }}"></i>
+                                class="py-2 px-2 rounded-xl bg-slate-200/15 border border-slate-300/35 text-slate-100 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                            <i id="myCardAltModeIcon" class="fas {{ $myCheckin?->checkin_type === 'grup' ? 'fa-user' : 'fa-users' }} text-[#f5d076]"></i>
                             <span id="myCardAltModeLabel">{{ $myCheckin?->checkin_type === 'grup' ? 'Foto Mandiri' : 'Foto Grup' }}</span>
                         </button>
-                        <button type="button" onclick="deleteMyCard()" class="py-2 px-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                        <button type="button" onclick="deleteMyCard()" class="py-2 px-2 rounded-xl bg-rose-950/85 border border-rose-500/45 text-rose-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
                             <i class="fas fa-trash"></i><span>Hapus</span>
                         </button>
                     </div>
@@ -685,34 +770,34 @@
         <section id="tab-galeri" class="hidden space-y-3">
             <div class="glass-card rounded-2xl p-3 space-y-2">
                 <div class="relative">
-                    <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#f5d076] text-xs"></i>
                     <input type="text" id="galSearch" oninput="debouncedGallerySearch()"
                            placeholder="Cari nama siswa, kelas, guru, atau ucapan..."
-                           class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400">
+                           class="royal-input w-full pl-9 pr-3 py-2 rounded-xl text-xs">
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <select id="galSchool" onchange="refreshGallery(true)" class="flex-1 min-w-[115px] px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                    <select id="galSchool" onchange="refreshGallery(true)" class="royal-input flex-1 min-w-[115px] px-2 py-1.5 rounded-xl text-[11px] font-bold">
                         <option value="">Semua Unit</option>
                         @foreach($schools as $sch)
                             <option value="{{ $sch->id }}">{{ $sch->name }}</option>
                         @endforeach
                     </select>
-                    <select id="galType" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                    <select id="galType" onchange="refreshGallery(true)" class="royal-input px-2 py-1.5 rounded-xl text-[11px] font-bold">
                         <option value="">Pribadi &amp; Grup</option>
                         <option value="mandiri">Pribadi</option>
                         <option value="grup">Grup</option>
                     </select>
-                    <select id="galRole" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                    <select id="galRole" onchange="refreshGallery(true)" class="royal-input px-2 py-1.5 rounded-xl text-[11px] font-bold">
                         <option value="">Siswa &amp; Guru</option>
                         <option value="siswa">Siswa</option>
                         <option value="guru">Guru/Staf</option>
                     </select>
-                    <select id="galGender" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                    <select id="galGender" onchange="refreshGallery(true)" class="royal-input px-2 py-1.5 rounded-xl text-[11px] font-bold">
                         <option value="">Putra/Putri</option>
                         <option value="L">Pria / Putra</option>
                         <option value="P">Wanita / Putri</option>
                     </select>
-                    <select id="galSort" onchange="refreshGallery(true)" class="px-2 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-[11px] font-bold text-white">
+                    <select id="galSort" onchange="refreshGallery(true)" class="royal-input px-2 py-1.5 rounded-xl text-[11px] font-bold">
                         <option value="latest">Terbaru</option>
                         <option value="popular">❤️ Top Foto</option>
                         <option value="popular_greeting">💌 Top Ucapan</option>
@@ -772,7 +857,7 @@
 
             <div id="galleryLoadMoreWrap" class="{{ !empty($galleryHasMore) ? '' : 'hidden' }} text-center pt-1">
                 <button type="button" id="galleryLoadMoreBtn" onclick="loadMoreGallery()"
-                        class="px-5 py-2 rounded-2xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs font-extrabold inline-flex items-center gap-2">
+                        class="px-5 py-2 rounded-2xl bg-[#082d1c] hover:bg-[#0d422a] border border-[#d4af37]/50 text-[#f5d076] text-xs font-extrabold inline-flex items-center gap-2 transition">
                     <i class="fas fa-angles-down"></i><span>Muat Foto Lainnya</span>
                 </button>
             </div>
@@ -781,13 +866,13 @@
     </main>
 
     {{-- FULL-VIEW LIGHTBOX MODAL FOR GALLERY THUMBNAILS --}}
-    <div id="galleryLightbox" class="hidden fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex flex-col justify-between p-3 sm:p-5" onclick="if(event.target === this) closeGalleryLightbox()">
+    <div id="galleryLightbox" class="hidden fixed inset-0 z-50 bg-[#020c07]/95 backdrop-blur-md flex flex-col justify-between p-3 sm:p-5" onclick="if(event.target === this) closeGalleryLightbox()">
         <div class="max-w-2xl w-full mx-auto flex items-center justify-between gap-2 text-white">
             <div class="min-w-0">
-                <div id="lbNames" class="text-sm font-black text-amber-300 truncate"></div>
-                <div id="lbMeta" class="text-[11px] text-slate-300 truncate"></div>
+                <div id="lbNames" class="font-royal text-sm font-black text-[#f5d076] truncate"></div>
+                <div id="lbMeta" class="text-[11px] text-emerald-100/80 truncate"></div>
             </div>
-            <button type="button" onclick="closeGalleryLightbox()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0">
+            <button type="button" onclick="closeGalleryLightbox()" class="w-9 h-9 rounded-full bg-[#082d1c] hover:bg-rose-800 border border-slate-300/25 text-white flex items-center justify-center shrink-0">
                 <i class="fas fa-xmark text-base"></i>
             </button>
         </div>
@@ -796,25 +881,25 @@
             <button type="button" onclick="stepLightbox(-1)" class="photobox-arrow absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20" aria-label="Foto Sebelumnya">
                 <i class="fas fa-chevron-left text-sm"></i>
             </button>
-            <img id="lbImage" src="" alt="Foto Natal Utuh" class="max-h-[64vh] max-w-full w-auto h-auto object-contain rounded-2xl border border-amber-400/40 shadow-2xl bg-slate-950">
+            <img id="lbImage" src="" alt="Foto Natal Utuh" class="max-h-[64vh] max-w-full w-auto h-auto object-contain rounded-2xl border border-[#d4af37]/45 shadow-2xl bg-[#020d08]">
             <button type="button" onclick="stepLightbox(1)" class="photobox-arrow absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20" aria-label="Foto Berikutnya">
                 <i class="fas fa-chevron-right text-sm"></i>
             </button>
         </div>
 
         <div class="max-w-2xl w-full mx-auto glass-card rounded-2xl p-3 space-y-2">
-            <p id="lbGreeting" class="text-xs sm:text-sm text-amber-100 italic leading-relaxed"></p>
+            <p id="lbGreeting" class="text-xs sm:text-sm text-[#fef3c7] italic leading-relaxed"></p>
             <div id="lbMembers" class="flex flex-wrap gap-1"></div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-                <span id="lbPose" class="text-[11px] font-bold text-slate-300"></span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#d4af37]/25">
+                <span id="lbPose" class="text-[11px] font-bold text-emerald-100/85"></span>
                 <div class="flex items-center gap-2">
                     <button type="button" id="lbLikeBtn" onclick="likeFromLightbox('photo')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500/25 text-rose-200 border border-rose-400/40 flex items-center gap-1.5">
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-900/75 text-rose-100 border border-rose-400/45 flex items-center gap-1.5">
                         <span>❤️ Like Foto</span>
                         <span id="lbLikeCount" class="px-1.5 py-0.2 rounded bg-black/30">0</span>
                     </button>
                     <button type="button" id="lbGreetingLikeBtn" onclick="likeFromLightbox('greeting')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/40 flex items-center gap-1.5">
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#0a3622] text-[#f5d076] border border-[#d4af37]/45 flex items-center gap-1.5">
                         <span>💌 Like Ucapan</span>
                         <span id="lbGreetingLikeCount" class="px-1.5 py-0.2 rounded bg-black/30">0</span>
                     </button>
@@ -919,7 +1004,7 @@
                 const b = document.getElementById('fgBtn-' + g);
                 if (b) {
                     b.className = 'shrink-0 px-2 py-0.5 rounded-lg border border-white/15 ' +
-                        (g === grp ? 'chip-active' : (g === 'pop' ? 'bg-slate-900 text-amber-200' : 'bg-slate-900 text-slate-300'));
+                        (g === grp ? 'chip-active' : (g === 'pop' ? 'bg-[#041d12] text-[#f5d076]' : 'bg-[#041d12] text-slate-200'));
                 }
             });
             renderPresetStrips();
@@ -1020,10 +1105,11 @@
             for (let i = 0; i < 14; i++) {
                 const el = document.createElement('div');
                 el.className = 'snowflake';
-                el.textContent = ['❄', '✦', '•'][i % 3];
+                el.textContent = ['✦', '•', '✧'][i % 3];
+                el.style.color = i % 2 === 0 ? 'rgba(245, 208, 118, 0.35)' : 'rgba(226, 232, 240, 0.28)';
                 el.style.left = Math.random() * 100 + '%';
-                el.style.fontSize = (8 + Math.random() * 10) + 'px';
-                el.style.animationDuration = (8 + Math.random() * 10) + 's';
+                el.style.fontSize = (7 + Math.random() * 7) + 'px';
+                el.style.animationDuration = (10 + Math.random() * 12) + 's';
                 el.style.animationDelay = (-Math.random() * 10) + 's';
                 box.appendChild(el);
             }
@@ -1190,21 +1276,21 @@
             const visibleFrames = getFilteredFrames();
             document.getElementById('frameStrip').innerHTML = visibleFrames.map(f => `
                 <button type="button" onclick="setFrame('${f.id}')" data-frame="${f.id}"
-                        class="frame-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.frame === f.id ? 'chip-active' : 'border-white/15 bg-slate-900 text-slate-200'}">
+                        class="frame-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.frame === f.id ? 'chip-active' : 'border-slate-300/20 bg-[#041d12] text-slate-100'}">
                     ${f.label}
                 </button>
             `).join('');
 
             document.getElementById('filterStrip').innerHTML = FILTERS.map(f => `
                 <button type="button" onclick="setFilter('${f.id}')" data-filter="${f.id}"
-                        class="filter-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.filter === f.id ? 'chip-active' : 'border-white/15 bg-slate-900 text-slate-200'}">
+                        class="filter-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.filter === f.id ? 'chip-active' : 'border-slate-300/20 bg-[#041d12] text-slate-100'}">
                     ${f.label}
                 </button>
             `).join('');
 
             document.getElementById('effectStrip').innerHTML = EFFECTS.map(e => `
                 <button type="button" onclick="setEffect('${e.id}')" data-effect="${e.id}"
-                        class="effect-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.effect === e.id ? 'chip-active' : 'border-white/15 bg-slate-900 text-slate-200'}">
+                        class="effect-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.effect === e.id ? 'chip-active' : 'border-slate-300/20 bg-[#041d12] text-slate-100'}">
                     ${e.label}
                 </button>
             `).join('');
@@ -1633,7 +1719,7 @@
             const el = document.getElementById('opt-' + key);
             if (el) {
                 el.className = 'shrink-0 px-2.5 py-1 rounded-lg border text-[10px] font-bold ' +
-                    (editorState.opts[key] ? 'chip-active' : 'border-white/15 bg-slate-900 text-slate-200');
+                    (editorState.opts[key] ? 'chip-active' : 'border-slate-300/20 bg-[#041d12] text-slate-200');
             }
             renderCanvas();
         }
@@ -1650,7 +1736,7 @@
             document.querySelectorAll('.pose-btn').forEach(btn => {
                 const active = btn.dataset.pose === pose;
                 btn.className = 'pose-btn shrink-0 px-2 py-0.5 rounded-lg border text-[10px] font-bold ' +
-                    (active ? 'chip-active' : 'border-white/15 bg-slate-900 text-slate-300');
+                    (active ? 'chip-active' : 'border-slate-300/20 bg-[#041d12] text-slate-200');
             });
         }
 
