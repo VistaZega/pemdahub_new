@@ -149,12 +149,12 @@
         @else
             @php
                 $stageCatColors = [
-                    'foto_pribadi_siswa_l' => ['ribbon' => 'linear-gradient(90deg, #1d4ed8, #2563eb)', 'border' => '#60a5fa', 'text' => '#ffffff'],
-                    'foto_pribadi_siswa_p' => ['ribbon' => 'linear-gradient(90deg, #be185d, #ec4899)', 'border' => '#f472b6', 'text' => '#ffffff'],
-                    'foto_pribadi_guru_l'  => ['ribbon' => 'linear-gradient(90deg, #0f766e, #14b8a6)', 'border' => '#2dd4bf', 'text' => '#ffffff'],
-                    'foto_pribadi_guru_p'  => ['ribbon' => 'linear-gradient(90deg, #6b21a8, #9333ea)', 'border' => '#c084fc', 'text' => '#ffffff'],
-                    'foto_grup'            => ['ribbon' => 'linear-gradient(90deg, #15803d, #22c55e)', 'border' => '#4ade80', 'text' => '#ffffff'],
-                    'pesan_terbaik'        => ['ribbon' => 'linear-gradient(90deg, #b45309, #f59e0b)', 'border' => '#fbbf24', 'text' => '#1c1917'],
+                    'foto_pribadi_siswa_l' => ['ribbon' => 'linear-gradient(90deg, #be185d, #ec4899)', 'border' => '#db2777', 'panel_bg' => '#fbcfe8', 'accent' => '#9d174d', 'text' => '#ffffff'], // Pink Pastel
+                    'foto_pribadi_siswa_p' => ['ribbon' => 'linear-gradient(90deg, #1d4ed8, #3b82f6)', 'border' => '#2563eb', 'panel_bg' => '#bfdbfe', 'accent' => '#1e40af', 'text' => '#ffffff'], // Biru Pastel
+                    'foto_pribadi_guru_l'  => ['ribbon' => 'linear-gradient(90deg, #a16207, #eab308)', 'border' => '#ca8a04', 'panel_bg' => '#fef08a', 'accent' => '#854d0e', 'text' => '#ffffff'], // Kuning Pastel
+                    'foto_pribadi_guru_p'  => ['ribbon' => 'linear-gradient(90deg, #7e22ce, #a855f7)', 'border' => '#9333ea', 'panel_bg' => '#e9d5ff', 'accent' => '#6b21a8', 'text' => '#ffffff'], // Ungu Pastel
+                    'foto_grup'            => ['ribbon' => 'linear-gradient(90deg, #b91c1c, #ef4444)', 'border' => '#dc2626', 'panel_bg' => '#fecaca', 'accent' => '#991b1b', 'text' => '#ffffff'], // Merah Pastel
+                    'pesan_terbaik'        => ['ribbon' => 'linear-gradient(90deg, #78350f, #b45309)', 'border' => '#92400e', 'panel_bg' => '#e7d3be', 'accent' => '#78350f', 'text' => '#ffffff'], // Coklat Pastel
                 ];
             @endphp
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
@@ -162,35 +162,44 @@
                     @php
                         $catKey = (string) $w->winner_category;
                         $baseCat = preg_replace('/_(like|system)$/', '', $catKey);
-                        $stColor = $stageCatColors[$baseCat] ?? ['ribbon' => 'linear-gradient(90deg, #d97706, #fbbf24)', 'border' => '#fbbf24', 'text' => '#1c1917'];
+                        $stColor = $stageCatColors[$baseCat] ?? ['ribbon' => 'linear-gradient(90deg, #d97706, #fbbf24)', 'border' => '#d97706', 'panel_bg' => '#fef3c7', 'accent' => '#92400e', 'text' => '#ffffff'];
                         $isSystemWinner = str_ends_with($catKey, '_system');
                     @endphp
-                    <div class="bg-slate-950/85 backdrop-blur rounded-3xl overflow-hidden shadow-2xl flex flex-col"
-                         style="border: 3px solid {{ $stColor['border'] }}; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
-                        <div class="px-4 py-2.5 text-center font-black text-xs uppercase tracking-wider"
+                    <div class="rounded-3xl overflow-hidden shadow-2xl flex flex-col"
+                         style="background: {{ $stColor['panel_bg'] }}; border: 3px solid {{ $stColor['border'] }}; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+                        <div class="px-4 py-2.5 flex items-center justify-between gap-2 font-black text-xs uppercase tracking-wider"
                              style="background: {{ $stColor['ribbon'] }}; color: {{ $stColor['text'] }};">
-                            🏆 {{ $w->winner_category_label }}
+                            <span>🏅 {{ $w->winner_category_label }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px]" style="background: rgba(255,255,255,0.22);">JUARA</span>
                         </div>
                         <div class="relative bg-slate-900">
                             <img src="{{ $w->rendered_photo_url }}" class="w-full h-72 object-contain">
                             <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-black shadow"
-                                  style="background: rgba(15, 23, 42, 0.88); color: #fde047; border: 1px solid #fbbf24;">
+                                  style="background: rgba(15, 23, 42, 0.9); color: #fde047; border: 1px solid #fbbf24;">
                                 {{ $isSystemWinner ? '🤖 Skor Sistem: ' . (str_starts_with($catKey, 'pesan') ? ($w->system_greeting_score ?? 0) : ($w->system_photo_score ?? 0)) . '/100' : (($w->checkin_type === 'grup' ? '🎅 ' : '🎄 ') . $w->likes_count . ' Foto • 🔔 ' . ($w->greeting_likes_count ?? 0) . ' Kata-Kata') }}
                             </span>
                         </div>
-                        <div class="p-5 space-y-2 flex-1">
-                            <div class="text-xl font-black text-amber-300 leading-tight">{{ $w->display_names }}</div>
-                            <div class="text-xs font-bold text-emerald-300">
-                                {{ $w->school?->name ?? 'Yayasan Perguruan Pembda' }}
-                            </div>
-                            <p class="text-sm text-white/95 italic pt-1 leading-relaxed">"{{ $w->greeting_message }}"</p>
-                            @if($w->members->count() > 1)
-                                <div class="flex flex-wrap gap-1 pt-2">
-                                    @foreach($w->members as $m)
-                                        <span class="px-2 py-0.5 rounded bg-white/10 text-[11px] font-bold text-amber-100">{{ $m->member_name }}</span>
-                                    @endforeach
+                        <div class="p-5 flex items-start gap-3 flex-1">
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="text-xl font-black leading-tight" style="color: #0f172a;">{{ $w->display_names }}</div>
+                                <div class="text-xs font-extrabold" style="color: {{ $stColor['accent'] }};">
+                                    {{ $w->school?->name ?? 'Yayasan Perguruan Pembda' }}
                                 </div>
-                            @endif
+                                <p class="text-sm italic pt-0.5 leading-relaxed font-semibold" style="color: #1e293b;">"{{ $w->greeting_message }}"</p>
+                                @if($w->members->count() > 1)
+                                    <div class="flex flex-wrap gap-1 pt-1.5">
+                                        @foreach($w->members as $m)
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-extrabold"
+                                                  style="background: rgba(255,255,255,0.68); color: #0f172a; border: 1px solid {{ $stColor['border'] }};">{{ $m->member_name }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-2xl shadow-md"
+                                 style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 2px solid #92400e;"
+                                 title="Medali Juara">
+                                🏅
+                            </div>
                         </div>
                     </div>
                 @endforeach

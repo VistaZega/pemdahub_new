@@ -284,15 +284,15 @@
         </div>
     </div>
 
-    {{-- PANEL PEMENANG OTOMATIS RINGAN DENGAN WARNA TEGAS PER KATEGORI --}}
+    {{-- PANEL PEMENANG OTOMATIS RINGAN DENGAN MEDALI & WARNA BACKGROUND PASTEL KONTRAS --}}
     @php
         $catPalette = [
-            'foto_pribadi_siswa_l' => ['accent' => '#1d4ed8', 'bg' => '#dbeafe', 'text' => '#1e3a8a'],
-            'foto_pribadi_siswa_p' => ['accent' => '#db2777', 'bg' => '#fce7f3', 'text' => '#9d174d'],
-            'foto_pribadi_guru_l'  => ['accent' => '#0f766e', 'bg' => '#ccfbf1', 'text' => '#115e59'],
-            'foto_pribadi_guru_p'  => ['accent' => '#7e22ce', 'bg' => '#f3e8ff', 'text' => '#6b21a8'],
-            'foto_grup'            => ['accent' => '#15803d', 'bg' => '#dcfce7', 'text' => '#14532d'],
-            'pesan_terbaik'        => ['accent' => '#d97706', 'bg' => '#fef3c7', 'text' => '#92400e'],
+            'foto_pribadi_siswa_l' => ['accent' => '#9d174d', 'border' => '#db2777', 'panel_bg' => '#fbcfe8', 'bg' => '#be185d', 'text' => '#ffffff', 'medal' => '🏅'], // Pink Pastel
+            'foto_pribadi_siswa_p' => ['accent' => '#1e40af', 'border' => '#2563eb', 'panel_bg' => '#bfdbfe', 'bg' => '#1d4ed8', 'text' => '#ffffff', 'medal' => '🏅'], // Biru Pastel
+            'foto_pribadi_guru_l'  => ['accent' => '#854d0e', 'border' => '#ca8a04', 'panel_bg' => '#fef08a', 'bg' => '#a16207', 'text' => '#ffffff', 'medal' => '🏅'], // Kuning Pastel
+            'foto_pribadi_guru_p'  => ['accent' => '#6b21a8', 'border' => '#9333ea', 'panel_bg' => '#e9d5ff', 'bg' => '#7e22ce', 'text' => '#ffffff', 'medal' => '🏅'], // Ungu Pastel
+            'foto_grup'            => ['accent' => '#991b1b', 'border' => '#dc2626', 'panel_bg' => '#fecaca', 'bg' => '#b91c1c', 'text' => '#ffffff', 'medal' => '🏅'], // Merah Pastel
+            'pesan_terbaik'        => ['accent' => '#78350f', 'border' => '#92400e', 'panel_bg' => '#e7d3be', 'bg' => '#78350f', 'text' => '#ffffff', 'medal' => '🏅'], // Coklat Pastel
         ];
     @endphp
     <div class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #d97706;">
@@ -302,7 +302,7 @@
                     🤖 Penentuan Pemenang Otomatis (Tanpa Cek 1.500 Foto Manual)
                 </h2>
                 <p style="font-size: 0.78rem; color: #475569; margin-top: 0.15rem;">
-                    Setiap kategori diberi warna tegas berbeda: <strong>🎄/🎅/🔔 Like Terbanyak (&gt; 0 Like)</strong> &amp; <strong>🤖 Analisa Sistem</strong>. Untuk tampilan meriah saat pengumuman, gunakan <strong>Layar Proyektor Panggung</strong>.
+                    Setiap kategori diberi warna pastel kontras &amp; medali juara: <strong>🎄/🎅/🔔 Like Terbanyak (&gt; 0 Like)</strong> &amp; <strong>🤖 Analisa Sistem</strong>. Untuk tampilan proyektor meriah saat pengumuman, gunakan <strong>Layar Proyektor Panggung</strong>.
                 </p>
             </div>
             <form action="{{ route('admin.natal.auto-winners') }}" method="POST"
@@ -322,33 +322,43 @@
                 <div class="natal-cat-grid">
                     @foreach($leaderboards['like'] ?? [] as $slotKey => $slot)
                         @php
-                            $pal = $catPalette[$slotKey] ?? ['accent' => '#be123c', 'bg' => '#ffe4e6', 'text' => '#881337'];
+                            $pal = $catPalette[$slotKey] ?? ['accent' => '#9f1239', 'border' => '#be123c', 'panel_bg' => '#ffe4e6', 'bg' => '#be123c', 'text' => '#ffffff', 'medal' => '🏅'];
                             $locked = $slot['locked_winner'] ?? null;
                             $top = $locked ?: $slot['items']->first();
                             $col = $slot['metric_col'];
                         @endphp
-                        <div class="bg-white rounded-xl p-2.5 flex items-center gap-2.5"
-                             style="border: 1px solid #e2e8f0; border-left: 5px solid {{ $pal['accent'] }};">
+                        <div class="rounded-xl p-2.5 flex items-center gap-2.5 shadow-xs"
+                             style="background: {{ $pal['panel_bg'] }}; border: 1.5px solid {{ $pal['border'] }}; border-left: 6px solid {{ $pal['border'] }};">
                             @if($top)
-                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900">
+                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900" style="border: 1.5px solid {{ $pal['border'] }};">
                                 <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
+                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
                                         {{ $slot['title'] }}
                                     </span>
-                                    <div style="font-size: 11px; font-weight: 800; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
-                                    <div style="font-size: 10px; font-weight: 700; color: #475569;">
+                                    <div style="font-size: 11px; font-weight: 900; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
+                                    <div style="font-size: 10px; font-weight: 800; color: #1e293b;">
                                         {{ $slot['metric_label'] }}: <strong style="color: {{ $pal['accent'] }};">{{ $top->$col ?? 0 }}</strong>
-                                        @if($locked) &bull; <span style="color: #b45309; font-weight: 900;">🔒 Terkunci</span> @endif
+                                        @if($locked) &bull; <span style="color: #78350f; font-weight: 900;">🔒 Terkunci</span> @endif
                                     </div>
+                                </div>
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-lg shadow-xs"
+                                     style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 1.5px solid #b45309;"
+                                     title="Medali Juara">
+                                    {{ $pal['medal'] }}
                                 </div>
                             @else
                                 <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
+                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
                                         {{ $slot['title'] }}
                                     </span>
-                                    <div style="font-size: 10px; color: #64748b;">
+                                    <div style="font-size: 10px; font-weight: 700; color: #334155;">
                                         {{ ($slot['total_count'] ?? 0) > 0 ? 'Belum ada like masuk (0 Like)' : 'Belum ada peserta' }}
                                     </div>
+                                </div>
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm opacity-45"
+                                     style="background: rgba(255,255,255,0.6); border: 1px dashed {{ $pal['border'] }};"
+                                     title="Menunggu Juara">
+                                    🏅
                                 </div>
                             @endif
                         </div>
@@ -362,31 +372,41 @@
                 <div class="natal-cat-grid">
                     @foreach($leaderboards['system'] ?? [] as $slotKey => $slot)
                         @php
-                            $pal = $catPalette[$slotKey] ?? ['accent' => '#15803d', 'bg' => '#dcfce7', 'text' => '#14532d'];
+                            $pal = $catPalette[$slotKey] ?? ['accent' => '#14532d', 'border' => '#15803d', 'panel_bg' => '#dcfce7', 'bg' => '#15803d', 'text' => '#ffffff', 'medal' => '🏅'];
                             $locked = $slot['locked_winner'] ?? null;
                             $top = $locked ?: $slot['items']->first();
                             $col = $slot['metric_col'];
                         @endphp
-                        <div class="bg-white rounded-xl p-2.5 flex items-center gap-2.5"
-                             style="border: 1px solid #e2e8f0; border-left: 5px solid {{ $pal['accent'] }};">
+                        <div class="rounded-xl p-2.5 flex items-center gap-2.5 shadow-xs"
+                             style="background: {{ $pal['panel_bg'] }}; border: 1.5px solid {{ $pal['border'] }}; border-left: 6px solid {{ $pal['border'] }};">
                             @if($top)
-                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900">
+                                <img src="{{ $top->rendered_photo_url }}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900" style="border: 1.5px solid {{ $pal['border'] }};">
                                 <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
+                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
                                         {{ $slot['title'] }}
                                     </span>
-                                    <div style="font-size: 11px; font-weight: 800; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
-                                    <div style="font-size: 10px; font-weight: 700; color: #475569;">
+                                    <div style="font-size: 11px; font-weight: 900; color: #0f172a;" class="truncate">{{ $top->display_names }}</div>
+                                    <div style="font-size: 10px; font-weight: 800; color: #1e293b;">
                                         {{ $slot['metric_label'] }}: <strong style="color: {{ $pal['accent'] }};">{{ $top->$col ?? 0 }}/100</strong>
-                                        @if($locked) &bull; <span style="color: #b45309; font-weight: 900;">🔒 Terkunci</span> @endif
+                                        @if($locked) &bull; <span style="color: #78350f; font-weight: 900;">🔒 Terkunci</span> @endif
                                     </div>
+                                </div>
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-lg shadow-xs"
+                                     style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 1.5px solid #b45309;"
+                                     title="Medali Juara">
+                                    {{ $pal['medal'] }}
                                 </div>
                             @else
                                 <div class="min-w-0 flex-1 space-y-0.5">
-                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.1rem 0.45rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
+                                    <span style="display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0.12rem 0.5rem; border-radius: 0.4rem; background: {{ $pal['bg'] }}; color: {{ $pal['text'] }};">
                                         {{ $slot['title'] }}
                                     </span>
-                                    <div style="font-size: 10px; color: #64748b;">Belum ada peserta</div>
+                                    <div style="font-size: 10px; font-weight: 700; color: #334155;">Belum ada peserta</div>
+                                </div>
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm opacity-45"
+                                     style="background: rgba(255,255,255,0.6); border: 1px dashed {{ $pal['border'] }};"
+                                     title="Menunggu Juara">
+                                    🏅
                                 </div>
                             @endif
                         </div>
