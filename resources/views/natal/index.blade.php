@@ -201,6 +201,14 @@
                     <a href="{{ $dashUrl }}" class="px-2.5 py-1 rounded-lg bg-slate-200/15 hover:bg-slate-200/25 text-[11px] font-bold text-slate-100 border border-slate-300/30 transition">
                         <i class="fas fa-arrow-left mr-1 text-[#f5d076]"></i>Portal
                     </a>
+                    <form action="{{ route('logout') }}" method="POST" class="inline"
+                          onsubmit="return confirm('Keluar dari akun PembdaHUB {{ addslashes($currentParticipant['name'] ?? Auth::user()->name) }} di HP ini?')">
+                        @csrf
+                        <button type="submit" title="Logout Akun PembdaHUB"
+                                class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-[10px] font-extrabold text-rose-200 border border-rose-500/40 transition">
+                            <i class="fas fa-right-from-bracket"></i><span class="hidden sm:inline ml-1">Logout</span>
+                        </button>
+                    </form>
                 @else
                     <a href="{{ url('/') }}" class="px-2.5 py-1 rounded-lg bg-slate-200/15 hover:bg-slate-200/25 text-[11px] font-bold text-slate-100 border border-slate-300/30 transition">
                         <i class="fas fa-home mr-1 text-[#f5d076]"></i>Beranda
@@ -288,40 +296,64 @@
                 <button type="button" onclick="cancelEditMode()" class="px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold text-white">Batal</button>
             </div>
 
-            {{-- ACTIVE IDENTITY BAR (SHOWN ONCE IDENTIFIED OR LOGGED IN) --}}
-            <div id="activeIdentityBar" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-2xl px-3 py-2 border-emerald-400/35 bg-emerald-950/30 flex items-center justify-between gap-2">
-                <div class="min-w-0 flex items-center gap-2.5">
+            {{-- ACTIVE IDENTITY BAR (ALWAYS ALLOWS BORROWED-PHONE SWITCHING EVEN IF LOGGED IN) --}}
+            <div id="activeIdentityBar" class="{{ $currentParticipant ? '' : 'hidden' }} glass-card rounded-2xl px-3 py-2 border-emerald-400/35 bg-emerald-950/30 flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0 flex items-center gap-2.5 flex-1">
                     <img id="activeIdentityPhoto"
                          src="{{ $currentParticipant['photo_url'] ?? asset('images/default-avatar.svg') }}"
                          alt="Foto Profil"
                          onerror="this.src='{{ asset('images/default-avatar.svg') }}'"
                          class="w-8 h-8 rounded-xl object-cover border border-emerald-400/50 bg-slate-800 shrink-0">
                     <div class="min-w-0">
-                        <div class="text-[11px] font-black text-white truncate" id="activeIdentityName">{{ $currentParticipant['name'] ?? '' }}</div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[11px] font-black text-white truncate" id="activeIdentityName">{{ $currentParticipant['name'] ?? '' }}</span>
+                            <span id="borrowedPhoneBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-400/25 text-[#fef08a] border border-amber-400/45 text-[9px] font-black">Mode HP Pinjaman</span>
+                        </div>
                         <div class="text-[10px] text-emerald-300 truncate" id="activeIdentityLabel">{{ $currentParticipant['label'] ?? '' }}</div>
                     </div>
                 </div>
-                @if(!$currentParticipant)
-                <button type="button" onclick="resetGuestIdentity()"
-                        class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-extrabold text-amber-200 border border-white/15 shrink-0">
-                    Ganti Nama
-                </button>
-                @endif
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="restoreOwnerBtn" onclick="restoreLoggedInParticipant()"
+                            class="hidden px-2.5 py-1 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-[10px] font-black text-white border border-emerald-300/50">
+                        <i class="fas fa-rotate-left mr-1"></i>Kembali ke <span id="restoreOwnerName">Saya</span>
+                    </button>
+                    <button type="button" onclick="resetGuestIdentity()"
+                            class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-extrabold text-amber-200 border border-white/15">
+                        <i class="fas fa-people-arrows mr-1"></i>Pinjam HP / Ganti
+                    </button>
+                </div>
             </div>
 
-            {{-- GUEST QR ONBOARDING: "CARI NAMA ANDA" (KHUSUS BELUM LOGIN, TANPA PIN/TGL LAHIR) --}}
+            {{-- GUEST QR ONBOARDING: "CARI NAMA ANDA" (TANPA LOGIN + SWITCH CEPAT HP PINJAMAN) --}}
             <div id="guestOnboardingCard" class="{{ $currentParticipant ? 'hidden' : '' }} glass-card rounded-3xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
-                <div class="flex items-center gap-3.5">
-                    <div class="w-16 h-16 shrink-0 flex items-center justify-center relative">
-                        <img src="{{ asset('images/natal/3d-crest-badge.png?v=1') }}" alt="Emblem Natal 3D" class="w-16 h-16 object-contain float-3d">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-16 h-16 shrink-0 flex items-center justify-center relative">
+                            <img src="{{ asset('images/natal/3d-crest-badge.png?v=1') }}" alt="Emblem Natal 3D" class="w-16 h-16 object-contain float-3d">
+                        </div>
+                        <div>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-800/90 text-[#fef08a] border border-[#f5d076]/50 text-[9px] font-black uppercase tracking-wider shadow-xs">
+                                <i class="fas fa-bolt text-[#f5d076]"></i> Absensi Cepat &amp; Mode Pinjam HP
+                            </span>
+                            <h2 class="font-royal text-sm sm:text-base font-black text-[#f5d076] leading-tight mt-1">Langkah 1: Cari &amp; Pilih Nama Anda</h2>
+                            <p class="text-[11px] text-emerald-100/85">Cari nama Anda sendiri, atau ketuk nama Anda di riwayat HP ini jika meminjam HP teman.</p>
+                        </div>
                     </div>
-                    <div>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-800/90 text-[#fef08a] border border-[#f5d076]/50 text-[9px] font-black uppercase tracking-wider shadow-xs">
-                            <i class="fas fa-bolt text-[#f5d076]"></i> Absensi Cepat Tanpa Login
-                        </span>
-                        <h2 class="font-royal text-sm sm:text-base font-black text-[#f5d076] leading-tight mt-1">Langkah 1: Cari &amp; Pilih Nama Anda</h2>
-                        <p class="text-[11px] text-emerald-100/85">Cari nama Anda sendiri sebelum mengambil foto Natal.</p>
+                    @if($currentParticipant)
+                    <button type="button" onclick="restoreLoggedInParticipant()"
+                            class="px-2.5 py-1 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-[10px] font-black text-white border border-emerald-300/45 shrink-0">
+                        <i class="fas fa-arrow-left mr-1"></i>Akun Saya
+                    </button>
+                    @endif
+                </div>
+
+                {{-- Quick Switcher for Participants Recently Used on This Phone (No Login Recovery) --}}
+                <div id="deviceRecentParticipantsBox" class="hidden rounded-2xl p-2.5 bg-[#041d12]/90 border border-[#d4af37]/35 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-black text-[#f5d076]">⚡ Pernah Masuk di HP Ini (Ketuk 1x untuk kembali):</span>
+                        <button type="button" onclick="clearDeviceParticipantHistory()" class="text-[9px] font-bold text-slate-400 hover:text-rose-300">Bersihkan</button>
                     </div>
+                    <div id="deviceRecentParticipantsList" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
                 {{-- Search Controls --}}
@@ -760,7 +792,7 @@
                     </div>
 
                     <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#d4af37]/25">
-                        <button type="button" onclick="editMyCard()" class="py-2 px-2 rounded-xl bg-[#0a3622] border border-[#d4af37]/45 text-[#f5d076] text-[11px] font-extrabold flex items-center justify-center gap-1">
+                        <button type="button" id="myCardEditBtn" onclick="editMyCard()" class="py-2 px-2 rounded-xl bg-[#0a3622] border border-[#d4af37]/45 text-[#f5d076] text-[11px] font-extrabold flex items-center justify-center gap-1">
                             <i class="fas fa-pen"></i><span>Edit Ulang</span>
                         </button>
                         <button type="button" id="myCardAltModeBtn"
@@ -769,8 +801,19 @@
                             <i id="myCardAltModeIcon" class="fas {{ $myCheckin?->checkin_type === 'grup' ? 'fa-user' : 'fa-users' }} text-[#f5d076]"></i>
                             <span id="myCardAltModeLabel">{{ $myCheckin?->checkin_type === 'grup' ? 'Foto Mandiri' : 'Foto Grup' }}</span>
                         </button>
-                        <button type="button" onclick="deleteMyCard()" class="py-2 px-2 rounded-xl bg-rose-950/85 border border-rose-500/45 text-rose-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
+                        <button type="button" id="myCardDeleteBtn" onclick="deleteMyCard()" class="py-2 px-2 rounded-xl bg-rose-950/85 border border-rose-500/45 text-rose-200 text-[11px] font-extrabold flex items-center justify-center gap-1">
                             <i class="fas fa-trash"></i><span>Hapus</span>
+                        </button>
+                    </div>
+
+                    {{-- BORROWED PHONE SWITCHER ON CARD TAB --}}
+                    <div class="rounded-2xl p-2.5 bg-[#041d12]/90 border border-emerald-400/25 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[10px] text-emerald-100/85 font-semibold">
+                            🤝 Teman pinjam HP ini atau ingin ganti ke kartu Anda?
+                        </span>
+                        <button type="button" onclick="resetGuestIdentity(); switchTab('studio');"
+                                class="px-3 py-1.5 rounded-xl bg-[#0a3622] hover:bg-[#104d31] border border-[#f5d076]/45 text-[#f5d076] text-[10px] font-black inline-flex items-center gap-1.5">
+                            <i class="fas fa-people-arrows"></i><span>Pinjam HP / Ganti Peserta</span>
                         </button>
                     </div>
                 </div>
@@ -932,6 +975,7 @@
             'pose_tag' => $myCheckin->pose_tag,
             'editor_config' => $myCheckin->editor_config ?? [],
             'greeting_message' => $myCheckin->greeting_message,
+            'can_manage' => true,
             'display_names' => $myCheckin->display_names,
             'school_name' => $myCheckin->school?->name ?? 'Yayasan Perguruan Pembda',
             'checked_in_at' => $myCheckin->checked_in_at?->format('H:i') . ' WIB',
@@ -955,6 +999,7 @@
         const INITIAL_MODE = @js($initialMode);
         const ROUTES = {
             search: @js(route('natal.api.search-members')),
+            participantStatus: @js(route('natal.api.participant-status')),
             launch: @js(route('natal.checkin.launch')),
             updateBase: @js(url('/natal/checkin')),
             deleteBase: @js(url('/natal/checkin')),
@@ -1132,9 +1177,21 @@
             if (!document.getElementById('tab-studio')) return;
             renderPresetStrips();
             if (activeParticipant) {
+                rememberDeviceParticipant(activeParticipant);
                 selectedMembers = [activeParticipant];
                 renderSelectedMembers();
+            } else if (myCheckin?.members?.length === 1) {
+                activeParticipant = myCheckin.members[0];
+                rememberDeviceParticipant(activeParticipant);
+                selectedMembers = [activeParticipant];
+                renderSelectedMembers();
+                syncActiveIdentityBar();
+                document.getElementById('guestOnboardingCard')?.classList.add('hidden');
+                document.getElementById('photoEmptyState')?.classList.remove('hidden');
             }
+            renderDeviceParticipantHistory();
+            syncActiveIdentityBar();
+            updateMyCardUI();
             setCheckinMode(editorState.checkinMode);
             setPose(editorState.pose);
             setDock('frame');
@@ -1239,12 +1296,88 @@
             document.getElementById('guestSearchSection').classList.remove('hidden');
         }
 
-        function confirmGuestIdentity() {
-            if (!pendingGuestCandidate) return;
-            activeParticipant = pendingGuestCandidate;
-            pendingGuestCandidate = null;
-            selectedMembers = [activeParticipant];
-            renderSelectedMembers();
+        const DEVICE_PARTICIPANTS_KEY = 'natal_device_participants_' + @js($eventYear);
+
+        function loadDeviceParticipantHistory() {
+            try {
+                const raw = localStorage.getItem(DEVICE_PARTICIPANTS_KEY);
+                const list = raw ? JSON.parse(raw) : [];
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function rememberDeviceParticipant(p) {
+            if (!p || !p.id || !p.type) return;
+            try {
+                const key = `${p.type}:${p.id}`;
+                const list = loadDeviceParticipantHistory().filter(x => `${x.type}:${x.id}` !== key);
+                list.unshift({
+                    type: p.type,
+                    id: Number(p.id),
+                    name: p.name || 'Peserta',
+                    label: p.label || '',
+                    school_id: p.school_id || null,
+                    school_name: p.school_name || '',
+                    photo_url: p.photo_url || '',
+                });
+                localStorage.setItem(DEVICE_PARTICIPANTS_KEY, JSON.stringify(list.slice(0, 10)));
+                renderDeviceParticipantHistory();
+            } catch (e) {}
+        }
+
+        function clearDeviceParticipantHistory() {
+            try { localStorage.removeItem(DEVICE_PARTICIPANTS_KEY); } catch (e) {}
+            renderDeviceParticipantHistory();
+        }
+
+        function renderDeviceParticipantHistory() {
+            const box = document.getElementById('deviceRecentParticipantsBox');
+            const listEl = document.getElementById('deviceRecentParticipantsList');
+            if (!box || !listEl) return;
+
+            const list = loadDeviceParticipantHistory();
+            if (!list.length) {
+                box.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            box.classList.remove('hidden');
+            listEl.innerHTML = list.map((p, idx) => {
+                const firstName = (p.name || 'Peserta').trim().split(' ')[0];
+                const avatar = resolveGuestAvatar(p);
+                const fallback = getFallbackAvatarUrl(p.name);
+                return `
+                    <button type="button" onclick="selectRecentParticipantByIndex(${idx})"
+                            title="${escapeHtml(p.name + (p.label ? ' • ' + p.label : ''))}"
+                            class="px-2.5 py-1 rounded-xl bg-[#072919] hover:bg-[#0d422a] border border-[#d4af37]/45 text-white text-[10px] font-extrabold inline-flex items-center gap-1.5 transition">
+                        <img src="${escapeHtml(avatar)}" alt=""
+                             onerror="this.onerror=null;this.src='${escapeHtml(fallback)}'"
+                             class="w-4 h-4 rounded-md object-cover bg-slate-800 shrink-0">
+                        <span>${escapeHtml(firstName)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectRecentParticipantByIndex(idx) {
+            const list = loadDeviceParticipantHistory();
+            const picked = list[idx];
+            if (picked) {
+                activateParticipantWithRecovery(picked, true);
+            }
+        }
+
+        function syncActiveIdentityBar() {
+            const bar = document.getElementById('activeIdentityBar');
+            if (!bar) return;
+
+            if (!activeParticipant) {
+                bar.classList.add('hidden');
+                return;
+            }
 
             const activePhotoEl = document.getElementById('activeIdentityPhoto');
             if (activePhotoEl) {
@@ -1252,18 +1385,74 @@
                 activePhotoEl.onerror = () => { activePhotoEl.onerror = null; activePhotoEl.src = fallbackUrl; };
                 activePhotoEl.src = resolveGuestAvatar(activeParticipant);
             }
-            document.getElementById('activeIdentityName').textContent = activeParticipant.name;
-            document.getElementById('activeIdentityLabel').textContent = activeParticipant.label;
-            document.getElementById('activeIdentityBar').classList.remove('hidden');
+            document.getElementById('activeIdentityName').textContent = activeParticipant.name || '';
+            document.getElementById('activeIdentityLabel').textContent = activeParticipant.label || '';
+
+            const isBorrowed = Boolean(
+                CURRENT_PARTICIPANT &&
+                (`${CURRENT_PARTICIPANT.type}:${CURRENT_PARTICIPANT.id}` !== `${activeParticipant.type}:${activeParticipant.id}`)
+            );
+            document.getElementById('borrowedPhoneBadge')?.classList.toggle('hidden', !isBorrowed);
+
+            const restoreBtn = document.getElementById('restoreOwnerBtn');
+            const restoreName = document.getElementById('restoreOwnerName');
+            if (restoreBtn && restoreName) {
+                restoreName.textContent = (CURRENT_PARTICIPANT?.name || 'Saya').trim().split(' ')[0];
+                restoreBtn.classList.toggle('hidden', !isBorrowed);
+            }
+
+            bar.classList.remove('hidden');
+        }
+
+        function confirmGuestIdentity() {
+            if (!pendingGuestCandidate) return;
+            const picked = pendingGuestCandidate;
+            pendingGuestCandidate = null;
+            activateParticipantWithRecovery(picked, false);
+        }
+
+        async function activateParticipantWithRecovery(participant, isQuickSwitch = false) {
+            if (!participant) return;
+            activeParticipant = participant;
+            rememberDeviceParticipant(activeParticipant);
+            selectedMembers = [activeParticipant];
+            renderSelectedMembers();
+            syncActiveIdentityBar();
+
             document.getElementById('guestOnboardingCard').classList.add('hidden');
             document.getElementById('guestConfirmBox').classList.add('hidden');
             document.getElementById('guestSearchSection').classList.remove('hidden');
             document.getElementById('photoEmptyState').classList.remove('hidden');
+
+            // Automatically recover existing Natal card for this participant (works without login!)
+            myCheckin = null;
+            updateMyCardUI();
+            try {
+                const params = new URLSearchParams({ type: activeParticipant.type, id: activeParticipant.id });
+                const res = await fetch(`${ROUTES.participantStatus}?${params.toString()}`, {
+                    headers: { 'Accept': 'application/json' },
+                });
+                const data = await res.json();
+                if (data.found && data.checkin) {
+                    myCheckin = data.checkin;
+                    updateMyCardUI();
+                    showToast(`Selamat datang kembali, ${activeParticipant.name}! Kartu Natal Anda dipulihkan.`);
+                    if (isQuickSwitch) {
+                        switchTab('kartu');
+                    }
+                    return;
+                }
+            } catch (e) {}
+
             showToast(`Selamat datang, ${activeParticipant.name}! Silakan ambil foto Natal Anda.`);
         }
 
+        function restoreLoggedInParticipant() {
+            if (!CURRENT_PARTICIPANT) return;
+            activateParticipantWithRecovery(CURRENT_PARTICIPANT, false);
+        }
+
         function resetGuestIdentity() {
-            if (CURRENT_PARTICIPANT) return;
             activeParticipant = null;
             pendingGuestCandidate = null;
             myCheckin = null;
@@ -1274,6 +1463,7 @@
             releasePhotoMemory();
             selectedMembers = [];
             renderSelectedMembers();
+            renderDeviceParticipantHistory();
             document.getElementById('activeIdentityBar').classList.add('hidden');
             document.getElementById('liveCameraWrap').classList.add('hidden');
             document.getElementById('canvasPreviewWrap').classList.add('hidden');
@@ -2223,12 +2413,17 @@
                 return;
             }
             const nextCheckinType = selectedMembers.length > 1 ? 'grup' : editorState.checkinMode;
-            if (!editingCheckinId && myCheckin && CURRENT_PARTICIPANT?.type === 'student' && myCheckin.checkin_type === nextCheckinType) {
-                const confirmMsg = nextCheckinType === 'mandiri'
-                    ? 'Kamu sudah punya Foto Mandiri Natal. Foto baru ini akan MENGGANTIKAN Foto Mandiri lama kamu (Foto Grup bersama teman tetap aman). Lanjutkan?'
-                    : 'Kamu sudah punya Foto Grup Natal. Foto baru ini dapat menggantikan Foto Grup lama jika anggotanya sama (Foto Mandiri tetap aman). Lanjutkan?';
-                if (!confirm(confirmMsg)) {
-                    return;
+            if (!editingCheckinId && myCheckin && activeParticipant?.type === 'student' && myCheckin.checkin_type === nextCheckinType) {
+                const activeBelongsToCard = (myCheckin.members || []).some(
+                    m => m.type === activeParticipant.type && Number(m.id) === Number(activeParticipant.id)
+                );
+                if (activeBelongsToCard) {
+                    const confirmMsg = nextCheckinType === 'mandiri'
+                        ? 'Kamu sudah punya Foto Mandiri Natal. Foto baru ini akan MENGGANTIKAN Foto Mandiri lama kamu (Foto Grup bersama teman tetap aman). Lanjutkan?'
+                        : 'Kamu sudah punya Foto Grup Natal. Foto baru ini dapat menggantikan Foto Grup lama jika anggotanya sama (Foto Mandiri tetap aman). Lanjutkan?';
+                    if (!confirm(confirmMsg)) {
+                        return;
+                    }
                 }
             }
 
@@ -2278,6 +2473,7 @@
                 myCheckin = data.checkin;
                 editingCheckinId = null;
                 document.getElementById('editBanner').classList.add('hidden');
+                if (activeParticipant) rememberDeviceParticipant(activeParticipant);
                 updateMyCardUI();
                 showToast(data.message);
                 switchTab('kartu');
@@ -2312,6 +2508,9 @@
                 altIcon.className = isGroupCard ? 'fas fa-user' : 'fas fa-users';
                 altLabel.textContent = isGroupCard ? 'Foto Mandiri' : 'Foto Grup';
             }
+            const canManage = myCheckin.can_manage !== false;
+            document.getElementById('myCardEditBtn')?.classList.toggle('hidden', !canManage);
+            document.getElementById('myCardDeleteBtn')?.classList.toggle('hidden', !canManage);
         }
 
         function editMyCard() {

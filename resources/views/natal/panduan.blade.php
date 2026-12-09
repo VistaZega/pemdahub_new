@@ -185,6 +185,20 @@
                     </ol>
                 </div>
             </div>
+
+            <div class="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 space-y-1.5 text-xs text-slate-700">
+                <div class="text-sm font-black text-indigo-950">🤝 Pinjam HP Teman &amp; Kembali ke Kartu Sendiri Tanpa Login</div>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><strong>Jika A sudah masuk/foto lalu B meminjam HP A:</strong> Cukup ketuk tombol <strong>Pinjam HP / Ganti</strong> (di bar nama bagian atas atau di tab Kartu &amp; Share). Ini mengganti peserta aktif di studio Snap Hadir tanpa merusak atau mengeluarkan login akun A! B lalu mencari namanya sendiri dan mengambil foto.</li>
+                    <li><strong>Jika B sudah selesai &amp; HP dikembalikan ke A:</strong>
+                        <ul class="list-disc pl-5 mt-0.5 space-y-0.5 text-slate-600">
+                            <li>Jika A login akun PembdaHUB, cukup klik tombol hijau <strong>Kembali ke Akun Saya</strong>.</li>
+                            <li>Jika A tidak login, cukup ketuk nama A di kotak <strong>Pernah Masuk di HP Ini</strong> (atau cari lagi nama A di kolom pencarian) — <strong>Kartu Natal &amp; sesi A otomatis dipulihkan</strong> untuk dilihat, diunduh, dibagikan, atau diedit kembali.</li>
+                        </ul>
+                    </li>
+                    <li>Tersedia pula tombol <strong>Logout</strong> di bar atas jika pemilik akun ingin benar-benar keluar dari akun PembdaHUB.</li>
+                </ul>
+            </div>
         </section>
 
         {{-- BAB 3 --}}

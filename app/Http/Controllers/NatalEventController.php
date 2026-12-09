@@ -277,6 +277,35 @@ class NatalEventController extends Controller
     }
 
     /**
+     * Restore active participant's existing Natal card on shared/borrowed phones without requiring login.
+     */
+    public function participantStatus(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'type' => 'required|in:student,employee',
+            'id' => 'required|integer|min:1',
+        ]);
+
+        if (!Schema::hasTable('natal_checkins')) {
+            return response()->json(['found' => false, 'checkin' => null]);
+        }
+
+        $year = NatalCheckin::getEventYear();
+        $checkin = $validated['type'] === 'employee'
+            ? NatalCheckin::findForEmployee((int) $validated['id'], $year)
+            : NatalCheckin::findForStudent((int) $validated['id'], $year);
+
+        if (!$checkin) {
+            return response()->json(['found' => false, 'checkin' => null]);
+        }
+
+        return response()->json([
+            'found' => true,
+            'checkin' => $this->formatCheckinResponse($checkin),
+        ]);
+    }
+
+    /**
      * Launch (Create) a new Natal check-in + rendered photo.
      */
     public function launch(Request $request, NatalAttendanceService $service): JsonResponse
@@ -571,12 +600,32 @@ class NatalEventController extends Controller
         if ($actor) {
             $studentId = Student::where('user_id', $actor->id)->value('id');
             if ($studentId) {
-                $candidate = NatalCheckin::with('members')
-                    ->where('event_year', $year)
-                    ->where('checkin_type', 'grup')
-                    ->where('submitted_by_user_id', $actor->id)
-                    ->latest('id')
-                    ->first();
+                $includesSelf = collect($members)->contains(
+                    fn ($m) => ($m['type'] ?? '') === 'student' && (int) ($m['id'] ?? 0) === (int) $studentId
+                );
+                if ($includesSelf) {
+                    $candidate = NatalCheckin::with('members')
+                        ->where('event_year', $year)
+                        ->where('checkin_type', 'grup')
+                        ->where('submitted_by_user_id', $actor->id)
+                        ->whereHas('members', fn ($m) => $m->where('member_type', 'student')->where('student_id', $studentId))
+                        ->latest('id')
+                        ->first();
+                } elseif (!empty($members[0]['type']) && !empty($members[0]['id'])) {
+                    // Akun A sedang meminjamkan HP ke B untuk foto grup [B, C]: cek sesi foto grup milik B agar foto grup A aman
+                    $owned = session('natal_owned_checkin_ids', []);
+                    $mType = $members[0]['type'] === 'employee' ? 'employee' : 'student';
+                    $mCol = $mType === 'employee' ? 'employee_id' : 'student_id';
+                    if (!empty($owned)) {
+                        $candidate = NatalCheckin::with('members')
+                            ->whereIn('id', $owned)
+                            ->where('event_year', $year)
+                            ->where('checkin_type', 'grup')
+                            ->whereHas('members', fn ($m) => $m->where('member_type', $mType)->where($mCol, (int) $members[0]['id']))
+                            ->latest('id')
+                            ->first();
+                    }
+                }
             } else {
                 $employeeId = Employee::where('user_id', $actor->id)->value('id');
                 if ($employeeId) {
@@ -732,6 +781,7 @@ class NatalEventController extends Controller
             'greeting_message' => $checkin->greeting_message,
             'likes_count' => (int) $checkin->likes_count,
             'greeting_likes_count' => (int) ($checkin->greeting_likes_count ?? 0),
+            'can_manage' => $this->canManageCheckin($checkin),
             'liked' => in_array($checkin->id, $likedIds, true),
             'greeting_liked' => in_array($checkin->id, $greetingLikedIds, true),
             'is_nominated' => $checkin->is_nominated,

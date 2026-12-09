@@ -3249,6 +3249,7 @@ Route::prefix('natal')->name('natal.')->group(function () {
     Route::get('/', [\App\Http\Controllers\NatalEventController::class, 'index'])->name('index');
     Route::get('/panduan', [\App\Http\Controllers\NatalEventController::class, 'panduan'])->name('panduan');
     Route::get('/api/search-members', [\App\Http\Controllers\NatalEventController::class, 'searchMembers'])->name('api.search-members');
+    Route::get('/api/participant-status', [\App\Http\Controllers\NatalEventController::class, 'participantStatus'])->name('api.participant-status');
     Route::get('/api/gallery', [\App\Http\Controllers\NatalEventController::class, 'galleryJson'])->name('api.gallery');
     Route::post('/checkin', [\App\Http\Controllers\NatalEventController::class, 'launch'])->name('checkin.launch');
     Route::post('/checkin/{checkin}/update', [\App\Http\Controllers\NatalEventController::class, 'update'])->name('checkin.update');
