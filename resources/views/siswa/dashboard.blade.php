@@ -180,13 +180,13 @@
                 $isNatalEventDay = \App\Services\NatalAttendanceService::isActualEventDay();
             @endphp
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; flex-shrink: 0;">
-                @if(!$todayAttendance || !$todayAttendance->time_out)
+                @if((empty($isNatalActive) || !$isNatalEventDay) && (!$todayAttendance || !$todayAttendance->time_out))
                 <a href="{{ route('siswa.absensi') }}"
                    style="padding: 0.65rem 1.05rem; border-radius: 0.85rem; background: #ea580c; color: #ffffff; border: 1px solid #fb923c; font-size: 0.98rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);">
                     <i class="fas fa-fingerprint"></i>
                     <span>{{ !$todayAttendance ? 'Absen Masuk' : 'Absen Pulang (Masuk ' . date('H:i', strtotime($todayAttendance->time_in)) . ')' }}</span>
                 </a>
-                @else
+                @elseif(empty($isNatalActive) || !$isNatalEventDay)
                 <span style="padding: 0.6rem 0.95rem; border-radius: 0.85rem; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 1.08rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
                     <i class="fas fa-check-circle"></i> Presensi Lengkap
                 </span>

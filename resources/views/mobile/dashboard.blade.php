@@ -289,7 +289,7 @@
         }
     @endphp
 
-    @if(($isTeacherRole || $isStudentRole) && (empty($todayAttendance) || $isNotCheckedOut))
+    @if(($isTeacherRole || $isStudentRole) && (!$isNatalMobileActive || !$isNatalEventDay) && (empty($todayAttendance) || $isNotCheckedOut))
     <div class="bg-white rounded-2xl p-2.5 sm:p-3 border-2 border-slate-200/90 shadow-xs flex items-center justify-between gap-2.5 transition-all">
         <!-- Left: Status Icon & Quick Info -->
         <div class="flex items-center gap-2.5 min-w-0">

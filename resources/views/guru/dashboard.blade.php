@@ -209,7 +209,7 @@
         </div>
     </div>
     @endif
-    @if(empty($todayAttendance) || $isNotCheckedOut)
+    @if((empty($isNatalActive) || !$isNatalEventDay) && (empty($todayAttendance) || $isNotCheckedOut))
     <div class="gd-card p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border-emerald-200">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
