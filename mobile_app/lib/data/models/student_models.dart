@@ -358,15 +358,22 @@ class MonthlyAttendanceData {
   final String month;
   final AttendanceSummary summary;
   final List<AttendanceRecord> records;
+  final AttendanceRecord? todayAttendance;
+  final bool isPklActive;
+  final String? pklDudiName;
 
   const MonthlyAttendanceData({
     required this.month,
     required this.summary,
     required this.records,
+    this.todayAttendance,
+    this.isPklActive = false,
+    this.pklDudiName,
   });
 
   factory MonthlyAttendanceData.fromJson(Map<String, dynamic> json) {
     final rawRecords = (json['records'] as List<dynamic>?) ?? [];
+    final rawDudi = (json['pkl_dudi_name'] as String?)?.trim();
     return MonthlyAttendanceData(
       month: (json['month'] as String?) ?? '',
       summary: AttendanceSummary.fromJson(
@@ -375,6 +382,13 @@ class MonthlyAttendanceData {
       records: rawRecords
           .map((e) => AttendanceRecord.fromJson(e as Map<String, dynamic>))
           .toList(),
+      todayAttendance: json['today_attendance'] != null
+          ? AttendanceRecord.fromJson(
+              json['today_attendance'] as Map<String, dynamic>,
+            )
+          : null,
+      isPklActive: json['is_pkl_active'] == true,
+      pklDudiName: (rawDudi != null && rawDudi.isNotEmpty) ? rawDudi : null,
     );
   }
 }

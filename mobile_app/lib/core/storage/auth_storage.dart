@@ -1,9 +1,28 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthStorage {
   static const String _tokenKey = 'pembdahub_sanctum_token';
   static const String _userKey = 'pembdahub_cached_user';
+  static const String _deviceIdKey = 'pembdahub_device_id';
+
+  static Future<String> getOrCreateDeviceId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final existing = prefs.getString(_deviceIdKey);
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+
+    final rand = Random.secure();
+    final hex = List<String>.generate(
+      12,
+      (_) => rand.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    final created = 'AND-$hex';
+    await prefs.setString(_deviceIdKey, created);
+    return created;
+  }
 
   static Future<void> saveSession(String token, Map<String, dynamic> user) async {
     final prefs = await SharedPreferences.getInstance();

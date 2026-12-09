@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\SpaceController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\V1\StudentMobileController;
 use App\Http\Controllers\Api\V1\StudentLmsMobileController;
 use App\Http\Controllers\Api\V1\StudentAiMobileController;
 use App\Http\Controllers\Api\V1\StudentAcademicMobileController;
+use App\Http\Controllers\Api\V1\StudentPklMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -72,6 +74,11 @@ Route::middleware('auth:sanctum')->group(function () {
         // Nilai, Rapor & Riwayat CBT (Fase 4)
         Route::get('/grades', [StudentAcademicMobileController::class, 'grades']);
         Route::get('/cbt/history', [StudentAcademicMobileController::class, 'cbtHistory']);
+
+        // Absensi GPS & PKL (SMK)
+        Route::post('/attendance/gps-scan', [AttendanceController::class, 'handleGpsScan']);
+        Route::get('/pkl', [StudentPklMobileController::class, 'overview']);
+        Route::post('/pkl/log', [StudentPklMobileController::class, 'storeLog']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)

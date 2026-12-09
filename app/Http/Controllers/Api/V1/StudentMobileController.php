@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\Grade;
 use App\Models\LmsEnrollment;
+use App\Models\PklPlacement;
 use App\Models\Schedule;
 use App\Models\Semester;
 use App\Models\Student;
@@ -237,12 +238,27 @@ class StudentMobileController extends Controller
             ->map(fn (Attendance $a) => $this->formatAttendance($a))
             ->values();
 
+        $todayDate = Carbon::now('Asia/Jakarta')->toDateString();
+        $todayAttendance = Attendance::where('student_id', $student->id)
+            ->whereDate('date', $todayDate)
+            ->latest('id')
+            ->first();
+
+        $activePkl = PklPlacement::with('dudi')
+            ->where('student_id', $student->id)
+            ->activeOnDate($todayDate)
+            ->latest('id')
+            ->first();
+
         return response()->json([
             'success' => true,
             'data' => [
                 'month' => $parsed->format('Y-m'),
                 'summary' => $this->buildAttendanceSummary($student->id, $startDate, $endDate),
                 'records' => $records,
+                'today_attendance' => $todayAttendance ? $this->formatAttendance($todayAttendance) : null,
+                'is_pkl_active' => $activePkl !== null,
+                'pkl_dudi_name' => $activePkl ? (string) ($activePkl->dudi?->name ?? $activePkl->company_name ?? '') : null,
             ],
         ]);
     }
