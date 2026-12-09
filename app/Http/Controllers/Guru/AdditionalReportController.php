@@ -470,6 +470,17 @@ class AdditionalReportController extends Controller
         );
     }
 
+    private function isTkrFitnessClass(?string $className, ?int $gradeLevel = null): bool
+    {
+        $name = preg_replace('/\s+/', ' ', strtoupper(trim((string) $className)));
+
+        return in_array($name, [
+            'X TKR INDUSTRI',
+            'XI TKR INDUSTRI',
+            'XI TKR 1',
+        ], true) && ($gradeLevel === null || in_array($gradeLevel, [10, 11], true));
+    }
+
     /**
      * Memastikan periode berasal dari kelas X atau XI TKR INDUSTRI.
      */
@@ -482,8 +493,10 @@ class AdditionalReportController extends Controller
         );
 
         abort_unless(
-            str_contains($className, 'TKR INDUSTRI')
-                && in_array((int) $period->classroom->grade_level, [10, 11], true),
+            $this->isTkrFitnessClass(
+                $className,
+                (int) $period->classroom->grade_level
+            ),
             404,
             'Fitur Kesamaptaan hanya tersedia untuk kelas X dan XI TKR Industri.'
         );
@@ -744,8 +757,7 @@ class AdditionalReportController extends Controller
         $gradeLevel = (int) ($classroom?->grade_level ?? 0);
 
         // Template khusus hanya untuk X dan XI TKR INDUSTRI.
-        $isTkrIndustry = preg_match('/^(X|XI)\s+TKR INDUSTRI$/i', $className)
-            && in_array($gradeLevel, [10, 11], true);
+        $isTkrIndustry = $this->isTkrFitnessClass($className, $gradeLevel);
 
         $templateFile = $isTkrIndustry
             ? 'template_rapor_mapel_tambahan_tkr_industri.docx'
@@ -1221,7 +1233,7 @@ class AdditionalReportController extends Controller
         $className = strtoupper(trim($classroom->class_name ?? ''));
 
         abort_unless(
-            preg_match('/^(X|XI)\s+TKR INDUSTRI$/i', $className),
+            $this->isTkrFitnessClass($className),
             404,
             'Template hanya tersedia untuk kelas X dan XI TKR Industri.'
         );
@@ -1362,7 +1374,7 @@ class AdditionalReportController extends Controller
         $className = strtoupper(trim($period->classroom->class_name ?? ''));
 
         abort_unless(
-            preg_match('/^(X|XI)\s+TKR INDUSTRI$/i', $className),
+            $this->isTkrFitnessClass($className),
             404,
             'Fitur hanya tersedia untuk kelas X dan XI TKR Industri.'
         );

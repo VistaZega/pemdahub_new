@@ -12,9 +12,11 @@ return new class extends Migration
             Schema::create('additional_report_fitness_assessments', function (Blueprint $table) {
                 $table->id();
 
-                $table->foreignId('additional_report_period_id')
-                    ->constrained('additional_report_periods')
-                    ->cascadeOnDelete();
+                $table->unsignedBigInteger('additional_report_period_id');
+            $table->foreign('additional_report_period_id', 'arp_fitness_period_fk')
+                ->references('id')
+                ->on('additional_report_periods')
+                ->cascadeOnDelete();
 
                 $table->foreignId('student_id')
                     ->constrained('students')

@@ -206,7 +206,11 @@
 
                         @if(
         $period
-        && str_contains(strtoupper($selectedClassroom->class_name), 'TKR INDUSTRI')
+        && in_array(
+            preg_replace('/\\s+/', ' ', strtoupper(trim($selectedClassroom->class_name))),
+            ['X TKR INDUSTRI', 'XI TKR INDUSTRI', 'XI TKR 1'],
+            true
+        )
         && in_array((int) $selectedClassroom->grade_level, [10, 11], true)
     )
         <a href="{{ route('guru.rapor-mapel-tambahan.fitness.edit', $period) }}"
