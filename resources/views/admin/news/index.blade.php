@@ -48,6 +48,7 @@
                     <option value="kegiatan" {{ request('category') == 'kegiatan' ? 'selected' : '' }}>Kegiatan</option>
                     <option value="kerjasama" {{ request('category') == 'kerjasama' ? 'selected' : '' }}>Kerjasama</option>
                     <option value="pengumuman" {{ request('category') == 'pengumuman' ? 'selected' : '' }}>Pengumuman</option>
+                    <option value="motivasi" {{ request('category') == 'motivasi' ? 'selected' : '' }}>Motivasi & Literasi</option>
                 </select>
             </div>
             <div class="w-36">
@@ -106,7 +107,7 @@
                             </div>
                         </td>
                         <td class="px-6 py-4 text-center">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {{ $item->category == 'prestasi' ? 'bg-amber-100 text-amber-800' : '' }} {{ $item->category == 'kegiatan' ? 'bg-emerald-100 text-emerald-800' : '' }} {{ $item->category == 'kerjasama' ? 'bg-blue-100 text-blue-800' : '' }} {{ $item->category == 'pengumuman' ? 'bg-violet-100 text-violet-800' : '' }}">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {{ $item->category == 'prestasi' ? 'bg-amber-100 text-amber-800' : '' }} {{ $item->category == 'kegiatan' ? 'bg-emerald-100 text-emerald-800' : '' }} {{ $item->category == 'kerjasama' ? 'bg-blue-100 text-blue-800' : '' }} {{ $item->category == 'pengumuman' ? 'bg-violet-100 text-violet-800' : '' }} {{ $item->category == 'motivasi' ? 'bg-rose-100 text-rose-800' : '' }}">
                                 {{ $item->category_label }}
                             </span>
                         </td>

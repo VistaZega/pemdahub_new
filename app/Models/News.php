@@ -67,6 +67,7 @@ class News extends Model
             'kegiatan'    => 'Kegiatan',
             'kerjasama'   => 'Kerjasama',
             'pengumuman'  => 'Pengumuman',
+            'motivasi'    => 'Motivasi & Literasi',
             default       => ucfirst($this->category),
         };
     }
@@ -78,6 +79,7 @@ class News extends Model
             'kegiatan'    => 'emerald',
             'kerjasama'   => 'blue',
             'pengumuman'  => 'violet',
+            'motivasi'    => 'rose',
             default       => 'gray',
         };
     }
