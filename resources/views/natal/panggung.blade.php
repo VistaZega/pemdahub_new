@@ -12,10 +12,9 @@
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background:
-                radial-gradient(circle at 50% 15%, rgba(251, 191, 36, 0.16) 0%, transparent 45%),
-                radial-gradient(circle at 12% 85%, rgba(22, 163, 74, 0.2) 0%, transparent 45%),
-                radial-gradient(circle at 88% 82%, rgba(220, 38, 38, 0.25) 0%, transparent 45%),
-                linear-gradient(170deg, #450a0a 0%, #27080c 46%, #061812 100%);
+                radial-gradient(circle at 18% 20%, rgba(250, 204, 21, 0.28) 0%, transparent 40%),
+                radial-gradient(circle at 82% 78%, rgba(250, 204, 21, 0.24) 0%, transparent 42%),
+                linear-gradient(145deg, #14532d 0%, #166534 26%, #b91c1c 68%, #991b1b 100%);
             color: #fff;
             min-height: 100vh;
             overflow-x: hidden;
@@ -24,10 +23,29 @@
         .title-font { font-family: 'Cinzel', serif; }
         .serif-italic { font-family: 'Playfair Display', serif; font-style: italic; }
 
+        /* Latar Foto Bernuansa Natal: Hijau Cemara, Kuning Emas, & Merah Natal + Pattern Kilau */
+        .natal-photo-stage {
+            background:
+                radial-gradient(circle at 50% 45%, rgba(253, 224, 71, 0.42) 0%, rgba(22, 101, 52, 0.90) 56%, rgba(185, 28, 28, 0.96) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .natal-photo-stage::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(rgba(254, 240, 138, 0.24) 1.5px, transparent 1.5px),
+                radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+            background-size: 28px 28px, 18px 18px;
+            background-position: 0 0, 9px 14px;
+            pointer-events: none;
+        }
+
         @keyframes stageSnow {
             0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
-            15% { opacity: 0.7; }
-            85% { opacity: 0.7; }
+            15% { opacity: 0.78; }
+            85% { opacity: 0.78; }
             100% { transform: translateY(108vh) translateX(25px); opacity: 0; }
         }
         .stage-flake {
@@ -39,96 +57,104 @@
             animation: stageSnow linear infinite;
         }
         @keyframes stageBulbPulse {
-            0%, 100% { opacity: 0.55; transform: scale(0.95); }
-            50% { opacity: 1; transform: scale(1.12); }
+            0%, 100% { opacity: 0.65; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.15); }
         }
         .stage-bulb { animation: stageBulbPulse 2.2s ease-in-out infinite; }
         @media (min-width: 1024px) {
             .stage-viewport-fit {
-                height: calc(100vh - 138px);
+                height: calc(100vh - 150px);
             }
             .stage-six-grid {
-                height: calc(100vh - 138px);
+                height: calc(100vh - 150px);
                 grid-template-rows: repeat(2, minmax(0, 1fr));
             }
         }
     </style>
 </head>
-<body class="px-3 py-2 sm:px-5 sm:py-2.5 flex flex-col justify-between min-h-screen">
+<body class="px-3 pb-2 pt-0 sm:px-5 sm:pb-2.5 flex flex-col justify-between min-h-screen">
     {{-- STAGE SNOW & CONFETTI LAYER --}}
     <div id="stageSnowBg" class="fixed inset-0 pointer-events-none z-[1]" aria-hidden="true"></div>
     <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
 
-    {{-- TOP FESTIVE PINE GARLAND & FAIRY LIGHTS (ULTRA-SLIM) --}}
-    <svg viewBox="0 0 1600 54" class="fixed top-0 left-0 w-full pointer-events-none z-[3] opacity-85" aria-hidden="true">
-        <path d="M-10,4 Q200,34 400,6 Q600,34 800,6 Q1000,34 1200,6 Q1400,34 1610,4 L1610,-10 L-10,-10 Z" fill="#052e16"/>
-        <path d="M0,8 Q200,38 400,9 Q600,38 800,9 Q1000,38 1200,9 Q1400,38 1600,8" fill="none" stroke="#15803d" stroke-width="7" stroke-dasharray="3 9" stroke-linecap="round"/>
-        <path d="M0,10 Q200,40 400,11 Q600,40 800,11 Q1000,40 1200,11 Q1400,40 1600,10" fill="none" stroke="#fde047" stroke-width="1.5" opacity="0.85"/>
-        <circle cx="120" cy="23" r="4.5" fill="#fef08a" class="stage-bulb"/>
-        <circle cx="240" cy="26" r="5" fill="#f87171"/>
-        <circle cx="360" cy="18" r="4.5" fill="#86efac" class="stage-bulb"/>
-        <circle cx="520" cy="23" r="4.5" fill="#fef08a"/>
-        <circle cx="640" cy="26" r="5" fill="#fbbf24" class="stage-bulb"/>
-        <circle cx="760" cy="18" r="4.5" fill="#f87171"/>
-        <circle cx="920" cy="23" r="4.5" fill="#86efac" class="stage-bulb"/>
-        <circle cx="1040" cy="26" r="5" fill="#f87171"/>
-        <circle cx="1160" cy="18" r="4.5" fill="#fef08a"/>
-        <circle cx="1320" cy="23" r="4.5" fill="#fbbf24" class="stage-bulb"/>
-        <circle cx="1440" cy="26" r="5" fill="#86efac"/>
-    </svg>
+    {{-- TOP FESTIVE PINE GARLAND & FAIRY LIGHTS (TIDAK MENIMPA HEADER — DUDUK RAPI DI ATAS) --}}
+    <div class="relative z-10 -mx-3 sm:-mx-5 shrink-0 overflow-hidden pointer-events-none leading-none" aria-hidden="true">
+        <svg viewBox="0 0 1600 40" preserveAspectRatio="none" class="w-full h-6 sm:h-7 block">
+            <path d="M-10,3 Q200,26 400,5 Q600,26 800,5 Q1000,26 1200,5 Q1400,26 1610,3 L1610,-10 L-10,-10 Z" fill="#14532d"/>
+            <path d="M0,6 Q200,29 400,7 Q600,29 800,7 Q1000,29 1200,7 Q1400,29 1600,6" fill="none" stroke="#16a34a" stroke-width="6" stroke-dasharray="3 9" stroke-linecap="round"/>
+            <path d="M0,8 Q200,31 400,9 Q600,31 800,9 Q1000,31 1200,9 Q1400,31 1600,8" fill="none" stroke="#fde047" stroke-width="1.8" opacity="0.9"/>
+            <circle cx="120" cy="18" r="4" fill="#fef08a" class="stage-bulb"/>
+            <circle cx="240" cy="21" r="4.5" fill="#ef4444"/>
+            <circle cx="360" cy="14" r="4" fill="#86efac" class="stage-bulb"/>
+            <circle cx="520" cy="18" r="4" fill="#fef08a"/>
+            <circle cx="640" cy="21" r="4.5" fill="#fbbf24" class="stage-bulb"/>
+            <circle cx="760" cy="14" r="4" fill="#ef4444"/>
+            <circle cx="920" cy="18" r="4" fill="#86efac" class="stage-bulb"/>
+            <circle cx="1040" cy="21" r="4.5" fill="#ef4444"/>
+            <circle cx="1160" cy="14" r="4" fill="#fef08a"/>
+            <circle cx="1320" cy="18" r="4" fill="#fbbf24" class="stage-bulb"/>
+            <circle cx="1440" cy="21" r="4.5" fill="#86efac"/>
+        </svg>
+    </div>
 
-    {{-- TOP STAGE HEADER (SINGLE COMPACT ROW TO MAXIMIZE PHOTO AREA) --}}
-    <header class="relative z-10 pt-2 pb-2 flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/25 shrink-0">
+    {{-- TOP STAGE HEADER (BERSIH TANPA TERTIMPA AKSESORIS) --}}
+    <header class="relative z-10 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/35 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-            <img src="{{ asset('images/logo-yayasan.png') }}" alt="Logo" class="w-9 h-9 rounded-full bg-white p-0.5 shadow-lg border-2 border-amber-400 shrink-0">
+            <img src="{{ asset('images/logo-yayasan.png') }}" alt="Logo" class="w-9 h-9 rounded-full bg-white p-0.5 shadow-lg border-2 border-amber-300 shrink-0">
             <div class="min-w-0">
-                <h1 class="title-font text-sm sm:text-base lg:text-lg font-black text-amber-300 tracking-wide drop-shadow truncate">
+                <h1 class="title-font text-sm sm:text-base lg:text-lg font-black text-amber-200 tracking-wide drop-shadow truncate">
                     🎄 PERAYAAN NATAL PEMBDA NIAS {{ $eventYear }}
                 </h1>
-                <p class="text-[11px] text-amber-100/80 font-semibold truncate">
-                    Scan QR / Buka <strong class="text-amber-300">perguruanpembda.com/natal</strong>
+                <p class="text-[11px] text-amber-100 font-semibold truncate">
+                    Scan QR / Buka <strong class="text-yellow-300">perguruanpembda.com/natal</strong>
                 </p>
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <div class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold">
-                <i class="fas fa-users mr-1"></i>{{ $totalParticipants }} Hadir
+            <div class="px-3 py-1.5 rounded-xl bg-emerald-800/80 border border-amber-300/50 text-amber-100 text-xs font-extrabold shadow-sm">
+                <i class="fas fa-users mr-1 text-yellow-300"></i>{{ $totalParticipants }} Hadir
             </div>
             <button type="button" onclick="setStageMode('wall')" id="btnWall" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow">
                 📺 Live Wall
             </button>
-            <button type="button" onclick="setStageMode('winners')" id="btnWinners" class="px-3.5 py-1.5 rounded-xl bg-white/10 text-white text-xs font-extrabold border border-white/25 hover:bg-white/20">
+            <button type="button" onclick="setStageMode('winners')" id="btnWinners" class="px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800">
                 🏆 6 Pemenang ({{ $winners->count() }})
             </button>
             <button type="button" onclick="toggleFullscreenStage()" title="Layar Penuh Proyektor"
-                    class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 text-xs font-bold border border-white/20">
+                    class="px-2.5 py-1.5 rounded-xl bg-emerald-900/85 hover:bg-emerald-800 text-yellow-300 text-xs font-bold border border-amber-300/45">
                 <i class="fas fa-expand"></i>
             </button>
         </div>
     </header>
 
-    {{-- MODE 1: LIVE WALL SLIDESHOW --}}
+    {{-- MODE 1: LIVE WALL SLIDESHOW (NUANSA NATAL MERAH-HIJAU-KUNING) --}}
     <main id="stageWall" class="relative z-10 my-auto py-2">
         @if($checkins->isEmpty())
-            <div class="text-center py-20 space-y-4">
+            <div class="text-center py-16 space-y-4 max-w-2xl mx-auto rounded-3xl p-8 shadow-2xl"
+                 style="background: linear-gradient(135deg, rgba(20, 83, 45, 0.92), rgba(153, 27, 27, 0.92)); border: 3px solid #fde047;">
                 <div class="text-7xl">🎄</div>
                 <h2 class="text-3xl font-black text-amber-300">Menunggu Foto &amp; Ucapan Pertama!</h2>
-                <p class="text-lg text-slate-300">Buka <strong class="text-white">perguruanpembda.com/natal</strong> dari HP untuk absen &amp; tampil di layar panggung.</p>
+                <p class="text-lg text-amber-100">Buka <strong class="text-white">perguruanpembda.com/natal</strong> dari HP untuk absen &amp; tampil di layar panggung.</p>
             </div>
         @else
-            <div id="spotlightCard" class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-950/65 backdrop-blur-md border-2 border-amber-400/50 rounded-3xl p-4 lg:p-6 shadow-2xl">
-                <div class="lg:col-span-6 flex justify-center">
-                    <img id="spotImg" src="{{ $checkins->first()->rendered_photo_url }}" class="max-h-[72vh] rounded-2xl shadow-2xl border-2 border-amber-400/60 object-contain bg-slate-900">
+            <div id="spotlightCard" class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-3xl p-4 lg:p-5 shadow-2xl"
+                 style="background: linear-gradient(135deg, rgba(20, 83, 45, 0.93) 0%, rgba(153, 27, 27, 0.93) 65%, rgba(161, 98, 7, 0.90) 100%); border: 3px solid #fde047;">
+                <div class="lg:col-span-6 natal-photo-stage rounded-2xl p-3 flex justify-center items-center border-2 border-amber-300/70 shadow-inner">
+                    <span class="absolute top-2 left-2.5 text-2xl pointer-events-none drop-shadow">🎄</span>
+                    <span class="absolute top-2 right-2.5 text-2xl pointer-events-none drop-shadow">🔔</span>
+                    <span class="absolute bottom-2 left-2.5 text-xl pointer-events-none drop-shadow">🎁</span>
+                    <span class="absolute bottom-2 right-2.5 text-xl pointer-events-none drop-shadow">✨</span>
+                    <img id="spotImg" src="{{ $checkins->first()->rendered_photo_url }}" class="relative z-10 max-h-[70vh] rounded-2xl shadow-2xl border-2 border-yellow-300 object-contain">
                 </div>
                 <div class="lg:col-span-6 space-y-4">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="spotType" class="px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black uppercase"></span>
-                        <span id="spotLikes" class="px-3.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-100 text-xs font-extrabold"></span>
+                        <span id="spotType" class="px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black uppercase shadow"></span>
+                        <span id="spotLikes" class="px-3.5 py-1 rounded-full bg-emerald-900/80 border border-amber-300/60 text-amber-100 text-xs font-extrabold"></span>
                     </div>
-                    <blockquote id="spotGreeting" class="text-2xl lg:text-3xl font-bold text-amber-50 leading-snug italic"></blockquote>
-                    <div class="pt-4 border-t border-white/15">
-                        <div id="spotNames" class="text-xl lg:text-2xl font-black text-amber-300"></div>
-                        <div id="spotSchool" class="text-sm text-slate-300 font-semibold mt-1"></div>
+                    <blockquote id="spotGreeting" class="text-2xl lg:text-3xl font-bold text-white leading-snug italic drop-shadow"></blockquote>
+                    <div class="pt-4 border-t border-amber-300/35">
+                        <div id="spotNames" class="text-xl lg:text-2xl font-black text-yellow-300 drop-shadow"></div>
+                        <div id="spotSchool" class="text-sm text-amber-100 font-bold mt-1"></div>
                     </div>
                 </div>
             </div>
@@ -138,11 +164,12 @@
     {{-- MODE 2: CELEBRATORY DOORPRIZE WINNERS STAGE (TABBED BY CATEGORY + FULL-SCREEN PHOTO-FIRST) --}}
     <main id="stageWinners" class="hidden relative z-10 flex-1 flex flex-col justify-center py-2 space-y-2.5 min-h-0">
         @if(empty($stageWinnersPublished))
-            <div class="text-center py-14 text-slate-100 bg-slate-950/65 backdrop-blur rounded-3xl border-2 border-amber-400/45 max-w-2xl mx-auto px-6 space-y-3 shadow-2xl">
-                <div class="text-5xl">🛡️</div>
-                <div class="text-xl font-black text-amber-300">Pemenang Masih Dalam Verifikasi Panitia</div>
-                <p class="text-sm text-amber-100/90 leading-relaxed">
-                    Daftar 6 pemenang baru akan tampil di layar proyektor setelah Panitia menekan tombol <strong>Tayangkan ke Layar Proyektor</strong> di Admin (<code>/admin/natal</code>).
+            <div class="text-center py-14 text-white rounded-3xl border-3 max-w-2xl mx-auto px-6 space-y-3 shadow-2xl"
+                 style="background: linear-gradient(135deg, rgba(20, 83, 45, 0.94) 0%, rgba(153, 27, 27, 0.94) 100%); border: 3px solid #fde047;">
+                <div class="text-5xl">🎄 ⏳ 🔔</div>
+                <div class="text-2xl font-black text-yellow-300">Masih Dilakukan Verifikasi dan Penilaian oleh Panitia</div>
+                <p class="text-sm text-amber-100 leading-relaxed font-semibold">
+                    Daftar 6 pemenang resmi akan segera ditayangkan di Layar Proyektor Panggung setelah proses verifikasi selesai dan status <strong>[✓] Publish</strong> diaktifkan oleh Panitia.
                 </p>
             </div>
         @elseif($winners->isEmpty())
@@ -172,7 +199,7 @@
                             data-solid="{{ $tCfg['solid'] }}"
                             data-bg="{{ $tCfg['panel_bg'] }}"
                             class="wtab-btn px-2.5 py-2 rounded-xl text-xs sm:text-sm lg:text-[14px] font-black border-2 transition shadow-md text-center truncate"
-                            style="background: rgba(15, 23, 42, 0.85); color: #ffffff; border-color: {{ $tCfg['border'] }};">
+                            style="background: rgba(20, 83, 45, 0.90); color: #ffffff; border-color: {{ $tCfg['border'] }};">
                         {{ $tCfg['short'] }}
                     </button>
                 @endforeach
@@ -184,7 +211,7 @@
                         data-solid="#d97706"
                         data-bg="#fef3c7"
                         class="wtab-btn col-span-2 sm:col-span-4 lg:col-span-1 px-2.5 py-2 rounded-xl text-xs sm:text-sm lg:text-[14px] font-black border-2 transition shadow-md text-center truncate"
-                        style="background: rgba(15, 23, 42, 0.85); color: #fde047; border-color: #f59e0b;">
+                        style="background: rgba(153, 27, 27, 0.92); color: #fde047; border-color: #f59e0b;">
                     7. Semua 6 Juara
                 </button>
             </div>
@@ -203,12 +230,15 @@
                             </div>
 
                             <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 items-stretch gap-0">
-                                {{-- FOTO UTAMA PEMENANG (DOMINAN & UTUH TANPA TERPOTONG) --}}
-                                <div class="lg:col-span-7 bg-slate-950 flex items-center justify-center p-2.5 sm:p-3 relative min-h-0">
+                                {{-- FOTO UTAMA PEMENANG (LATAR NATAL HIJAU-MERAH-EMAS + AKSESORIS NATAL) --}}
+                                <div class="lg:col-span-7 natal-photo-stage flex items-center justify-center p-2.5 sm:p-3 relative min-h-0">
+                                    <span class="absolute top-2.5 left-3 text-2xl pointer-events-none drop-shadow">🎄</span>
+                                    <span class="absolute top-2.5 right-3 text-2xl pointer-events-none drop-shadow">🔔</span>
+                                    <span class="absolute bottom-2.5 left-3 text-xl pointer-events-none drop-shadow">🎁</span>
                                     <img src="{{ $w->rendered_photo_url }}" alt="{{ $w->display_names }}"
-                                         class="max-h-full max-w-full w-auto h-auto object-contain rounded-2xl shadow-2xl border-2"
-                                         style="border-color: {{ $stColor['border'] }};">
-                                    <div class="absolute bottom-4 right-4 w-14 h-14 rounded-full flex items-center justify-center text-3xl shadow-xl"
+                                         class="relative z-10 max-h-full max-w-full w-auto h-auto object-contain rounded-2xl shadow-2xl border-2"
+                                         style="border-color: #fde047;">
+                                    <div class="z-20 absolute bottom-4 right-4 w-14 h-14 rounded-full flex items-center justify-center text-3xl shadow-xl"
                                          style="background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%); border: 3px solid #92400e;"
                                          title="Medali Juara">
                                         🏅
@@ -288,10 +318,12 @@
                                         @endif
                                     </span>
                                 </div>
-                                {{-- AREA FOTO UTAMA MENGISI MAYORITAS TINGGI KARTU SECARA OTOMATIS --}}
-                                <div class="flex-1 min-h-0 bg-slate-950 p-1.5 flex items-center justify-center relative">
+                                {{-- AREA FOTO UTAMA (LATAR HIJAU-MERAH-EMAS + AKSESORIS NATAL) --}}
+                                <div class="flex-1 min-h-0 natal-photo-stage p-1.5 flex items-center justify-center relative">
+                                    <span class="absolute top-1 left-1.5 text-sm pointer-events-none drop-shadow">🎄</span>
+                                    <span class="absolute bottom-1 right-1.5 text-sm pointer-events-none drop-shadow">✨</span>
                                     <img src="{{ $w->rendered_photo_url }}" alt="{{ $w->display_names }}"
-                                         class="max-h-full max-w-full w-auto h-auto object-contain rounded-lg">
+                                         class="relative z-10 max-h-full max-w-full w-auto h-auto object-contain rounded-lg border border-yellow-300/70 shadow-lg">
                                 </div>
                                 <div class="px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
                                     <div class="min-w-0 flex-1">
@@ -434,8 +466,8 @@
                     btn.style.textShadow = '0 1px 2px rgba(0,0,0,0.45)';
                     btn.style.transform = 'translateY(-1px) scale(1.03)';
                 } else {
-                    btn.style.background = 'rgba(15, 23, 42, 0.85)';
-                    btn.style.borderColor = btn.dataset.border || 'rgba(255,255,255,0.28)';
+                    btn.style.background = btn.dataset.wtab === 'all' ? 'rgba(153, 27, 27, 0.92)' : 'rgba(20, 83, 45, 0.90)';
+                    btn.style.borderColor = btn.dataset.border || 'rgba(253, 224, 71, 0.5)';
                     btn.style.color = btn.dataset.wtab === 'all' ? '#fde047' : '#ffffff';
                     btn.style.textShadow = '';
                     btn.style.transform = '';
@@ -464,10 +496,10 @@
             document.getElementById('stageWinners').classList.toggle('hidden', mode !== 'winners');
             document.getElementById('btnWall').className = mode === 'wall'
                 ? 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow'
-                : 'px-3.5 py-1.5 rounded-xl bg-white/10 text-white text-xs font-extrabold border border-white/25 hover:bg-white/20';
+                : 'px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800';
             document.getElementById('btnWinners').className = mode === 'winners'
                 ? 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow'
-                : 'px-3.5 py-1.5 rounded-xl bg-white/10 text-white text-xs font-extrabold border border-white/25 hover:bg-white/20';
+                : 'px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800';
             if (mode === 'winners') {
                 setWinnerTab(activeWinnerTab, true);
             }

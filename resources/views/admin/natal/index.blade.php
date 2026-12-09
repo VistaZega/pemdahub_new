@@ -340,41 +340,38 @@
             </div>
         </div>
 
-        {{-- STATUS TAYANG LAYAR PROYEKTOR (MENCEGAH TERLANJUR TAYANG SEBELUM FINAL) --}}
-        <div class="rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-             style="{{ !empty($stageWinnersPublished) ? 'background:#ecfdf5;border:1.5px solid #10b981;color:#065f46;' : 'background:#eff6ff;border:1.5px solid #60a5fa;color:#1e3a8a;' }}">
-            <div class="text-xs font-bold leading-relaxed">
-                @if(!empty($stageWinnersPublished))
-                    📺 <strong>STATUS PROYEKTOR: SEDANG TAYANG LIVE</strong> &mdash; {{ $lockedWinnerCount }} Pemenang saat ini tampil pada tab Pengumuman Pemenang di <code>/natal/panggung</code>.
-                @else
-                    🛡️ <strong>STATUS PROYEKTOR: MASIH DRAFT (AMAN / BELUM TAYANG)</strong> &mdash; {{ $lockedWinnerCount }} pemenang sudah dikunci untuk ditinjau panitia, tetapi <strong>belum dikirim ke Layar Proyektor</strong>.
-                @endif
-            </div>
-            <div class="shrink-0">
-                @if(!empty($stageWinnersPublished))
-                    <form action="{{ route('admin.natal.stage-publish') }}" method="POST">
-                        @csrf
-                        <input type="hidden" name="publish" value="0">
-                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-black text-white shadow-sm inline-flex items-center gap-1.5"
-                                style="background: #b91c1c;">
-                            <i class="fas fa-eye-slash"></i>
-                            <span>Tarik dari Layar (Kembalikan ke Draft)</span>
-                        </button>
-                    </form>
-                @else
-                    <form action="{{ route('admin.natal.stage-publish') }}" method="POST"
-                          onsubmit="return confirm('Yakin ke-6 juara sudah final dan siap ditayangkan ke Layar Proyektor Panggung?')">
-                        @csrf
-                        <input type="hidden" name="publish" value="1">
-                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-black text-white shadow-sm inline-flex items-center gap-1.5"
-                                style="background: linear-gradient(135deg, #15803d 0%, #166534 100%);">
-                            <i class="fas fa-tv"></i>
-                            <span>Tayangkan ke Layar Proyektor</span>
-                        </button>
-                    </form>
-                @endif
-            </div>
-        </div>
+        {{-- CHECKBOX PUBLISH KE LAYAR PROYEKTOR PANGGUNG --}}
+        <form action="{{ route('admin.natal.stage-publish') }}" method="POST"
+              class="rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              style="{{ !empty($stageWinnersPublished) ? 'background:#dcfce7;border:2px solid #16a34a;color:#14532d;' : 'background:#fef3c7;border:2px solid #f59e0b;color:#78350f;' }}">
+            @csrf
+            <label class="flex items-start sm:items-center gap-3 cursor-pointer flex-1 select-none">
+                <input type="checkbox"
+                       name="publish"
+                       value="1"
+                       {{ !empty($stageWinnersPublished) ? 'checked' : '' }}
+                       onchange="this.form.submit()"
+                       class="w-5 h-5 rounded border-2 border-amber-600 text-emerald-700 focus:ring-emerald-500 mt-0.5 sm:mt-0 cursor-pointer shrink-0">
+                <div class="text-xs leading-relaxed">
+                    <div class="font-black text-sm">
+                        {{ !empty($stageWinnersPublished) ? '✅ PUBLISH AKTIF: Kejuaraan Ditampilkan di Layar Proyektor' : '⏳ DRAFT: Publish ke Layar Proyektor Panggung' }}
+                    </div>
+                    <div class="font-semibold mt-0.5">
+                        @if(!empty($stageWinnersPublished))
+                            Ter-checklist &mdash; Layar Proyektor Panggung (<code>/natal/panggung</code>) sedang menampilkan <strong>{{ $lockedWinnerCount }} Pemenang Resmi</strong>. Hilangkan centang jika ingin kembali ke mode verifikasi.
+                        @else
+                            Tidak ter-checklist &mdash; Layar Proyektor Panggung masih menampilkan keterangan <strong>"Masih dilakukan Verifikasi dan Penilaian oleh Panitia"</strong> ({{ $lockedWinnerCount }} pemenang terkunci siap ditinjau).
+                        @endif
+                    </div>
+                </div>
+            </label>
+            <a href="{{ route('natal.panggung', ['mode' => 'winners']) }}" target="_blank"
+               class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 inline-flex items-center gap-1.5 shadow-sm"
+               style="{{ !empty($stageWinnersPublished) ? 'background:#15803d;color:#ffffff;' : 'background:#92400e;color:#ffffff;' }}">
+                <i class="fas fa-tv"></i>
+                <span>Buka Layar Proyektor</span>
+            </a>
+        </form>
 
         <div class="natal-cat-grid">
             @foreach($categorySlots as $slotKey => $slot)
