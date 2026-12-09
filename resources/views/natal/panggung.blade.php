@@ -114,12 +114,14 @@
             <div class="px-3 py-1.5 rounded-xl bg-emerald-800/80 border border-amber-300/50 text-amber-100 text-xs font-extrabold shadow-sm">
                 <i class="fas fa-users mr-1 text-yellow-300"></i>{{ $totalParticipants }} Hadir
             </div>
-            <button type="button" onclick="setStageMode('wall')" id="btnWall" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow">
-                📺 Live Wall
-            </button>
-            <button type="button" onclick="setStageMode('winners')" id="btnWinners" class="px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800">
-                🏆 6 Pemenang ({{ $winners->count() }})
-            </button>
+            @if(!empty($stageWinnersPublished))
+                <button type="button" onclick="setStageMode('winners')" id="btnWinners" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow">
+                    🏆 6 Pemenang ({{ $winners->count() }})
+                </button>
+                <button type="button" onclick="setStageMode('wall')" id="btnWall" class="px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800">
+                    📺 Live Wall
+                </button>
+            @endif
             <button type="button" onclick="toggleFullscreenStage()" title="Layar Penuh Proyektor"
                     class="px-2.5 py-1.5 rounded-xl bg-emerald-900/85 hover:bg-emerald-800 text-yellow-300 text-xs font-bold border border-amber-300/45">
                 <i class="fas fa-expand"></i>
@@ -127,8 +129,9 @@
         </div>
     </header>
 
-    {{-- MODE 1: LIVE WALL SLIDESHOW (NUANSA NATAL MERAH-HIJAU-KUNING) --}}
-    <main id="stageWall" class="relative z-10 my-auto py-2">
+    @if(!empty($stageWinnersPublished))
+    {{-- MODE 1: LIVE WALL SLIDESHOW (HANYA AKTIF JIKA PUBLISH DICENTANG) --}}
+    <main id="stageWall" class="hidden relative z-10 my-auto py-2">
         @if($checkins->isEmpty())
             <div class="text-center py-16 space-y-4 max-w-2xl mx-auto rounded-3xl p-8 shadow-2xl"
                  style="background: linear-gradient(135deg, rgba(20, 83, 45, 0.92), rgba(153, 27, 27, 0.92)); border: 3px solid #fde047;">
@@ -160,9 +163,10 @@
             </div>
         @endif
     </main>
+    @endif
 
-    {{-- MODE 2: CELEBRATORY DOORPRIZE WINNERS STAGE (TABBED BY CATEGORY + FULL-SCREEN PHOTO-FIRST) --}}
-    <main id="stageWinners" class="hidden relative z-10 flex-1 flex flex-col justify-center py-2 space-y-2.5 min-h-0">
+    {{-- MODE 2: CELEBRATORY DOORPRIZE WINNERS STAGE (DEFAULT SAAT PUBLISH, ATAU LAYAR VERIFIKASI SAAT DRAFT) --}}
+    <main id="stageWinners" class="relative z-10 flex-1 flex flex-col justify-center py-2 space-y-2.5 min-h-0">
         @if(empty($stageWinnersPublished))
             <div class="text-center py-14 text-white rounded-3xl border-3 max-w-2xl mx-auto px-6 space-y-3 shadow-2xl"
                  style="background: linear-gradient(135deg, rgba(20, 83, 45, 0.94) 0%, rgba(153, 27, 27, 0.94) 100%); border: 3px solid #fde047;">
@@ -173,8 +177,9 @@
                 </p>
             </div>
         @elseif($winners->isEmpty())
-            <div class="text-center py-14 text-slate-200 text-lg bg-slate-950/50 rounded-3xl border border-amber-400/30 max-w-2xl mx-auto px-6">
-                Pemenang belum dikunci. Klik tombol <strong>Hitung &amp; Kunci 6 Pemenang</strong> lalu <strong>Tayangkan ke Layar Proyektor</strong> di Admin (<code>/admin/natal</code>).
+            <div class="text-center py-14 text-white text-lg rounded-3xl max-w-2xl mx-auto px-6 shadow-2xl"
+                 style="background: linear-gradient(135deg, rgba(20, 83, 45, 0.94) 0%, rgba(153, 27, 27, 0.94) 100%); border: 3px solid #fde047;">
+                Pemenang belum dikunci. Klik tombol <strong>Hitung &amp; Kunci 6 Pemenang</strong> lalu centang <strong>[✓] Publish</strong> di Admin (<code>/admin/natal</code>).
             </div>
         @else
             @php
@@ -491,15 +496,26 @@
             if (e.key === 'ArrowLeft') stepWinnerTab(-1);
         });
 
+        const IS_STAGE_PUBLISHED = @js(!empty($stageWinnersPublished));
+
         function setStageMode(mode) {
-            document.getElementById('stageWall').classList.toggle('hidden', mode !== 'wall');
-            document.getElementById('stageWinners').classList.toggle('hidden', mode !== 'winners');
-            document.getElementById('btnWall').className = mode === 'wall'
-                ? 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow'
-                : 'px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800';
-            document.getElementById('btnWinners').className = mode === 'winners'
-                ? 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow'
-                : 'px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800';
+            if (!IS_STAGE_PUBLISHED) return;
+            const wallEl = document.getElementById('stageWall');
+            const winEl = document.getElementById('stageWinners');
+            if (wallEl) wallEl.classList.toggle('hidden', mode !== 'wall');
+            if (winEl) winEl.classList.toggle('hidden', mode !== 'winners');
+            const btnWall = document.getElementById('btnWall');
+            const btnWinners = document.getElementById('btnWinners');
+            if (btnWall) {
+                btnWall.className = mode === 'wall'
+                    ? 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow'
+                    : 'px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800';
+            }
+            if (btnWinners) {
+                btnWinners.className = mode === 'winners'
+                    ? 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow'
+                    : 'px-3.5 py-1.5 rounded-xl bg-emerald-900/85 text-white text-xs font-extrabold border border-amber-300/45 hover:bg-emerald-800';
+            }
             if (mode === 'winners') {
                 setWinnerTab(activeWinnerTab, true);
             }
@@ -513,13 +529,13 @@
             }
         }
 
-        setWinnerTab(activeWinnerTab, false);
-        const initialMode = new URLSearchParams(window.location.search).get('mode');
-        if (initialMode === 'winners') {
-            setStageMode('winners');
+        if (IS_STAGE_PUBLISHED) {
+            setWinnerTab(activeWinnerTab, false);
+            const initialMode = new URLSearchParams(window.location.search).get('mode');
+            setStageMode(initialMode === 'wall' ? 'wall' : 'winners');
         }
 
-        if (slides.length) {
+        if (IS_STAGE_PUBLISHED && slides.length) {
             showSlide(0);
             setInterval(() => {
                 slideIdx = (slideIdx + 1) % slides.length;
@@ -529,9 +545,10 @@
 
         setTimeout(() => {
             const url = new URL(window.location.href);
-            if (!document.getElementById('stageWinners').classList.contains('hidden')) {
-                url.searchParams.set('mode', 'winners');
-                url.searchParams.set('wtab', activeWinnerTab);
+            if (IS_STAGE_PUBLISHED) {
+                const isWallVisible = !document.getElementById('stageWall')?.classList.contains('hidden');
+                url.searchParams.set('mode', isWallVisible ? 'wall' : 'winners');
+                if (!isWallVisible) url.searchParams.set('wtab', activeWinnerTab);
             }
             window.location.href = url.toString();
         }, 60000);
