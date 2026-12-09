@@ -138,7 +138,7 @@
                 🏆 PEMENANG DOORPRIZE NATAL {{ $eventYear }} 🏆
             </h2>
             <p class="text-amber-100 text-xs sm:text-sm font-semibold">
-                Penghargaan <strong>❤️ Juara Favorit (Like Terbanyak)</strong> &amp; <strong>🤖 Pilihan Juri Sistem (Analisa Karya &amp; Ucapan)</strong>
+                Penghargaan <strong>🎄🎅🔔 Juara Favorit (Like Terbanyak)</strong> &amp; <strong>🤖 Pilihan Juri Sistem (Analisa Karya &amp; Ucapan)</strong>
             </p>
         </div>
 
@@ -175,7 +175,7 @@
                             <img src="{{ $w->rendered_photo_url }}" class="w-full h-72 object-contain">
                             <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-black shadow"
                                   style="background: rgba(15, 23, 42, 0.88); color: #fde047; border: 1px solid #fbbf24;">
-                                {{ $isSystemWinner ? '🤖 Skor Sistem: ' . (str_starts_with($catKey, 'pesan') ? ($w->system_greeting_score ?? 0) : ($w->system_photo_score ?? 0)) . '/100' : '❤️ ' . $w->likes_count . ' Foto • 💌 ' . ($w->greeting_likes_count ?? 0) . ' Ucapan' }}
+                                {{ $isSystemWinner ? '🤖 Skor Sistem: ' . (str_starts_with($catKey, 'pesan') ? ($w->system_greeting_score ?? 0) : ($w->system_photo_score ?? 0)) . '/100' : (($w->checkin_type === 'grup' ? '🎅 ' : '🎄 ') . $w->likes_count . ' Foto • 🔔 ' . ($w->greeting_likes_count ?? 0) . ' Kata-Kata') }}
                             </span>
                         </div>
                         <div class="p-5 space-y-2 flex-1">
@@ -206,7 +206,7 @@
         $wallSlides = $checkins->map(fn($c) => [
             'img' => $c->rendered_photo_url,
             'type' => $c->checkin_type === 'grup' ? '👥 Foto Grup (' . $c->members->count() . ' Peserta)' : '🎄 Foto Pribadi (' . ($c->participant_type === 'guru' ? 'Guru' : 'Siswa') . ')',
-            'likes' => '❤️ ' . $c->likes_count . ' Foto • 💌 ' . ($c->greeting_likes_count ?? 0) . ' Ucapan',
+            'likes' => ($c->checkin_type === 'grup' ? '🎅 ' : '🎄 ') . $c->likes_count . ' Foto • 🔔 ' . ($c->greeting_likes_count ?? 0) . ' Kata-Kata',
             'greeting' => '"' . $c->greeting_message . '"',
             'names' => $c->display_names,
             'school' => ($c->school?->name ?? 'Yayasan Perguruan Pembda') . ' • ' . ($c->checked_in_at?->format('H:i') . ' WIB'),

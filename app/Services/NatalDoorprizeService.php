@@ -269,7 +269,7 @@ class NatalDoorprizeService
             'pesan_terbaik' => [
                 'title' => 'Pesan / Ucapan Natal Terbaik',
                 'short_tag' => 'Pesan Terbaik',
-                'icon' => '💌',
+                'icon' => '🔔',
                 'target' => 'greeting',
                 'scope' => fn ($q) => $q,
             ],
@@ -372,7 +372,8 @@ class NatalDoorprizeService
                     continue;
                 }
 
-                $badge = "❤️ {$slot['title']} (Like Terbanyak)";
+                $slotIcon = $slotKey === 'pesan_terbaik' ? '🔔' : ($slotKey === 'foto_grup' ? '🎅' : '🎄');
+                $badge = "{$slotIcon} {$slot['title']} (Like Terbanyak)";
                 $candidate->update([
                     'winner_category' => $slot['key'],
                     'award_badge' => $badge,

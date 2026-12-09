@@ -113,6 +113,19 @@
             transition: transform 0.14s ease, background 0.14s ease;
         }
         .photobox-arrow:active { transform: scale(0.9); background: #d4af37; color: #03150d; }
+        .natal-like-float {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-size: 1.15rem;
+            animation: natalLikeFloat 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45));
+        }
+        @keyframes natalLikeFloat {
+            0% { transform: translate(-50%, 0) scale(0.7) rotate(-8deg); opacity: 1; }
+            60% { transform: translate(calc(-50% + var(--tx, 0px)), -28px) scale(1.25) rotate(8deg); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--tx, 0px)), -48px) scale(0.95) rotate(-4deg); opacity: 0; }
+        }
         .float-3d {
             animation: float3d 5s ease-in-out infinite;
             filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.58));
@@ -799,8 +812,8 @@
                     </select>
                     <select id="galSort" onchange="refreshGallery(true)" class="royal-input px-2 py-1.5 rounded-xl text-[11px] font-bold">
                         <option value="latest">Terbaru</option>
-                        <option value="popular">❤️ Top Foto</option>
-                        <option value="popular_greeting">💌 Top Ucapan</option>
+                        <option value="popular">🎄🎅 Top Like Foto</option>
+                        <option value="popular_greeting">🔔 Top Kata-Kata Terbaik</option>
                     </select>
                 </div>
             </div>
@@ -842,9 +855,9 @@
                         @endif
                         <div class="absolute inset-x-0 bottom-0 px-1.5 py-1 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-center justify-between gap-1">
                             <span class="text-[9px] font-bold text-white truncate drop-shadow">{{ explode(' ', trim($item->display_names))[0] }}</span>
-                            <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1 drop-shadow">
-                                <span>❤️<span class="thumb-like-{{ $item->id }}">{{ $item->likes_count }}</span></span>
-                                <span class="text-amber-300">💌<span class="thumb-glike-{{ $item->id }}">{{ $item->greeting_likes_count ?? 0 }}</span></span>
+                            <span class="text-[9px] font-extrabold shrink-0 flex items-center gap-1 drop-shadow">
+                                <span class="{{ $item->checkin_type === 'grup' ? 'text-rose-300' : 'text-emerald-300' }}">{{ $item->checkin_type === 'grup' ? '🎅' : '🎄' }}<span class="thumb-like-{{ $item->id }}">{{ $item->likes_count }}</span></span>
+                                <span class="text-amber-300">🔔<span class="thumb-glike-{{ $item->id }}">{{ $item->greeting_likes_count ?? 0 }}</span></span>
                             </span>
                         </div>
                     </button>
@@ -892,16 +905,16 @@
             <div id="lbMembers" class="flex flex-wrap gap-1"></div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#d4af37]/25">
                 <span id="lbPose" class="text-[11px] font-bold text-emerald-100/85"></span>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="lbLikeBtn" onclick="likeFromLightbox('photo')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-900/75 text-rose-100 border border-rose-400/45 flex items-center gap-1.5">
-                        <span>❤️ Like Foto</span>
-                        <span id="lbLikeCount" class="px-1.5 py-0.2 rounded bg-black/30">0</span>
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-950/75 text-emerald-100 border border-emerald-400/45 flex items-center gap-1.5 transition active:scale-95">
+                        <span id="lbLikeIconLabel">🎄 Like Foto Mandiri</span>
+                        <span id="lbLikeCount" class="px-1.5 py-0.2 rounded bg-black/35">0</span>
                     </button>
                     <button type="button" id="lbGreetingLikeBtn" onclick="likeFromLightbox('greeting')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#0a3622] text-[#f5d076] border border-[#d4af37]/45 flex items-center gap-1.5">
-                        <span>💌 Like Ucapan</span>
-                        <span id="lbGreetingLikeCount" class="px-1.5 py-0.2 rounded bg-black/30">0</span>
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#0a3622] text-[#f5d076] border border-[#d4af37]/45 flex items-center gap-1.5 transition active:scale-95">
+                        <span>🔔 Like Kata-Kata Terbaik</span>
+                        <span id="lbGreetingLikeCount" class="px-1.5 py-0.2 rounded bg-black/35">0</span>
                     </button>
                 </div>
             </div>
@@ -2473,14 +2486,39 @@
                 : (item.pose_tag || 'Natal Pembda 2026');
             document.getElementById('lbLikeCount').textContent = item.likes_count ?? 0;
             document.getElementById('lbGreetingLikeCount').textContent = item.greeting_likes_count ?? 0;
-            document.getElementById('lbLikeBtn').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border ' +
-                (item.liked ? 'bg-rose-600 text-white border-rose-300' : 'bg-rose-500/20 text-rose-200 border-rose-400/40');
-            document.getElementById('lbGreetingLikeBtn').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border ' +
-                (item.greeting_liked ? 'bg-amber-400 text-slate-950 border-amber-200' : 'bg-amber-500/20 text-amber-200 border-amber-400/40');
+            const isGroupPhoto = item.checkin_type === 'grup';
+            document.getElementById('lbLikeIconLabel').textContent = isGroupPhoto ? '🎅 Like Foto Grup' : '🎄 Like Foto Mandiri';
+            const activePhotoCls = isGroupPhoto
+                ? 'bg-gradient-to-r from-rose-700 to-red-600 text-white border-[#f5d076] shadow-md'
+                : 'bg-gradient-to-r from-emerald-600 to-green-700 text-white border-[#f5d076] shadow-md';
+            const idlePhotoCls = isGroupPhoto
+                ? 'bg-rose-950/70 hover:bg-rose-900/80 text-rose-100 border-rose-400/45'
+                : 'bg-emerald-950/75 hover:bg-emerald-900/80 text-emerald-100 border-emerald-400/45';
+            document.getElementById('lbLikeBtn').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition active:scale-95 ' +
+                (item.liked ? activePhotoCls : idlePhotoCls);
+            document.getElementById('lbGreetingLikeBtn').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition active:scale-95 ' +
+                (item.greeting_liked ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 border-amber-200 shadow-md' : 'bg-[#0a3622] hover:bg-[#0f4a30] text-[#f5d076] border-[#d4af37]/45');
             const members = item.member_names || [];
             document.getElementById('lbMembers').innerHTML = members.length > 1
                 ? members.map(n => `<span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold text-slate-200">${escapeHtml(n)}</span>`).join('')
                 : '';
+        }
+
+        function spawnNatalLikeBurst(btnEl, emoji) {
+            if (!btnEl) return;
+            const rect = btnEl.getBoundingClientRect();
+            const offsets = [-16, 0, 16];
+            offsets.forEach((tx, idx) => {
+                const span = document.createElement('span');
+                span.className = 'natal-like-float';
+                span.textContent = emoji;
+                span.style.left = `${rect.left + rect.width / 2}px`;
+                span.style.top = `${rect.top + 4}px`;
+                span.style.setProperty('--tx', `${tx}px`);
+                span.style.animationDelay = `${idx * 45}ms`;
+                document.body.appendChild(span);
+                setTimeout(() => span.remove(), 800);
+            });
         }
 
         async function likeFromLightbox(target = 'photo') {
@@ -2496,8 +2534,13 @@
                 if (data.success) {
                     item.likes_count = data.likes_count;
                     item.greeting_likes_count = data.greeting_likes_count ?? item.greeting_likes_count;
-                    if (target === 'greeting') item.greeting_liked = data.greeting_liked ?? data.liked;
-                    else item.liked = data.liked;
+                    if (target === 'greeting') {
+                        item.greeting_liked = data.greeting_liked ?? data.liked;
+                        if (item.greeting_liked) spawnNatalLikeBurst(document.getElementById('lbGreetingLikeBtn'), '🔔');
+                    } else {
+                        item.liked = data.liked;
+                        if (item.liked) spawnNatalLikeBurst(document.getElementById('lbLikeBtn'), item.checkin_type === 'grup' ? '🎅' : '🎄');
+                    }
                     renderLightboxItem();
                     document.querySelectorAll(`.thumb-like-${item.id}`).forEach(el => el.textContent = item.likes_count);
                     document.querySelectorAll(`.thumb-glike-${item.id}`).forEach(el => el.textContent = item.greeting_likes_count);
@@ -2542,9 +2585,9 @@
                     ${item.winner_category_label ? '<span class="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black">🏆</span>' : ''}
                     <div class="absolute inset-x-0 bottom-0 px-1.5 py-1 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-center justify-between gap-1">
                         <span class="text-[9px] font-bold text-white truncate drop-shadow">${escapeHtml(firstName)}</span>
-                        <span class="text-[9px] font-extrabold text-rose-300 shrink-0 flex items-center gap-1 drop-shadow">
-                            <span>❤️<span class="thumb-like-${item.id}">${item.likes_count || 0}</span></span>
-                            <span class="text-amber-300">💌<span class="thumb-glike-${item.id}">${item.greeting_likes_count || 0}</span></span>
+                        <span class="text-[9px] font-extrabold shrink-0 flex items-center gap-1 drop-shadow">
+                            <span class="${item.checkin_type === 'grup' ? 'text-rose-300' : 'text-emerald-300'}">${item.checkin_type === 'grup' ? '🎅' : '🎄'}<span class="thumb-like-${item.id}">${item.likes_count || 0}</span></span>
+                            <span class="text-amber-300">🔔<span class="thumb-glike-${item.id}">${item.greeting_likes_count || 0}</span></span>
                         </span>
                     </div>
                 </button>

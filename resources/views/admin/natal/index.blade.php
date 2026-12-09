@@ -302,7 +302,7 @@
                     🤖 Penentuan Pemenang Otomatis (Tanpa Cek 1.500 Foto Manual)
                 </h2>
                 <p style="font-size: 0.78rem; color: #475569; margin-top: 0.15rem;">
-                    Setiap kategori diberi warna tegas berbeda: <strong>❤️ Like Terbanyak (&gt; 0 Like)</strong> &amp; <strong>🤖 Analisa Sistem</strong>. Untuk tampilan meriah saat pengumuman, gunakan <strong>Layar Proyektor Panggung</strong>.
+                    Setiap kategori diberi warna tegas berbeda: <strong>🎄/🎅/🔔 Like Terbanyak (&gt; 0 Like)</strong> &amp; <strong>🤖 Analisa Sistem</strong>. Untuk tampilan meriah saat pengumuman, gunakan <strong>Layar Proyektor Panggung</strong>.
                 </p>
             </div>
             <form action="{{ route('admin.natal.auto-winners') }}" method="POST"
@@ -318,7 +318,7 @@
         <div class="natal-doorprize-cols">
             {{-- METODE 1: LIKE TERBANYAK --}}
             <div class="rounded-xl p-3.5 space-y-2.5" style="background: #fff1f2; border: 1px solid #fecdd3;">
-                <div style="font-size: 0.82rem; font-weight: 900; color: #9f1239;">❤️ Metode 1: Klasemen Like Terbanyak (&gt; 0 Like)</div>
+                <div style="font-size: 0.82rem; font-weight: 900; color: #9f1239;">🎄🎅🔔 Metode 1: Klasemen Like Terbanyak (&gt; 0 Like)</div>
                 <div class="natal-cat-grid">
                     @foreach($leaderboards['like'] ?? [] as $slotKey => $slot)
                         @php
@@ -429,8 +429,8 @@
         </select>
         <select name="sort" style="padding: 0.55rem 0.75rem; border-radius: 0.75rem; border: 1.5px solid #cbd5e1; font-size: 0.8rem; font-weight: 700; color: #1e293b; background: #ffffff;">
             <option value="latest" {{ request('sort', 'latest') === 'latest' ? 'selected' : '' }}>Terbaru</option>
-            <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>❤️ Top Like Foto</option>
-            <option value="popular_greeting" {{ request('sort') === 'popular_greeting' ? 'selected' : '' }}>💌 Top Like Ucapan</option>
+            <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>🎄🎅 Top Like Foto</option>
+            <option value="popular_greeting" {{ request('sort') === 'popular_greeting' ? 'selected' : '' }}>🔔 Top Kata-Kata Terbaik</option>
             <option value="system_score" {{ request('sort') === 'system_score' ? 'selected' : '' }}>🤖 Top Skor Sistem</option>
         </select>
         <button type="submit" class="natal-btn-crimson px-5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
@@ -498,7 +498,7 @@
                                     <div class="text-[11px] text-slate-700 italic truncate" title="{{ $item->greeting_message }}">"{{ $item->greeting_message }}"</div>
                                 </td>
                                 <td class="py-2.5 px-3 whitespace-nowrap">
-                                    <div class="text-[11px] font-extrabold text-rose-700">❤️ {{ $item->likes_count }} &bull; 💌 {{ $item->greeting_likes_count ?? 0 }}</div>
+                                    <div class="text-[11px] font-extrabold text-rose-700">{{ $item->checkin_type === 'grup' ? '🎅' : '🎄' }} {{ $item->likes_count }} &bull; 🔔 {{ $item->greeting_likes_count ?? 0 }}</div>
                                     <div class="text-[10px] font-bold text-emerald-700">🤖 F:{{ $item->system_photo_score ?? 0 }} | P:{{ $item->system_greeting_score ?? 0 }}</div>
                                 </td>
                                 <td class="py-2.5 px-3 whitespace-nowrap">
@@ -560,7 +560,7 @@
                         </span>
                         <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg text-[10px] font-extrabold"
                               style="background: #be123c; color: #ffffff;">
-                            ❤️ {{ $item->likes_count }} &bull; 💌 {{ $item->greeting_likes_count ?? 0 }}
+                            {{ $item->checkin_type === 'grup' ? '🎅' : '🎄' }} {{ $item->likes_count }} &bull; 🔔 {{ $item->greeting_likes_count ?? 0 }}
                         </span>
                     </div>
 

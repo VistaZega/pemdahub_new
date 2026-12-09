@@ -291,7 +291,7 @@
                 <div class="p-4 rounded-2xl bg-rose-50/50 border border-rose-200 space-y-1.5">
                     <div class="font-black text-rose-900">🏆 Galeri &amp; Kategori Doorprize</div>
                     <ul class="list-disc pl-5 space-y-1">
-                        <li>Di tab <strong>Galeri</strong>, peserta bisa menyaring foto per unit/kategori dan memberi apresiasi secara terpisah: <strong>❤️ Like Foto</strong> dan <strong>💌 Like Ucapan</strong>.</li>
+                        <li>Di tab <strong>Galeri</strong>, peserta bisa menyaring foto per unit/kategori dan memberi apresiasi bertema Natal secara terpisah: <strong>🎄 Like Foto Mandiri</strong> (Pohon Natal), <strong>🎅 Like Foto Grup</strong> (Topi Santa Claus), dan <strong>🔔 Like Kata-Kata Terbaik</strong> (Lonceng Natal).</li>
                         <li><strong>Sistem Pemenang Otomatis</strong> mengelompokkan pemenang untuk: <em>Siswa Putra</em>, <em>Siswa Putri</em>, <em>Guru/Staf Pria</em>, <em>Guru/Staf Wanita</em>, <em>Foto Grup Terbaik</em>, dan <em>Pesan Natal Terbaik</em> — masing-masing untuk metode <strong>Like Terbanyak</strong> maupun <strong>Analisa Sistem</strong>.</li>
                     </ul>
                 </div>
