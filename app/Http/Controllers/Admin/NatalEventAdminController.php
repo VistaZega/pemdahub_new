@@ -209,17 +209,20 @@ class NatalEventAdminController extends Controller
             ->unique('user_id')
             ->values();
 
-        return view('admin.natal.accessibility', compact(
-            'eventDate',
-            'eventYear',
-            'isEnabled',
-            'isTestMode',
-            'accessMode',
-            'committeeUserIds',
-            'committeeAdminAccess',
-            'isCoreAdmin',
-            'staffCandidates'
-        ));
+        return response()
+            ->view('admin.natal.accessibility', compact(
+                'eventDate',
+                'eventYear',
+                'isEnabled',
+                'isTestMode',
+                'accessMode',
+                'committeeUserIds',
+                'committeeAdminAccess',
+                'isCoreAdmin',
+                'staffCandidates'
+            ))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 
     public function updateSettings(Request $request)
@@ -239,34 +242,46 @@ class NatalEventAdminController extends Controller
     }
 
     /**
-     * Save Accessibility & Appointed Committee (Panitia/Guru) settings.
+     * Save Accessibility, Schedule Smart Switch & Appointed Committee (Panitia/Guru) settings.
      */
     public function updateAccessibility(Request $request)
     {
         $this->authorizeCoreAdmin();
         $validated = $request->validate([
+            'natal_event_date' => 'nullable|date',
+            'natal_event_enabled' => 'nullable',
+            'natal_event_test_mode' => 'nullable',
             'natal_access_mode' => 'required|in:auto,committee_only,public_now',
             'natal_committee_user_ids' => 'nullable|array',
             'natal_committee_user_ids.*' => 'integer|exists:users,id',
             'natal_committee_admin_access' => 'nullable',
         ]);
 
+        if (!empty($validated['natal_event_date'])) {
+            Setting::setValue('natal_event_date', $validated['natal_event_date'], 'string', 'natal_event');
+            Setting::setValue('natal_event_enabled', $request->boolean('natal_event_enabled') ? '1' : '0', 'boolean', 'natal_event');
+            Setting::setValue('natal_event_test_mode', $request->boolean('natal_event_test_mode') ? '1' : '0', 'boolean', 'natal_event');
+        }
+
         $committeeIds = array_values(array_unique(array_map('intval', $validated['natal_committee_user_ids'] ?? [])));
         Setting::setValue('natal_access_mode', $validated['natal_access_mode'], 'string', 'natal_event');
         Setting::setValue('natal_committee_user_ids', $committeeIds, 'json', 'natal_event');
         Setting::setValue('natal_committee_admin_access', $request->boolean('natal_committee_admin_access') ? '1' : '0', 'boolean', 'natal_event');
 
+        $savedMode = NatalCheckin::getAccessMode();
         $modeLabels = [
             'auto' => 'Otomatis (Hari Acara / Test Mode)',
             'committee_only' => 'Khusus Admin & Panitia Ditunjuk',
             'public_now' => 'Terbuka Penuh Sekarang',
         ];
 
-        return back()->with(
-            'success',
-            'Pengaturan Aksesibilitas disimpan! Mode: ' . ($modeLabels[$validated['natal_access_mode']] ?? $validated['natal_access_mode'])
-            . ' • Total Panitia/Guru ditunjuk: ' . count($committeeIds) . ' orang.'
-        );
+        return redirect()
+            ->route('admin.natal.accessibility.page')
+            ->with(
+                'success',
+                'Pengaturan Aksesibilitas & Jadwal disimpan! Mode aktif: ' . ($modeLabels[$savedMode] ?? $savedMode)
+                . ' • Total Panitia/Guru ditunjuk: ' . count($committeeIds) . ' orang.'
+            );
     }
 
     public function toggleNomination(NatalCheckin $checkin): JsonResponse

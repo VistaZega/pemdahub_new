@@ -107,11 +107,17 @@
         </div>
     @endif
 
-    <div class="natal-acc-grid">
+    @if($errors->any())
+        <div style="padding: 0.9rem 1.15rem; border-radius: 0.85rem; background: #fef2f2; border: 1.5px solid #f87171; color: #991b1b; font-size: 0.875rem; font-weight: 700;">
+            <i class="fas fa-exclamation-triangle mr-1.5"></i>Gagal menyimpan pengaturan: {{ $errors->first() }}
+        </div>
+    @endif
+
+    @if($isCoreAdmin)
+    <form action="{{ route('admin.natal.accessibility') }}" method="POST" class="natal-acc-grid" id="unifiedNatalSettingsForm">
+        @csrf
         {{-- KIRI (330px di desktop): PENGATURAN SMART SWITCH ACARA --}}
-        <form action="{{ route('admin.natal.settings') }}" method="POST"
-              class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #b91c1c;">
-            @csrf
+        <div class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #b91c1c;">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-base font-black text-rose-900 flex items-center gap-2">
                     <i class="fas fa-sliders text-rose-700"></i>
@@ -140,9 +146,9 @@
             <button type="submit"
                     class="w-full py-2.5 px-4 rounded-xl text-xs font-black text-white shadow-sm"
                     style="background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);">
-                <i class="fas fa-save mr-1.5"></i>Simpan Pengaturan Jadwal
+                <i class="fas fa-save mr-1.5"></i>Simpan Jadwal &amp; Mode Akses
             </button>
-        </form>
+        </div>
 
         {{-- KANAN (melebar penuh mengisi sisa layar): PENGATURAN AKSESIBILITAS & PENUNJUKAN PANITIA / GURU --}}
         <div class="bg-white rounded-2xl p-5 border border-indigo-200 shadow-sm space-y-4" style="border-top: 4px solid #4338ca;">
@@ -165,44 +171,65 @@
                 </div>
             </div>
 
-            @if($isCoreAdmin)
-            <form action="{{ route('admin.natal.accessibility') }}" method="POST" class="space-y-4">
-                @csrf
-
+            <div class="space-y-4">
                 {{-- MODE AKSES HALAMAN /natal --}}
                 <div>
-                    <div class="text-xs font-extrabold text-slate-800 mb-2">
-                        1. Mode Akses Halaman <code>perguruanpembda.com/natal</code>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="text-xs font-extrabold text-slate-800">
+                            1. Mode Akses Halaman <code>perguruanpembda.com/natal</code>
+                        </div>
+                        <button type="submit" class="px-3.5 py-1.5 rounded-lg text-[11px] font-black text-white shadow-sm"
+                                style="background: linear-gradient(135deg, #0284c7 0%, #4338ca 100%);">
+                            <i class="fas fa-check mr-1"></i>Simpan Mode Akses
+                        </button>
                     </div>
                     <div class="natal-mode-grid">
-                        <label class="p-3 rounded-xl border-2 cursor-pointer transition"
+                        <label class="natal-mode-card p-3 rounded-xl border-2 cursor-pointer transition"
+                               data-mode="auto"
+                               data-active-border="#10b981"
+                               data-active-bg="#ecfdf5"
                                style="{{ $accessMode === 'auto' ? 'border-color:#10b981;background:#ecfdf5;' : 'border-color:#e2e8f0;background:#f8fafc;' }}">
                             <div class="flex items-start gap-2.5">
-                                <input type="radio" name="natal_access_mode" value="auto" {{ $accessMode === 'auto' ? 'checked' : '' }} class="mt-0.5">
-                                <div>
-                                    <div class="text-xs font-black text-slate-900">🔄 Otomatis (Jadwal / Test Mode)</div>
+                                <input type="radio" name="natal_access_mode" value="auto" {{ $accessMode === 'auto' ? 'checked' : '' }} onchange="syncAccessModeCards()" class="mt-0.5">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-xs font-black text-slate-900">🔄 Otomatis (Jadwal / Test Mode)</span>
+                                        <span class="natal-mode-pill {{ $accessMode === 'auto' ? '' : 'hidden' }} px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-black">DIPILIH</span>
+                                    </div>
                                     <div class="text-[11px] text-slate-600 mt-0.5">Siswa, guru &amp; Scan QR akses saat Hari Acara atau Test Mode aktif. Admin &amp; Panitia bisa akses kapan saja.</div>
                                 </div>
                             </div>
                         </label>
 
-                        <label class="p-3 rounded-xl border-2 cursor-pointer transition"
+                        <label class="natal-mode-card p-3 rounded-xl border-2 cursor-pointer transition"
+                               data-mode="committee_only"
+                               data-active-border="#f59e0b"
+                               data-active-bg="#fffbeb"
                                style="{{ $accessMode === 'committee_only' ? 'border-color:#f59e0b;background:#fffbeb;' : 'border-color:#e2e8f0;background:#f8fafc;' }}">
                             <div class="flex items-start gap-2.5">
-                                <input type="radio" name="natal_access_mode" value="committee_only" {{ $accessMode === 'committee_only' ? 'checked' : '' }} class="mt-0.5">
-                                <div>
-                                    <div class="text-xs font-black text-slate-900">🔒 Khusus Admin &amp; Panitia Ditunjuk</div>
+                                <input type="radio" name="natal_access_mode" value="committee_only" {{ $accessMode === 'committee_only' ? 'checked' : '' }} onchange="syncAccessModeCards()" class="mt-0.5">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-xs font-black text-slate-900">🔒 Khusus Admin &amp; Panitia Ditunjuk</span>
+                                        <span class="natal-mode-pill {{ $accessMode === 'committee_only' ? '' : 'hidden' }} px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-black">DIPILIH</span>
+                                    </div>
                                     <div class="text-[11px] text-slate-600 mt-0.5">Halaman <code>/natal</code> dikunci hanya untuk Admin &amp; Panitia/Guru terpilih di bawah (cocok untuk meja registrasi / gladi bersih).</div>
                                 </div>
                             </div>
                         </label>
 
-                        <label class="p-3 rounded-xl border-2 cursor-pointer transition"
+                        <label class="natal-mode-card p-3 rounded-xl border-2 cursor-pointer transition"
+                               data-mode="public_now"
+                               data-active-border="#0ea5e9"
+                               data-active-bg="#f0f9ff"
                                style="{{ $accessMode === 'public_now' ? 'border-color:#0ea5e9;background:#f0f9ff;' : 'border-color:#e2e8f0;background:#f8fafc;' }}">
                             <div class="flex items-start gap-2.5">
-                                <input type="radio" name="natal_access_mode" value="public_now" {{ $accessMode === 'public_now' ? 'checked' : '' }} class="mt-0.5">
-                                <div>
-                                    <div class="text-xs font-black text-slate-900">🌐 Terbuka Penuh Sekarang</div>
+                                <input type="radio" name="natal_access_mode" value="public_now" {{ $accessMode === 'public_now' ? 'checked' : '' }} onchange="syncAccessModeCards()" class="mt-0.5">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-xs font-black text-slate-900">🌐 Terbuka Penuh Sekarang</span>
+                                        <span class="natal-mode-pill {{ $accessMode === 'public_now' ? '' : 'hidden' }} px-1.5 py-0.5 rounded bg-sky-600 text-white text-[9px] font-black">DIPILIH</span>
+                                    </div>
                                     <div class="text-[11px] text-slate-600 mt-0.5">Semua siswa, guru, dan tamu Scan QR dapat langsung absen &amp; berfoto sekarang tanpa menunggu tanggal acara.</div>
                                 </div>
                             </div>
@@ -280,29 +307,80 @@
                     </div>
                     <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-sm shrink-0"
                             style="background: linear-gradient(135deg, #4338ca 0%, #312e81 100%);">
-                        <i class="fas fa-user-check mr-1.5"></i>Simpan Aksesibilitas &amp; Daftar Panitia
+                        <i class="fas fa-user-check mr-1.5"></i>Simpan Semua Pengaturan &amp; Daftar Panitia
                     </button>
                 </div>
-            </form>
-            @else
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div class="text-xs font-bold text-slate-700">Daftar Panitia / Guru yang Ditunjuk Admin (Mode Lihat):</div>
-                    <div class="flex flex-wrap gap-1.5">
-                        @forelse($selectedCommitteeList as $picked)
-                            <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-extrabold">
-                                👑 {{ $picked['name'] }} ({{ $picked['school_name'] }})
-                            </span>
-                        @empty
-                            <span class="text-xs text-slate-500">Belum ada panitia ditunjuk.</span>
-                        @endforelse
-                    </div>
+            </div>
+        </div>
+    </form>
+    @else
+    <div class="natal-acc-grid">
+        <form action="{{ route('admin.natal.settings') }}" method="POST"
+              class="bg-white rounded-2xl p-5 border border-amber-300 shadow-sm space-y-4" style="border-top: 4px solid #b91c1c;">
+            @csrf
+            <h2 class="text-base font-black text-rose-900 flex items-center gap-2">
+                <i class="fas fa-sliders text-rose-700"></i>
+                <span>Pengaturan Smart Switch Acara</span>
+            </h2>
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Tanggal Acara Resmi</label>
+                <input type="date" name="natal_event_date" value="{{ $eventDate }}"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white">
+            </div>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" name="natal_event_enabled" value="1" {{ $isEnabled ? 'checked' : '' }} class="mt-0.5 rounded">
+                <span>Aktifkan Fitur Absensi Natal (Otomatis aktif di Tanggal Acara)</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 cursor-pointer">
+                <input type="checkbox" name="natal_event_test_mode" value="1" {{ $isTestMode ? 'checked' : '' }} class="mt-0.5 rounded">
+                <span>Aktifkan <strong>Test Mode</strong> (Simulasi pra-acara)</span>
+            </label>
+            <button type="submit"
+                    class="w-full py-2.5 px-4 rounded-xl text-xs font-black text-white shadow-sm"
+                    style="background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);">
+                <i class="fas fa-save mr-1.5"></i>Simpan Pengaturan Jadwal
+            </button>
+        </form>
+
+        <div class="bg-white rounded-2xl p-5 border border-indigo-200 shadow-sm space-y-4" style="border-top: 4px solid #4338ca;">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-black text-indigo-950">🛡️ Status Mode Akses &amp; Daftar Panitia</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border {{ $activeModeInfo['badge'] }}">
+                    {{ $activeModeInfo['label'] }}
+                </span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="text-xs font-bold text-slate-700">Daftar Panitia / Guru yang Ditunjuk Admin (Mode Lihat):</div>
+                <div class="flex flex-wrap gap-1.5">
+                    @forelse($selectedCommitteeList as $picked)
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-extrabold">
+                            👑 {{ $picked['name'] }} ({{ $picked['school_name'] }})
+                        </span>
+                    @empty
+                        <span class="text-xs text-slate-500">Belum ada panitia ditunjuk.</span>
+                    @endforelse
                 </div>
-            @endif
+            </div>
         </div>
     </div>
+    @endif
 </div>
 
 <script>
+    function syncAccessModeCards() {
+        const selected = document.querySelector('input[name="natal_access_mode"]:checked')?.value;
+        document.querySelectorAll('.natal-mode-card').forEach(card => {
+            const isSelected = card.dataset.mode === selected;
+            card.style.borderColor = isSelected ? (card.dataset.activeBorder || '#4338ca') : '#e2e8f0';
+            card.style.background = isSelected ? (card.dataset.activeBg || '#eef2ff') : '#f8fafc';
+            const pill = card.querySelector('.natal-mode-pill');
+            if (pill) {
+                pill.classList.toggle('hidden', !isSelected);
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', syncAccessModeCards);
     function filterCommitteeCandidates() {
         const q = (document.getElementById('committeeSearchInput')?.value || '').trim().toLowerCase();
         const school = (document.getElementById('committeeSchoolFilter')?.value || '').trim().toLowerCase();

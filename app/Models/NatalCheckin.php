@@ -172,7 +172,7 @@ class NatalCheckin extends Model
     public static function getAccessMode(): string
     {
         try {
-            $mode = (string) Setting::getValue('natal_access_mode', 'auto');
+            $mode = trim((string) Setting::getValue('natal_access_mode', 'auto'));
             return in_array($mode, self::ACCESS_MODES, true) ? $mode : 'auto';
         } catch (\Throwable $e) {
             return 'auto';
