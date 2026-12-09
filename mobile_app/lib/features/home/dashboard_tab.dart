@@ -7,6 +7,7 @@ import '../../data/services/student_service.dart';
 import '../academic/cbt_exam_list_screen.dart';
 import '../academic/grades_cbt_screen.dart';
 import '../ai/ai_tutor_screen.dart';
+import '../lms/lms_meeting_hub_screen.dart';
 
 class DashboardTab extends StatefulWidget {
   final UserProfile user;
@@ -632,7 +633,18 @@ class _DashboardTabState extends State<DashboardTab> {
                   );
                 },
               ),
-              const Expanded(child: SizedBox.shrink()),
+              _moduleShortcut(
+                icon: Icons.videocam_rounded,
+                label: 'PembdaTEMU',
+                color: AppTheme.danger,
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LmsMeetingHubScreen(),
+                    ),
+                  );
+                },
+              ),
             ],
           ),
         ],
