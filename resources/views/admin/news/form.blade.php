@@ -108,7 +108,7 @@
                         @endif
                         <input type="file" name="video" accept="video/mp4,.mp4,video/webm,video/quicktime,.m4v"
                             class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:border-transparent file:mr-3 file:py-1 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100">
-                        <p class="text-xs text-gray-500">MP4 (H.264 disarankan), M4V, WebM, MOV. Maks 100MB.</p>
+                        <p class="text-xs text-gray-500">MP4 (H.264 disarankan), M4V, WebM, MOV. Maks 100MB (batas upload PHP server: {{ ini_get('upload_max_filesize') }} / post: {{ ini_get('post_max_size') }}).</p>
 
                         <div>
                             <label class="block text-xs font-semibold text-gray-600 mb-1">Atau URL Langsung Video MP4 (Opsional)</label>

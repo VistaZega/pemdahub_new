@@ -168,22 +168,25 @@
                                     @endphp
 
                                     @if($leadImg || $leadVideo)
-                                        <div class="sm:col-span-5">
-                                            <div class="relative rounded-lg overflow-hidden border border-[#121316] {{ $leadImg ? 'bg-slate-100' : 'bg-black' }} shadow-sm aspect-[4/3]">
-                                                @if($leadImg)
+                                        <div class="sm:col-span-5 space-y-2">
+                                            @if($leadImg)
+                                                <div class="relative rounded-lg overflow-hidden border border-[#121316] bg-slate-100 shadow-sm aspect-[4/3]">
                                                     <img src="{{ $leadImg }}" alt="{{ $featuredNews->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                                                @else
-                                                    <video src="{{ $leadVideo }}#t=0.5" preload="metadata" muted playsinline class="w-full h-full object-cover"></video>
-                                                @endif
-                                                @if($leadVideo)
-                                                    <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-[#ff3823] text-white rounded text-[8px] font-mono-code font-black uppercase flex items-center gap-1 shadow">
-                                                        <i class="fa-solid fa-play text-[7px]"></i> VIDEO MP4
+                                                    <div class="absolute bottom-0 inset-x-0 bg-[#121316]/80 backdrop-blur-[2px] text-white text-[8px] font-mono-code px-1.5 py-0.5 truncate text-center">
+                                                        Dok. Humas Yayasan
                                                     </div>
-                                                @endif
-                                                <div class="absolute bottom-0 inset-x-0 bg-[#121316]/80 backdrop-blur-[2px] text-white text-[8px] font-mono-code px-1.5 py-0.5 truncate text-center">
-                                                    {{ $leadVideo ? 'Liputan Video Humas' : 'Dok. Humas Yayasan' }}
                                                 </div>
-                                            </div>
+                                            @endif
+                                            @if($leadVideo)
+                                                <div class="relative rounded-lg overflow-hidden border border-[#121316] bg-black shadow-sm" onclick="event.stopPropagation()">
+                                                    <video controls playsinline preload="metadata" @if($leadImg) poster="{{ $leadImg }}" @endif class="w-full aspect-video object-cover bg-black">
+                                                        <source src="{{ $leadVideo }}">
+                                                    </video>
+                                                    <div class="bg-[#121316] text-white text-[8px] font-mono-code px-1.5 py-0.5 truncate text-center flex items-center justify-center gap-1">
+                                                        <i class="fa-solid fa-video text-[#ff3823]"></i> VIDEO MP4
+                                                    </div>
+                                                </div>
+                                            @endif
                                         </div>
                                         <div class="sm:col-span-7 flex flex-col justify-between">
                                     @else
@@ -237,6 +240,26 @@
                                             <h4 class="font-newspaper text-xs font-bold text-[#121316] leading-snug line-clamp-2 group-hover:text-[#ff3823] transition-colors">
                                                 {{ $sub->title }}
                                             </h4>
+                                            @php
+                                                $subImg = $sub->image_url ?? ($sub->thumbnail_url ?? ($sub->image ? asset('storage/' . $sub->image) : null));
+                                                $subVideo = $sub->video_url ?? null;
+                                            @endphp
+                                            @if($subImg || $subVideo)
+                                                <div class="mt-2 grid {{ ($subImg && $subVideo) ? 'grid-cols-2' : 'grid-cols-1' }} gap-1.5">
+                                                    @if($subImg)
+                                                        <div class="h-20 rounded border border-[#121316] overflow-hidden bg-slate-100">
+                                                            <img src="{{ $subImg }}" alt="{{ $sub->title }}" class="w-full h-full object-cover">
+                                                        </div>
+                                                    @endif
+                                                    @if($subVideo)
+                                                        <div class="h-20 rounded border border-[#121316] overflow-hidden bg-black relative" onclick="event.stopPropagation()">
+                                                            <video controls playsinline preload="metadata" @if($subImg) poster="{{ $subImg }}" @endif class="w-full h-full object-cover bg-black">
+                                                                <source src="{{ $subVideo }}">
+                                                            </video>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            @endif
                                         </div>
                                         <div class="mt-2 pt-1 border-t border-[#ede9df] flex items-center justify-between text-[10px] font-mono-code">
                                             <span class="text-[#777] truncate max-w-[100px]">{{ $sub->author_name ?? 'Redaksi' }}</span>
@@ -443,21 +466,22 @@
             videoElem.load();
         }
 
+        if (item.image) {
+            imgElem.src = item.image;
+            imgElem.alt = item.title;
+            imgContainer.classList.remove('hidden');
+        } else {
+            imgContainer.classList.add('hidden');
+        }
+
         if (item.video) {
             videoElem.src = item.video;
             if (item.image) {
                 videoElem.poster = item.image;
             }
             videoContainer.classList.remove('hidden');
-            imgContainer.classList.add('hidden');
-        } else if (item.image) {
-            videoContainer.classList.add('hidden');
-            imgElem.src = item.image;
-            imgElem.alt = item.title;
-            imgContainer.classList.remove('hidden');
         } else {
             videoContainer.classList.add('hidden');
-            imgContainer.classList.add('hidden');
         }
 
         const excerptBox = document.getElementById('modalNewsExcerptBox');

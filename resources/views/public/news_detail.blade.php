@@ -131,31 +131,37 @@
                 {{ $newsItem->title }}
             </h1>
 
-            <!-- Media (Video MP4 atau Gambar) with Newspaper Caption Frame -->
+            <!-- Media (Gambar dan/atau Video MP4) with Newspaper Caption Frame -->
             @php
                 $newsImg = $newsItem->image_url ?? ($newsItem->thumbnail_url ?? ($newsItem->image ? asset('storage/' . $newsItem->image) : null));
                 $newsVideo = $newsItem->video_url ?? null;
             @endphp
-            @if($newsVideo)
-                <div class="mb-8">
-                    <div class="border-2 border-[#121316] rounded-xl overflow-hidden bg-black shadow-sm">
-                        <video controls playsinline preload="metadata" @if($newsImg) poster="{{ $newsImg }}" @endif class="w-full max-h-[520px] bg-black">
-                            <source src="{{ $newsVideo }}">
-                            Browser Anda tidak mendukung pemutaran video MP4.
-                        </video>
-                    </div>
-                    <div class="mt-2 text-center text-xs font-mono-code text-[#71717a] italic">
-                        Liputan Video Resmi: Humas Yayasan Perguruan PEMBDA Nias &bull; Dokumentasi Civitas
-                    </div>
-                </div>
-            @elseif($newsImg)
-                <div class="mb-8">
-                    <div class="border-2 border-[#121316] rounded-xl overflow-hidden bg-slate-100 shadow-sm">
-                        <img src="{{ $newsImg }}" alt="{{ $newsItem->title }}" class="w-full max-h-[460px] object-cover">
-                    </div>
-                    <div class="mt-2 text-center text-xs font-mono-code text-[#71717a] italic">
-                        Dokumentasi: Humas Yayasan Perguruan PEMBDA Nias &bull; Liputan Resmi Civitas
-                    </div>
+            @if($newsImg || $newsVideo)
+                <div class="mb-8 space-y-5">
+                    @if($newsImg)
+                        <div>
+                            <div class="border-2 border-[#121316] rounded-xl overflow-hidden bg-slate-100 shadow-sm">
+                                <img src="{{ $newsImg }}" alt="{{ $newsItem->title }}" class="w-full max-h-[460px] object-cover">
+                            </div>
+                            <div class="mt-2 text-center text-xs font-mono-code text-[#71717a] italic">
+                                Dokumentasi Foto: Humas Yayasan Perguruan PEMBDA Nias &bull; Liputan Resmi Civitas
+                            </div>
+                        </div>
+                    @endif
+
+                    @if($newsVideo)
+                        <div>
+                            <div class="border-2 border-[#121316] rounded-xl overflow-hidden bg-black shadow-sm">
+                                <video controls playsinline preload="metadata" @if($newsImg) poster="{{ $newsImg }}" @endif class="w-full max-h-[520px] bg-black">
+                                    <source src="{{ $newsVideo }}">
+                                    Browser Anda tidak mendukung pemutaran video MP4.
+                                </video>
+                            </div>
+                            <div class="mt-2 text-center text-xs font-mono-code text-[#71717a] italic">
+                                Liputan Video MP4: Humas Yayasan Perguruan PEMBDA Nias &bull; Dokumentasi Civitas
+                            </div>
+                        </div>
+                    @endif
                 </div>
             @endif
 

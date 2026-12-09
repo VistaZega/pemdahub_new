@@ -76,6 +76,7 @@ class AdminNewsTest extends TestCase
             'must_change_password' => false,
         ]);
 
+        $imgFile = UploadedFile::fake()->image('poster-konser.jpg', 800, 600);
         $mp4File = UploadedFile::fake()->create('konser-pembda.mp4', 1024, 'video/mp4');
 
         $this->actingAs($admin)
@@ -84,25 +85,32 @@ class AdminNewsTest extends TestCase
                 'excerpt' => 'Cuplikan konser siswa SMAS Pembda 1',
                 'content' => 'Dokumentasi video kegiatan konser.',
                 'category' => 'kegiatan',
+                'image' => $imgFile,
                 'video' => $mp4File,
                 'is_published' => '1',
             ])
             ->assertRedirect(route('admin.news.index'));
 
         $news = News::where('title', 'Liputan Video Konser Nada Maha Karya')->firstOrFail();
+        $this->assertNotNull($news->image);
         $this->assertNotNull($news->video);
+        Storage::disk('public')->assertExists($news->image);
         Storage::disk('public')->assertExists($news->video);
+        $this->assertStringContainsString('/storage/' . $news->image, $news->image_url);
         $this->assertStringContainsString('/storage/' . $news->video, $news->video_url);
 
-        // Pastikan halaman detail berita publik menampilkan player <video> MP4
+        // Pastikan halaman detail berita publik menampilkan GAMBAR sekaligus VIDEO MP4
         $this->get(route('public.news.show', $news->slug))
             ->assertStatus(200)
+            ->assertSee('<img src="' . $news->image_url . '"', false)
             ->assertSee('<video', false)
             ->assertSee($news->video_url, false);
 
-        // Pastikan halaman beranda memuat video pada dataset modal & badge MP4
+        // Pastikan halaman beranda memuat GAMBAR sekaligus VIDEO MP4
         $this->get(route('home'))
             ->assertStatus(200)
+            ->assertSee($news->image_url, false)
+            ->assertSee('<video', false)
             ->assertSee($news->video_url, false)
             ->assertSee('VIDEO MP4', false);
 
