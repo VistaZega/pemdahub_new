@@ -47,12 +47,18 @@ class VirtualLab extends Model
     {
         return [
             // Visual-First Multi-Panel Boards (SimLab v2)
-            'vb_shm_6panel'          => 'vb-shm-6panel.html',
-            'vb_optics_6panel'       => 'vb-optics-6panel.html',
-            'vb_fluids_6panel'       => 'vb-fluids-6panel.html',
-            'vb_mechanics_board'     => 'vb-mechanics-board.html',
-            'vb_electronics_board'   => 'vb-electronics-board.html',
-            'vb_math_visual_board'   => 'vb-math-visual-board.html',
+            'vb_shm_6panel'              => 'vb-shm-6panel.html',
+            'vb_optics_6panel'           => 'vb-optics-6panel.html',
+            'vb_fluids_6panel'           => 'vb-fluids-6panel.html',
+            'vb_mechanics_board'         => 'vb-mechanics-board.html',
+            'vb_electronics_board'       => 'vb-electronics-board.html',
+            'vb_math_visual_board'       => 'vb-math-visual-board.html',
+            'vb_chemistry_6panel'        => 'vb-chemistry-6panel.html',
+            'vb_biology_6panel'          => 'vb-biology-6panel.html',
+            'vb_vokasi_auto_civil'       => 'vb-vokasi-auto-civil.html',
+            'vb_econ_geo_6panel'         => 'vb-econ-geo-6panel.html',
+            'vb_language_literacy_board' => 'vb-language-literacy-board.html',
+            'vb_snbt_olympiad_board'     => 'vb-snbt-olympiad-board.html',
             // Simulator Standar PembdaHUB
             'gasoline_engine'        => 'mesin-4tak-2tak.html',
             'beam_load'              => 'teknik-gambar-bangunan.html',
@@ -142,7 +148,7 @@ class VirtualLab extends Model
         if (!isset($map[$this->engine_type])) {
             return null;
         }
-        return url('simlab-engines/' . $map[$this->engine_type]) . '?v=20261210a';
+        return url('simlab-engines/' . $map[$this->engine_type]) . '?v=20261210b';
     }
 
     /**
@@ -158,19 +164,19 @@ class VirtualLab extends Model
         $subj = strtolower((string) $this->subject_name . ' ' . (string) $this->title);
 
         // 1. Cek engine bawaan terlebih dahulu secara ketat agar label UTBK/SMK di judul tidak menggeser mapel inti ke ruangan lain
-        if (in_array($eng, ['olympiad_5', 'ptn_speed', 'ptn_speed_advanced', 'ptn_reasoning', 'ptn_spatial_3d'])) {
+        if (in_array($eng, ['olympiad_5', 'ptn_speed', 'ptn_speed_advanced', 'ptn_reasoning', 'ptn_spatial_3d', 'vb_snbt_olympiad_board'])) {
             return 'olimpiade';
         }
-        if (in_array($eng, ['gasoline_engine', 'beam_load', 'subnetting', 'logic_gate', 'vokasi_plc', 'vokasi_lan_topo', 'vokasi_cad_dpib', 'vokasi_caliper', 'vokasi_electronics', 'vokasi_gears', 'vb_electronics_board'])) {
+        if (in_array($eng, ['gasoline_engine', 'beam_load', 'subnetting', 'logic_gate', 'vokasi_plc', 'vokasi_lan_topo', 'vokasi_cad_dpib', 'vokasi_caliper', 'vokasi_electronics', 'vokasi_gears', 'vb_electronics_board', 'vb_vokasi_auto_civil'])) {
             return 'vokasi';
         }
         if (in_array($eng, ['quadratic_graph', 'math_statistics', 'math_trigonometry', 'math_probability', 'math_transform', 'math_integral', 'math_trig_circle', 'math_derivative', 'math_sequences', 'math_linear_prog', 'math_vectors', 'math_exp_matrix', 'vb_math_visual_board'])) {
             return 'matematika';
         }
-        if (in_array($eng, ['chemical_reaction', 'chem_ph', 'chem_atom', 'chem_stoichiometry', 'chem_titration', 'chem_voltaic', 'chem_equilibrium', 'chem_vsepr', 'biology_cell', 'bio_photosynthesis', 'bio_blood', 'bio_genetics', 'bio_osmosis', 'bio_nervous', 'bio_enzyme', 'bio_respiration', 'bio_protein_synthesis'])) {
+        if (in_array($eng, ['chemical_reaction', 'chem_ph', 'chem_atom', 'chem_stoichiometry', 'chem_titration', 'chem_voltaic', 'chem_equilibrium', 'chem_vsepr', 'biology_cell', 'bio_photosynthesis', 'bio_blood', 'bio_genetics', 'bio_osmosis', 'bio_nervous', 'bio_enzyme', 'bio_respiration', 'bio_protein_synthesis', 'vb_chemistry_6panel', 'vb_biology_6panel'])) {
             return 'kimia_biologi';
         }
-        if (in_array($eng, ['sociology_dynamics', 'language_syntax', 'lang_indo_discourse', 'lang_english_snbt', 'econ_market', 'econ_compound', 'econ_inflation', 'econ_accounting', 'geo_tectonics'])) {
+        if (in_array($eng, ['sociology_dynamics', 'language_syntax', 'lang_indo_discourse', 'lang_english_snbt', 'econ_market', 'econ_compound', 'econ_inflation', 'econ_accounting', 'geo_tectonics', 'vb_econ_geo_6panel', 'vb_language_literacy_board'])) {
             return 'ips_bahasa';
         }
         if (in_array($eng, ['physics_motion', 'physics_parabola', 'physics_wave', 'physics_archimedes', 'physics_doppler', 'physics_pulley', 'physics_optics', 'physics_elevator', 'physics_electric_field', 'physics_pendulum', 'physics_calorimetry', 'physics_faraday', 'physics_pascal', 'physics_kepler', 'physics_thermo_pv', 'physics_bernoulli', 'physics_collision', 'physics_quantum_decay', 'ipa_greenhouse', 'ipa_renewable', 'ohm_law', 'vb_shm_6panel', 'vb_optics_6panel', 'vb_fluids_6panel', 'vb_mechanics_board'])) {
@@ -795,6 +801,81 @@ class VirtualLab extends Model
                 'options'     => ['1,5', '2,5', '3,0', '4,5'],
                 'answer_idx'  => 2,
                 'solution'    => 'Turunan pertama fungsi adalah f\'(x) = 2 × 0,5 × x = x. Maka tepat di x₀ = 3, gradien garis singgung m = f\'(3) = 3,0.',
+            ],
+            'vb_chemistry_6panel' => [
+                'law'         => 'Struktur Atom Bohr, Skala pH, Laju Reaksi, Stoikiometri, Le Chatelier & Sel Volta',
+                'theory'      => 'Elektron valensi menentukan sifat kimia unsur; keasaman diukur melalui konsentrasi ion H⁺; laju tumbukan meningkat saat suhu naik atau energi aktivasi diturunkan katalis; pereaksi pembatas habis lebih dulu; kesetimbangan bergeser melawan gangguan; dan elektron Sel Volta mengalir dari Anoda ke Katoda.',
+                'formula'     => 'pH = −log[H⁺]  |  2H₂ + O₂ → 2H₂O  |  E°sel = E°kat − E°an',
+                'variables'   => 'Z = nomor atom, pH = derajat keasaman (1–14), Ea = energi aktivasi (kJ/mol), E°sel = potensial sel (V)',
+                'challenge_q' => 'Pada reaksi kesetimbangan eksotermik N₂ + 3H₂ ⇌ 2NH₃ (ΔH < 0), ke arah manakah kesetimbangan bergeser apabila suhu reaksi dinaikkan?',
+                'options'     => [
+                    'Bergeser ke kanan menghasilkan lebih banyak gas NH₃',
+                    'Bergeser ke kiri ke arah reaktan (N₂ dan H₂) karena reaksi menyerap kalor',
+                    'Tidak mengalami pergeseran sama sekali',
+                    'Mengubah konstanta laju tanpa arah reaksi',
+                ],
+                'answer_idx'  => 1,
+                'solution'    => 'Sesuai Asas Le Chatelier, kenaikan suhu mendorong sistem ke arah reaksi endotermik (kiri/reaktan) untuk menyerap tambahan kalor.',
+            ],
+            'vb_biology_6panel' => [
+                'law'         => 'Osmosis Membran, Fotosintesis Ingenhousz, Sirkulasi Darah, Impuls Saraf & Ekspresi Gen',
+                'theory'      => 'Air berosmosis dari larutan hipotonik ke hipertonik; cahaya memicu fotolisis air menghasilkan gas O₂ pada Hydrilla; sirkulasi ganda memisahkan darah kaya O₂ dan CO₂; impuls saraf mengikuti hukum all-or-none saat melewati ambang −55 mV; dan ribosom menerjemahkan kodon mRNA menjadi protein.',
+                'formula'     => '6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂  |  Ambang Saraf = −55 mV  |  Mendel Aa × Aa = 3 : 1',
+                'variables'   => 'M = molaritas larutan luar (M), BPM = denyut per menit, mV = beda potensial membran saraf',
+                'challenge_q' => 'Mengapa sel tumbuhan/hewan yang direndam ke dalam larutan hipertonik sangat pekat (1,0 M) akan mengalami pengerutan (krenasi/plasmolisis)?',
+                'options'     => [
+                    'Karena zat terlarut masuk secara bebas memenuhi inti sel',
+                    'Karena air dari dalam sitoplasma sel berosmosis keluar menuju larutan luar yang lebih pekat',
+                    'Karena ribosom berhenti melakukan sintesis protein',
+                    'Karena tekanan darah jantung meningkat drastis',
+                ],
+                'answer_idx'  => 1,
+                'solution'    => 'Pada peristiwa osmosis, pelarut air bergerak melintasi membran semipermeabel dari konsentrasi zat terlarut rendah (dalam sel) ke konsentrasi tinggi (larutan hipertonik di luar), sehingga volume sel menyusut.',
+            ],
+            'vb_vokasi_auto_civil' => [
+                'law'         => 'Siklus 4-Tak, Rasio Roda Gigi, Defleksi Balok DPIB, Kalipers, PLC & Subnetting IPv4',
+                'theory'      => 'Mesin 4-tak menyelesaikan kerja dalam 720° putaran kruk as; roda gigi kecil memutar gigi besar meningkatkan torsi; defleksi balok meningkat kubik terhadap panjang bentang; PLC mengeksekusi kontak logika I0.0 ke koil motor Q0.0; dan prefix CIDR membagi bit Network vs Host.',
+                'formula'     => 'ω₁·Z₁ = ω₂·Z₂  |  δ = F·L³/(48EI)  |  Usable Host = 2^(32−n) − 2',
+                'variables'   => 'RPM = putaran/menit, F = beban struktur (kN), n = prefix subnet CIDR (/24–/30)',
+                'challenge_q' => 'Sebuah jaringan sekolah memakai prefix subnetting /26 pada IPv4. Berapakah jumlah alamat host yang dapat digunakan (Usable Hosts) untuk komputer klien pada satu subnet tersebut?',
+                'options'     => ['30 Host', '62 Host', '126 Host', '254 Host'],
+                'answer_idx'  => 1,
+                'solution'    => 'Untuk prefix /26 tersisa 32 − 26 = 6 bit host. Maka jumlah host valid = 2⁶ − 2 = 64 − 2 = 62 Host (dikurangi 1 Network ID dan 1 Broadcast ID).',
+            ],
+            'vb_econ_geo_6panel' => [
+                'law'         => 'Keseimbangan Pasar, Daya Beli Inflasi, Bunga Majemuk, Neraca Akuntansi & Seismik Geosfer',
+                'theory'      => 'Harga terbentuk saat kurva permintaan dan penawaran berpotongan; inflasi menggerus daya beli uang secara eksponensial; bunga majemuk menumbuhkan pokok beserta bunganya; Aset selalu seimbang dengan Liabilitas + Ekuitas; dan skala Mw gempa mengukur energi gelombang seismik.',
+                'formula'     => 'Qd = Qs  |  Mₙ = M₀(1+i)ⁿ  |  Aset = Liabilitas + Ekuitas',
+                'variables'   => 'Pe = harga keseimbangan, r/i = laju inflasi/bunga per tahun (%), Mw = magnitudo momen gempa',
+                'challenge_q' => 'Jika modal awal perusahaan adalah Ekuitas Rp 60 juta lalu perusahaan mengambil pinjaman bank (Liabilitas) sebesar Rp 40 juta untuk membeli mesin, berapakah total Aset perusahaan pada neraca?',
+                'options'     => ['Rp 20 juta', 'Rp 60 juta', 'Rp 100 juta', 'Rp 140 juta'],
+                'answer_idx'  => 2,
+                'solution'    => 'Berdasarkan Persamaan Dasar Akuntansi: Aset = Liabilitas + Ekuitas = Rp 40 juta + Rp 60 juta = Rp 100 juta.',
+            ],
+            'vb_language_literacy_board' => [
+                'law'         => 'Sintaksis SPOK, Garis Waktu Tenses, Struktur Paragraf, Author\'s Tone & Sesat Pikir SNBT',
+                'theory'      => 'Kalimat efektif dibangun di atas Subjek–Predikat yang jelas; pemilihan tenses menandai kala waktu kejadian; paragraf deduktif meletakkan ide pokok di awal; Author\'s Tone terbaca dari diksi penanda sikap; dan simpulan valid dilarang melampaui premis teks.',
+                'formula'     => 'S + P (+ O + K)  |  Simpulan Valid ⊆ Premis Teks  |  Diction ➔ Tone',
+                'variables'   => 'Deduktif = K1 kalimat utama; Induktif = akhir paragraf; Cautious = bernada hati-hati dengan syarat/konsesi.',
+                'challenge_q' => 'Manakah ciri paling kuat bahwa suatu pilihan jawaban simpulan pada soal Literasi UTBK-SNBT merupakan jebakan sesat pikir (overgeneralisasi)?',
+                'options'     => [
+                    'Menggunakan bahasa Indonesia baku dan kalimat aktif',
+                    'Menyebutkan data persentase yang benar-benar ada di paragraf',
+                    'Menambahkan kata absolut seperti "seluruh", "pasti", atau "satu-satunya" tanpa dasar premis teks',
+                    'Merangkum kalimat utama secara netral',
+                ],
+                'answer_idx'  => 2,
+                'solution'    => 'Overgeneralisasi terjadi ketika kesimpulan mengklaim kebenaran mutlak/menyeluruh yang tidak pernah dibuktikan oleh bukti terbatas di dalam bacaan.',
+            ],
+            'vb_snbt_olympiad_board' => [
+                'law'         => 'Deret Bertingkat, Inklusi-Eksklusi Venn, Segitiga Pascal, Lipatan Kubus & Kontraposisi',
+                'theory'      => 'Pola deret tingkat 2 diselesaikan lewat selisih beda bertahap; gabungan dua himpunan wajib dikurangi irisannya; jumlah himpunan bagian ke-n adalah 2ⁿ; dua petak jaring kubus yang dipisahkan satu petak lurus pasti berhadapan; dan implikasi p ⇒ q selalu setara dengan kontraposisinya ¬q ⇒ ¬p.',
+                'formula'     => '|A∪B| = |A|+|B|−|A∩B|  |  Σ C(n,k) = 2ⁿ  |  (p ⇒ q) ≡ (¬q ⇒ ¬p)',
+                'variables'   => 'b = beda awal deret, n = baris Segitiga Pascal, p/q = proposisi logika matematika',
+                'challenge_q' => 'Dalam suatu survei 50 siswa SNBT, 30 siswa gemar Matematika dan 30 siswa gemar Fisika, serta 12 siswa gemar keduanya. Berapa banyak siswa yang gemar Matematika ATAU Fisika (|A ∪ B|)?',
+                'options'     => ['42 siswa', '48 siswa', '50 siswa', '60 siswa'],
+                'answer_idx'  => 1,
+                'solution'    => 'Dengan Prinsip Inklusi-Eksklusi: |A ∪ B| = |A| + |B| − |A ∩ B| = 30 + 30 − 12 = 48 siswa.',
             ],
         ];
 
@@ -2093,6 +2174,96 @@ class VirtualLab extends Model
                     'Amati proyeksi sin(θ) dan cos(θ) dari lingkaran satuan menjadi kurva gelombang pada Panel 1.',
                     'Geser titik uji x₀ untuk melihat perubahan gradien garis singgung turunan f\'(x₀) pada Panel 3.',
                     'Naikkan jumlah partisi Riemann (n) dari 3 ke 30 pada Panel 4 untuk membuktikan konvergensi luas integral.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-chemistry-6panel',
+                'title'        => 'Visual Board: Kimia Interaktif (Atom, pH, Reaksi & Volta) — 6 Panel',
+                'category'     => 'sma',
+                'subject_name' => 'Kimia (Visual Lab Board)',
+                'engine_type'  => 'vb_chemistry_6panel',
+                'icon'         => 'fas fa-atom',
+                'accent_color' => '#8b5cf6',
+                'description'  => 'Kanvas dark-neon 6-panel reaksi kimia: Model Atom Bohr (Z=1–18), Skala pH & Lakmus, Tumbukan & Katalis Ea, Stoikiometri Pembatas, Le Chatelier & Sel Volta Zn|Cu.',
+                'sop_steps'    => [
+                    'Ubah Nomor Atom (Z) dan amati susunan elektron kulit K, L, M pada Panel 1.',
+                    'Geser Skala pH dari 1 ke 14 untuk membandingkan kerapatan ion H⁺/OH⁻ dan warna kertas lakmus.',
+                    'Aktifkan Katalis dan naikkan Suhu (T) untuk mengamati penurunan energi aktivasi dan pergeseran kesetimbangan.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-biology-6panel',
+                'title'        => 'Visual Board: Biologi Sel & Fisiologi (Osmosis s/d Ribosom) — 6 Panel',
+                'category'     => 'sma',
+                'subject_name' => 'Biologi (Visual Lab Board)',
+                'engine_type'  => 'vb_biology_6panel',
+                'icon'         => 'fas fa-dna',
+                'accent_color' => '#047857',
+                'description'  => 'Enam kartu live fisiologi sel: Osmosis Membran, Percobaan Fotosintesis Ingenhousz, Peredaran Darah Ganda, Potensial Aksi Impuls Saraf, Punnett Mendel & Sintesis Protein.',
+                'sop_steps'    => [
+                    'Geser Kepekatan Larutan Luar dari 0.1 M (Hipotonik) ke 1.0 M (Hipertonik) dan amati bentuk sel pada Panel 1.',
+                    'Atur Intensitas Cahaya untuk melihat laju gelembung O₂ pada Hydrilla di Panel 2.',
+                    'Uji Rangsang Saraf di bawah dan di atas 45 mV pada Panel 4 untuk membuktikan hukum All-or-None.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-vokasi-auto-civil',
+                'title'        => 'Visual Board: Bengkel Vokasi SMK (4-Tak, DPIB, PLC & TKJ) — 6 Panel',
+                'category'     => 'vokasi',
+                'subject_name' => 'Teknik Otomotif, DPIB & TKJ',
+                'engine_type'  => 'vb_vokasi_auto_civil',
+                'icon'         => 'fas fa-gears',
+                'accent_color' => '#c2410c',
+                'description'  => 'Enam instrumen kejuruan SMK dalam satu papan dark-neon: Siklus Mesin 4-Tak, Rasio Roda Gigi, Lenturan Balok Struktur DPIB, Jangka Sorong, Ladder PLC & Subnetting IPv4.',
+                'sop_steps'    => [
+                    'Atur RPM mesin untuk membandingkan siklus 4-Tak (Panel 1) dan kecepatan roda gigi keluaran (Panel 2).',
+                    'Naikkan Beban Balok DPIB pada Panel 3 hingga indikator berubah dari Hijau (Aman) ke Merah (Kritis).',
+                    'Ubah Prefix CIDR (/24 ke /30) pada Panel 6 serta uji Saklar PLC (ON/OFF) pada Panel 5.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-econ-geo-6panel',
+                'title'        => 'Visual Board: Ekonomi, Akuntansi & Geografi — 6 Panel Live',
+                'category'     => 'sma',
+                'subject_name' => 'Ekonomi, Akuntansi & Geografi',
+                'engine_type'  => 'vb_econ_geo_6panel',
+                'icon'         => 'fas fa-chart-line',
+                'accent_color' => '#9f1239',
+                'description'  => 'Enam panel visual IPS & Ekonomi: Keseimbangan Pasar Demand-Supply, Inflasi Daya Beli 10 Tahun, Bunga Majemuk, Persamaan Akuntansi, Seismograf Gempa & Piramida Penduduk.',
+                'sop_steps'    => [
+                    'Geser ΔDemand ke kanan/kiri pada Panel 1 untuk mengamati pergeseran titik harga keseimbangan Pe.',
+                    'Naikkan tingkat Inflasi/Bunga (%) lalu bandingkan efek gerusan daya beli (Panel 2) vs pertumbuhan bunga majemuk (Panel 3).',
+                    'Ubah Pinjaman Liabilitas (Panel 4) dan Magnitudo Gempa Mw (Panel 5) secara real-time.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-language-literacy-board',
+                'title'        => 'Visual Board: Bahasa, Sintaksis & Literasi SNBT — 6 Panel Live',
+                'category'     => 'sma',
+                'subject_name' => 'Bahasa Indonesia & Inggris (SNBT)',
+                'engine_type'  => 'vb_language_literacy_board',
+                'icon'         => 'fas fa-book-open',
+                'accent_color' => '#6366f1',
+                'description'  => 'Papan visual kebahasaan & literasi UTBK: Anatomi Kalimat SPOK, Garis Waktu Tenses, Piramida Paragraf Deduktif/Induktif, Spektrum Author\'s Tone, Sesat Pikir & Paired Passages.',
+                'sop_steps'    => [
+                    'Ubah pilihan Tenses pada bilah kontrol untuk melihat pergeseran pin garis waktu dan bentuk kata kerja (Panel 2).',
+                    'Bandingkan bentuk piramida paragraf Deduktif vs Induktif pada Panel 3.',
+                    'Ganti Author\'s Tone untuk mengamati pergerakan jarum spektrum sikap penulis pada Panel 4.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-snbt-olympiad-board',
+                'title'        => 'Visual Board: Arena Olimpiade & UTBK-SNBT — 6 Panel Live',
+                'category'     => 'sma',
+                'subject_name' => 'Olimpiade & TPS/PK SNBT',
+                'engine_type'  => 'vb_snbt_olympiad_board',
+                'icon'         => 'fas fa-trophy',
+                'accent_color' => '#b45309',
+                'description'  => 'Enam jurus visual olimpiade & SNBT: Deret Bertingkat, Inklusi-Eksklusi Venn, Segitiga Pascal, Lipatan Jaring Kubus 3D, Trik Luas Arsir Geometri & Kontraposisi Logika.',
+                'sop_steps'    => [
+                    'Ubah Beda Awal Deret (b) pada Panel 1 dan Irisan Venn pada Panel 2 untuk melatih nalar kuantitatif.',
+                    'Geser Baris Pascal (n) pada Panel 3 untuk melihat pola jumlah himpunan bagian 2ⁿ.',
+                    'Geser persentase Lipatan Kubus pada Panel 4 untuk membuktikan pasangan sisi berhadapan.',
                 ],
             ],
         ];

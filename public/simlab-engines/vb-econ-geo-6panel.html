@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Ekonomi, Akuntansi &amp; Geografi — 6 Panel Live Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-light">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Ekonomi, Akuntansi &amp; Geografi — 6 Panel Live</h1>
+      <p>Keseimbangan Pasar, Inflasi Daya Beli, Bunga Majemuk, Neraca Akuntansi, Seismograf &amp; Demografi</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · IPS &amp; Ekonomi</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Gelombang</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">Pe = Rp 5.0rb · 6.2 Mw</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Geser Permintaan (ΔDemand)</span>
+          <span class="vb-slider-val" id="valDem">0</span>
+        </div>
+        <input type="range" id="slDem" min="-35" max="35" step="5" value="0">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Inflasi / Bunga Tahunan (%)</span>
+          <span class="vb-slider-val" id="valRate">8%</span>
+        </div>
+        <input type="range" id="slRate" min="2" max="18" step="1" value="8">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Pinjaman / Liabilitas (Jt)</span>
+          <span class="vb-slider-val" id="valDebt">40 Jt</span>
+        </div>
+        <input type="range" id="slDebt" min="10" max="80" step="5" value="40">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Magnitudo Gempa (Mw)</span>
+          <span class="vb-slider-val" id="valMw">6.2 Mw</span>
+        </div>
+        <input type="range" id="slMw" min="4.0" max="8.5" step="0.2" value="6.2">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card" style="--card-accent:#0284c7">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Keseimbangan Pasar (Demand &amp; Supply)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Qd = Qs ➔ (Qe, Pe)</span>
+            <span class="vb-telemetry" id="tel1">Pe = Rp 5.0rb</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Lonjakan permintaan (geser kanan) mendorong harga keseimbangan baru Pe dan jumlah Qe naik.</span>
+          <span class="vb-unit-tag">Mikroekonomi</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#dc2626">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Inflasi &amp; Penurunan Daya Beli (10 Thn)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Riil = Nominal / (1 + r)^t</span>
+            <span class="vb-telemetry" id="tel2">Daya Beli 46%</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Inflasi menggerus nilai riil uang tunai secara eksponensial jika tidak diinvestasikan produktif.</span>
+          <span class="vb-unit-tag">Makroekonomi</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#059669">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Bunga Majemuk vs Bunga Tunggal</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Mₙ = M₀ (1 + i)ⁿ</span>
+            <span class="vb-telemetry" id="tel3">2.16× Modal</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Bunga majemuk (hijau) berbunga di atas bunga sebelumnya, melampaui bunga tunggal linear.</span>
+          <span class="vb-unit-tag">Finansial</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#d97706">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Persamaan Dasar Akuntansi</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Aset = Liabilitas + Ekuitas</span>
+            <span class="vb-telemetry" id="tel4">Balance 100 Jt</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Dengan Ekuitas 60 Jt tetap, tambahan pinjaman (Liabilitas) langsung memperbesar total Aset.</span>
+          <span class="vb-unit-tag">Akuntansi</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#7c3aed">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Lempeng Tektonik &amp; Seismograf (Geografi)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Gelombang Primer P &amp; Sekunder S</span>
+            <span class="vb-telemetry" id="tel5">6.2 Mw</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Energi gempa meningkat ~32× setiap kenaikan 1 skala Magnitudo pada pencatat seismograf.</span>
+          <span class="vb-unit-tag">Geosfer</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#0d9488">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Piramida Penduduk &amp; Bonus Demografi</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Usia Produktif (15–64 Thn)</span>
+            <span class="vb-telemetry" id="tel6">Ekspansif / Konstruktif</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Porsi penduduk usia produktif yang gemuk di bagian tengah menciptakan peluang Bonus Demografi.</span>
+          <span class="vb-unit-tag">Demografi</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { dem: 0, rate: 8, debt: 40, mw: 6.2, t: 0, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slDem = document.getElementById('slDem');
+      const slRate = document.getElementById('slRate');
+      const slDebt = document.getElementById('slDebt');
+      const slMw = document.getElementById('slMw');
+
+      function sync() {
+        s.dem = parseInt(slDem.value, 10);
+        s.rate = parseInt(slRate.value, 10);
+        s.debt = parseInt(slDebt.value, 10);
+        s.mw = parseFloat(slMw.value);
+        document.getElementById('valDem').textContent = (s.dem >= 0 ? '+' : '') + s.dem;
+        document.getElementById('valRate').textContent = s.rate + '%';
+        document.getElementById('valDebt').textContent = s.debt + ' Jt';
+        document.getElementById('valMw').textContent = s.mw.toFixed(1) + ' Mw';
+      }
+      [slDem, slRate, slDebt, slMw].forEach(el => el.addEventListener('input', sync));
+      document.getElementById('btnToggle').addEventListener('click', e => {
+        s.run = !s.run; e.target.textContent = s.run ? '⏸ Jeda Gelombang' : '▶ Putar Gelombang';
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        slDem.value = 0; slRate.value = 8; slDebt.value = 40; slMw.value = 6.2; sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync(); resizeAll();
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const padX = 34, bot = H - 22, top = 18, rw = W - 64;
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(padX, top); ctx.lineTo(padX, bot); ctx.lineTo(W - 20, bot); ctx.stroke();
+
+        // Supply S: upward
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(padX + 10, bot - 12); ctx.lineTo(padX + rw, top + 14); ctx.stroke();
+
+        // Demand D: downward shifted by s.dem
+        const shiftPx = (s.dem / 35) * 44;
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(padX + 10 + shiftPx, top + 14); ctx.lineTo(padX + rw + shiftPx, bot - 12); ctx.stroke();
+
+        const eqX = padX + (rw * 0.52) + shiftPx * 0.5;
+        const eqY = (top + bot) * 0.50 - shiftPx * 0.35;
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(eqX, eqY, 5.5, 0, Math.PI * 2); ctx.fill();
+        const pe = Math.max(1.5, 5.0 + (s.dem / 35) * 2.5);
+        document.getElementById('tel1').textContent = `Pe = Rp ${pe.toFixed(1)}rb`;
+        document.getElementById('telGlobal').textContent = `Pe = Rp ${pe.toFixed(1)}rb · ${s.mw.toFixed(1)} Mw`;
+      }
+
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        const base = H * 0.82, maxH = H * 0.62, r = s.rate / 100;
+        for (let y = 0; y <= 10; y += 2) {
+          const idx = y / 2;
+          const bx = 26 + idx * ((W - 56) / 6);
+          const real = 1 / Math.pow(1 + r, y);
+          ctx.fillStyle = '#f1f5f9'; ctx.fillRect(bx, base - maxH, 26, maxH);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(bx, base - real * maxH, 26, real * maxH);
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Consolas, monospace';
+          ctx.fillText(`Th${y}`, bx + 2, base + 14);
+        }
+        const yr10 = Math.round((1 / Math.pow(1 + r, 10)) * 100);
+        document.getElementById('tel2').textContent = `Thn-10: ${yr10}%`;
+      }
+
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const padX = 28, bot = H - 22, top = 18, gw = W - 54, gh = bot - top, r = s.rate / 100;
+        ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(padX, top); ctx.lineTo(padX, bot); ctx.lineTo(W - 20, bot); ctx.stroke();
+
+        // Linear simple interest
+        ctx.strokeStyle = '#94a3b8'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const x = padX + (i / 10) * gw, val = 1 + r * i;
+          const y = bot - (val / 5.5) * gh;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // Compound interest
+        ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const x = padX + (i / 10) * gw, val = Math.pow(1 + r, i);
+          const y = Math.max(top, bot - (val / 5.5) * gh);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const mult = Math.pow(1 + r, 10);
+        document.getElementById('tel3').textContent = `${mult.toFixed(2)}× Modal`;
+      }
+
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const equity = 60, total = equity + s.debt;
+        const base = H * 0.80, maxH = H * 0.60, maxVal = 150;
+        const xLeft = W * 0.28, xRight = W * 0.56, bw = 54;
+
+        // Aset
+        const asetH = (total / maxVal) * maxH;
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(xLeft, base - asetH, bw, asetH);
+        // Ekuitas + Liabilitas stacked
+        const eqH = (equity / maxVal) * maxH;
+        const debtH = (s.debt / maxVal) * maxH;
+        ctx.fillStyle = '#059669'; ctx.fillRect(xRight, base - eqH, bw, eqH);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(xRight, base - eqH - debtH, bw, debtH);
+
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px Consolas, monospace';
+        ctx.fillText(`ASET ${total}`, xLeft - 2, base + 15);
+        ctx.fillText(`L(${s.debt})+E(${equity})`, xRight - 8, base + 15);
+        document.getElementById('tel4').textContent = `Balance ${total} Jt`;
+      }
+
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const cy = H * 0.52;
+        ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.stroke();
+
+        const amp = Math.min(62, (s.mw - 3.5) * 12.5);
+        ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 14; x <= W - 14; x += 2) {
+          const ph = (x - 14) / (W - 28);
+          const env = Math.sin(ph * Math.PI);
+          const y = cy + Math.sin(x * 0.25 - s.t * 14) * amp * env;
+          if (x === 14) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        document.getElementById('tel5').textContent = `${s.mw.toFixed(1)} Mw`;
+      }
+
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const cx = W * 0.5;
+        const cohorts = [0.55, 0.72, 0.92, 0.88, 0.65, 0.42, 0.24];
+        const rowH = 18;
+        cohorts.forEach((wFrac, i) => {
+          const y = H * 0.80 - i * (rowH + 3);
+          const barW = wFrac * (W * 0.36);
+          const isProd = i >= 2 && i <= 4;
+          ctx.fillStyle = isProd ? '#0d9488' : '#94a3b8';
+          ctx.fillRect(cx - barW - 2, y, barW, rowH - 2);
+          ctx.fillStyle = isProd ? '#0284c7' : '#cbd5e1';
+          ctx.fillRect(cx + 2, y, barW, rowH - 2);
+        });
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('Laki-laki', cx - 72, 16); ctx.fillText('Perempuan', cx + 14, 16);
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05); last = ts;
+        if (s.run) s.t += dt;
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -46,7 +46,7 @@
 </head>
 @php
     $isInstructor = auth()->check() && (auth()->user()->teacher || auth()->user()->isAdmin());
-    $vTag = '?v=20261210a';
+    $vTag = '?v=20261210b';
 
     $engineUrls = collect(\App\Models\VirtualLab::getEngineFileMap())
         ->map(fn ($file) => asset('simlab-engines/' . $file) . $vTag)
@@ -574,17 +574,39 @@
                         </div>
                     </div>
 
-                    <!-- TAB 3: TEORI, HUKUM ALAM & RUMUS -->
+                    <!-- TAB 3: TEORI, HUKUM ALAM & RUMUS (VISUAL CHEAT-SHEET) -->
                     <div x-show="workTab === 'teori'" x-cloak class="p-6 space-y-4">
-                        <div class="pb-4 border-b border-slate-200">
-                            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Hukum &amp; Prinsip Ilmu Pengetahuan</div>
-                            <h3 class="text-lg font-extrabold text-slate-900 mt-1" x-text="selectedLab?.tc?.law"></h3>
-                            <p class="text-sm text-slate-700 leading-relaxed mt-2" x-text="selectedLab?.tc?.theory"></p>
+                        <div class="p-5 rounded-xl bg-white border border-slate-200 border-l-4 shadow-xs"
+                             :style="'border-left-color:' + (selectedLab?.accent_color || '#0284c7')">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-extrabold uppercase tracking-wider">
+                                <i class="fas fa-book-open"></i>
+                                <span>Hukum &amp; Prinsip Ilmu Pengetahuan</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900 mt-2" x-text="selectedLab?.tc?.law"></h3>
+                            <p class="text-sm text-slate-700 leading-relaxed mt-1.5" x-text="selectedLab?.tc?.theory"></p>
                         </div>
-                        <div class="p-4 rounded-md bg-slate-900 text-slate-100 font-mono-lab text-sm sm:text-base font-bold" x-text="selectedLab?.tc?.formula"></div>
-                        <div class="p-4 rounded-md bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                            <strong class="text-slate-900">Keterangan Simbol &amp; Satuan:</strong><br>
-                            <span x-text="selectedLab?.tc?.variables"></span>
+
+                        <div class="p-5 rounded-xl bg-slate-950 border border-sky-500/40 shadow-sm">
+                            <div class="text-[10px] font-mono-lab font-bold uppercase tracking-widest text-sky-400 mb-2">
+                                Kartu Rumus Kunci (Cheat-Sheet)
+                            </div>
+                            <div class="text-amber-300 font-mono-lab text-sm sm:text-base font-extrabold leading-relaxed break-words"
+                                 x-text="selectedLab?.tc?.formula"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 mb-1.5">
+                                    Keterangan Simbol &amp; Satuan SI
+                                </div>
+                                <span x-text="selectedLab?.tc?.variables"></span>
+                            </div>
+                            <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 mb-1.5">
+                                    Target Capaian Praktikum
+                                </div>
+                                <span x-text="selectedLab?.scenario?.expected_outcome"></span>
+                            </div>
                         </div>
                     </div>
 

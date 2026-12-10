@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Bengkel Vokasi SMK (Otomotif, DPIB &amp; TKJ) — 6 Panel Live</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-dark">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Bengkel Vokasi SMK — 6 Panel Dark-Neon</h1>
+      <p>Mesin Bensin 4-Tak, Transmisi Gear, Lenturan Balok DPIB, Jangka Sorong, PLC Relay &amp; Subnetting IPv4</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · SMK Vokasi</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Mesin</button>
+      <button type="button" class="vb-chip-btn active" id="btnPlc">Saklar PLC: ON</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">2400 RPM · /26</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Putaran Mesin (RPM)</span>
+          <span class="vb-slider-val" id="valRpm">2400 RPM</span>
+        </div>
+        <input type="range" id="slRpm" min="800" max="6000" step="200" value="2400">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Beban Balok DPIB (kN)</span>
+          <span class="vb-slider-val" id="valLoad">45 kN</span>
+        </div>
+        <input type="range" id="slLoad" min="10" max="120" step="5" value="45">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Bukaan Rahang Kalipers (mm)</span>
+          <span class="vb-slider-val" id="valMm">24.6 mm</span>
+        </div>
+        <input type="range" id="slMm" min="5.0" max="50.0" step="0.2" value="24.6">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Prefix Subnet IPv4 (CIDR)</span>
+          <span class="vb-slider-val" id="valCidr">/26 (62 Host)</span>
+        </div>
+        <input type="range" id="slCidr" min="24" max="30" step="1" value="26">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Siklus Mesin Bensin 4-Tak (TKR/TSM)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Hisap → Kompresi → Usaha → Buang</span>
+            <span class="vb-telemetry" id="tel1">USAHA</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Satu siklus 4-langkah membutuhkan 2 putaran penuh poros engkol (720°).</span>
+          <span class="vb-unit-tag">RPM</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Transmisi Roda Gigi &amp; Rasio Torsi</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">ω₁·Z₁ = ω₂·Z₂ | Rasio 2 : 1</span>
+            <span class="vb-telemetry" id="tel2">1200 RPM Out</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Roda gigi kecil (Z₁=12) memutar roda gigi besar (Z₂=24): kecepatan separuh, torsi lipat 2×.</span>
+          <span class="vb-unit-tag">Torsi Nm</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Lenturan Balok Struktur (DPIB)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">δ_max = F·L³ / (48 E·I)</span>
+            <span class="vb-telemetry" id="tel3">Aman</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Beban berlebih meningkatkan defleksi tengah bentang dari hijau (aman) ke merah (kritis).</span>
+          <span class="vb-unit-tag">kN · mm</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Jangka Sorong &amp; Presisi Kalipers</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Hasil = Skala Utama + Nonius</span>
+            <span class="vb-telemetry" id="tel4">24.60 mm</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Geser slider kalipers untuk membaca posisi rahang dan ketelitian pengukuran milimeter.</span>
+          <span class="vb-unit-tag">mm</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Otomasi PLC &amp; Ladder Relay</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">[ I0.0 ]━━━( Q0.0 MOTOR )</span>
+            <span class="vb-telemetry" id="tel5">Q0.0 RUN</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Tekan Saklar PLC untuk menyalakan kontaktor koil dan memutar motor konveyor industri.</span>
+          <span class="vb-unit-tag">24V DC</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Subnetting IPv4 &amp; CIDR (TKJ/ACP)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Usable = 2^(32−n) − 2</span>
+            <span class="vb-telemetry" id="tel6">62 Host</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Blok Network (biru) + Blok Host (emas) membelah ruang 32-bit IPv4 sesuai prefix CIDR.</span>
+          <span class="vb-unit-tag">IPv4</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { rpm: 2400, load: 45, mm: 24.6, cidr: 26, plc: true, t: 0, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slRpm = document.getElementById('slRpm');
+      const slLoad = document.getElementById('slLoad');
+      const slMm = document.getElementById('slMm');
+      const slCidr = document.getElementById('slCidr');
+
+      function sync() {
+        s.rpm = parseInt(slRpm.value, 10);
+        s.load = parseInt(slLoad.value, 10);
+        s.mm = parseFloat(slMm.value);
+        s.cidr = parseInt(slCidr.value, 10);
+        const hosts = Math.max(2, Math.pow(2, 32 - s.cidr) - 2);
+        document.getElementById('valRpm').textContent = s.rpm + ' RPM';
+        document.getElementById('valLoad').textContent = s.load + ' kN';
+        document.getElementById('valMm').textContent = s.mm.toFixed(1) + ' mm';
+        document.getElementById('valCidr').textContent = `/${s.cidr} (${hosts} Host)`;
+        document.getElementById('telGlobal').textContent = `${s.rpm} RPM · /${s.cidr}`;
+      }
+      [slRpm, slLoad, slMm, slCidr].forEach(el => el.addEventListener('input', sync));
+      document.getElementById('btnToggle').addEventListener('click', e => {
+        s.run = !s.run; e.target.textContent = s.run ? '⏸ Jeda Mesin' : '▶ Putar Mesin';
+      });
+      document.getElementById('btnPlc').addEventListener('click', e => {
+        s.plc = !s.plc; e.target.textContent = 'Saklar PLC: ' + (s.plc ? 'ON' : 'OFF');
+        e.target.classList.toggle('active', s.plc);
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        slRpm.value = 2400; slLoad.value = 45; slMm.value = 24.6; slCidr.value = 26; s.plc = true;
+        document.getElementById('btnPlc').textContent = 'Saklar PLC: ON';
+        document.getElementById('btnPlc').classList.add('active'); sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync(); resizeAll();
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const cx = W * 0.5, cylW = 68, topY = 26, botY = H - 24;
+        const cycle = (s.t * (s.rpm / 600)) % 4; // 0-1 Hisap, 1-2 Kompresi, 2-3 Usaha, 3-4 Buang
+        const names = ['HISAP', 'KOMPRESI', 'USAHA', 'BUANG'];
+        const cols = ['#38bdf8', '#facc15', '#fb7185', '#94a3b8'];
+        const idx = Math.floor(cycle);
+
+        // Stroke offset: 0->1 down, 1->2 up, 2->3 down, 3->4 up
+        const frac = cycle - idx;
+        const pos = idx % 2 === 0 ? frac : (1 - frac);
+        const pistY = topY + 28 + pos * 62;
+
+        ctx.fillStyle = idx === 2 ? 'rgba(251, 113, 133, 0.36)' : (idx === 0 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(250, 204, 21, 0.16)');
+        ctx.fillRect(cx - cylW / 2, topY, cylW, pistY - topY);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+        ctx.strokeRect(cx - cylW / 2, topY, cylW, botY - topY);
+
+        // Spark plug flash on Usaha start
+        if (idx === 2 && frac < 0.35) {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(cx, topY + 8, 9, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Piston & rod
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(cx - cylW / 2 + 3, pistY, cylW - 6, 26);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx, pistY + 26); ctx.lineTo(cx, botY - 8); ctx.stroke();
+
+        ctx.fillStyle = cols[idx]; ctx.font = 'bold 12px Consolas, monospace';
+        ctx.fillText(`LANGKAH ${idx + 1}: ${names[idx]}`, 16, 20);
+        document.getElementById('tel1').textContent = names[idx];
+      }
+
+      function drawGear(ctx, cx, cy, r, teeth, angle, col) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+        ctx.strokeStyle = col; ctx.fillStyle = col + '25'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        for (let i = 0; i < teeth; i++) {
+          const a = (i / teeth) * Math.PI * 2;
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.cos(a) * r - 3, Math.sin(a) * r - 3, 6, 6);
+        }
+        ctx.restore();
+      }
+
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        const cy = H * 0.52;
+        const speed = s.rpm / 600;
+        drawGear(ctx, W * 0.34, cy, 26, 8, s.t * speed, '#38bdf8');
+        drawGear(ctx, W * 0.58, cy, 48, 16, -s.t * speed * 0.5, '#facc15');
+        document.getElementById('tel2').textContent = `${Math.round(s.rpm / 2)} RPM Out`;
+      }
+
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const x1 = 30, x2 = W - 30, baseY = H * 0.44;
+        const sag = (s.load / 120) * 44;
+        const col = s.load < 60 ? '#34d399' : (s.load < 95 ? '#facc15' : '#ef4444');
+
+        // Supports
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.moveTo(x1, baseY + 6); ctx.lineTo(x1 - 10, baseY + 24); ctx.lineTo(x1 + 10, baseY + 24); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x2, baseY + 6); ctx.lineTo(x2 - 10, baseY + 24); ctx.lineTo(x2 + 10, baseY + 24); ctx.fill();
+
+        ctx.strokeStyle = col; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(x1, baseY); ctx.quadraticCurveTo(W * 0.5, baseY + sag, x2, baseY); ctx.stroke();
+
+        // Force arrow
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(W * 0.5, 16); ctx.lineTo(W * 0.5, baseY + sag * 0.5 - 6); ctx.stroke();
+        document.getElementById('tel3').textContent = s.load < 60 ? `Aman (${(sag * 0.4).toFixed(1)}mm)` : (s.load < 95 ? 'Waspada' : 'Kritis!');
+      }
+
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const y = H * 0.46;
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(24, y - 14, W - 48, 28);
+        ctx.strokeStyle = '#64748b'; ctx.strokeRect(24, y - 14, W - 48, 28);
+        for (let i = 0; i <= 50; i += 2) {
+          const tx = 36 + (i / 50) * (W - 72);
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = i % 10 === 0 ? 2 : 1;
+          ctx.beginPath(); ctx.moveTo(tx, y - 14); ctx.lineTo(tx, y - (i % 10 === 0 ? 2 : 8)); ctx.stroke();
+        }
+        const jawX = 36 + (s.mm / 50) * (W - 72);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+        ctx.fillRect(jawX, y - 22, 44, 52); ctx.strokeRect(jawX, y - 22, 44, 52);
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 13px Consolas, monospace';
+        ctx.fillText(`${s.mm.toFixed(2)} mm`, 26, H - 16);
+        document.getElementById('tel4').textContent = `${s.mm.toFixed(2)} mm`;
+      }
+
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const cy = H * 0.52;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(22, 24); ctx.lineTo(22, H - 24); ctx.stroke();
+        ctx.strokeStyle = s.plc ? '#34d399' : '#475569';
+        ctx.beginPath(); ctx.moveTo(22, cy); ctx.lineTo(W - 64, cy); ctx.stroke();
+
+        // NO Contact [ I0.0 ]
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(W * 0.28, cy - 16, 48, 32);
+        ctx.strokeStyle = s.plc ? '#34d399' : '#64748b'; ctx.strokeRect(W * 0.28, cy - 16, 48, 32);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px Consolas, monospace';
+        ctx.fillText('I0.0', W * 0.28 + 10, cy + 4);
+
+        // Output rotor
+        const rx = W - 40;
+        ctx.strokeStyle = s.plc ? '#facc15' : '#475569'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(rx, cy, 18, 0, Math.PI * 2); ctx.stroke();
+        const ang = s.plc ? s.t * 6 : 0;
+        ctx.beginPath();
+        ctx.moveTo(rx - 14 * Math.cos(ang), cy - 14 * Math.sin(ang));
+        ctx.lineTo(rx + 14 * Math.cos(ang), cy + 14 * Math.sin(ang));
+        ctx.stroke();
+        document.getElementById('tel5').textContent = s.plc ? 'Q0.0 RUN' : 'Q0.0 STOP';
+      }
+
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const bw = W - 44, x0 = 22, y0 = H * 0.34, bh = 30;
+        const netW = (s.cidr / 32) * bw;
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(x0, y0, netW, bh);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(x0 + netW, y0, bw - netW, bh);
+        ctx.strokeStyle = '#94a3b8'; ctx.strokeRect(x0, y0, bw, bh);
+
+        const hosts = Math.max(2, Math.pow(2, 32 - s.cidr) - 2);
+        const lastOctet = 256 - Math.pow(2, 32 - s.cidr);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px Consolas, monospace';
+        ctx.fillText(`Network (${s.cidr} bit)`, x0, y0 - 8);
+        ctx.fillText(`Mask: 255.255.255.${lastOctet}  ·  Usable Host: ${hosts}`, x0, y0 + bh + 26);
+        document.getElementById('tel6').textContent = `${hosts} Host`;
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05); last = ts;
+        if (s.run) s.t += dt;
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

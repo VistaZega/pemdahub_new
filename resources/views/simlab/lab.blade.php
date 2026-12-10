@@ -37,7 +37,7 @@
 </head>
 @php
     $isInstructor = auth()->check() && (auth()->user()->teacher || auth()->user()->isAdmin());
-    $vTag = '?v=20261210a';
+    $vTag = '?v=20261210b';
     $proEngineMap = collect(\App\Models\VirtualLab::getEngineFileMap())
         ->map(fn ($file) => asset('simlab-engines/' . $file) . $vTag)
         ->all();

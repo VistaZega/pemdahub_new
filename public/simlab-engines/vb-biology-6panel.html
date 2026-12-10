@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Biologi Sel &amp; Fisiologi — 6 Panel Live Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-light">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Biologi Sel &amp; Fisiologi — 6 Panel Live</h1>
+      <p>Osmosis Membran, Fotosintesis Ingenhousz, Peredaran Darah, Impuls Saraf, Genetika Mendel &amp; Sintesis Protein</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Biologi</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Siklus</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">Homeostasis Normal</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Kepekatan Larutan Luar</span>
+          <span class="vb-slider-val" id="valConc">0.5 M (Isotonik)</span>
+        </div>
+        <input type="range" id="slConc" min="0.1" max="1.0" step="0.1" value="0.5">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Intensitas Cahaya (%)</span>
+          <span class="vb-slider-val" id="valLight">70%</span>
+        </div>
+        <input type="range" id="slLight" min="0" max="100" step="5" value="70">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Denyut Jantung (BPM)</span>
+          <span class="vb-slider-val" id="valBpm">75 BPM</span>
+        </div>
+        <input type="range" id="slBpm" min="50" max="150" step="5" value="75">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Rangsang Saraf (mV)</span>
+          <span class="vb-slider-val" id="valStim">65 mV</span>
+        </div>
+        <input type="range" id="slStim" min="10" max="100" step="5" value="65">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card" style="--card-accent:#0284c7">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Osmosis Membran Sel</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">H₂O: Hipotonik ➔ Hipertonik</span>
+            <span class="vb-telemetry" id="tel1">Isotonik</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Larutan luar encer membuat sel membengkak (turgid); larutan pekat membuat sel mengerut (krenasi).</span>
+          <span class="vb-unit-tag">Molar (M)</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#059669">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Fotosintesis Ingenhousz (Hydrilla)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂</span>
+            <span class="vb-telemetry" id="tel2">28 gelembung/mnt</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Naikkan intensitas cahaya untuk mempercepat gelembung gas Oksigen (O₂) naik ke puncak tabung.</span>
+          <span class="vb-unit-tag">O₂ Bubbles</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#dc2626">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Sistem Peredaran Darah Ganda</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Paru ↔ Jantung ↔ Tubuh</span>
+            <span class="vb-telemetry" id="tel3">75 BPM</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Merah membawa O₂ dari paru ke seluruh tubuh; biru membawa CO₂ kembali menuju paru-paru.</span>
+          <span class="vb-unit-tag">BPM</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#d97706">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Potensial Aksi Impuls Saraf</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Ambang = −55 mV (All-or-None)</span>
+            <span class="vb-telemetry" id="tel4">Impuls Aktif</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Bila rangsang ≥ 45, membran mengalami depolarisasi (+30 mV) lalu repolarisasi cepat.</span>
+          <span class="vb-unit-tag">mV</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#7c3aed">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Genetika Mendel (Aa × Aa Live)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Fenotipe Dominan : Resesif = 3 : 1</span>
+            <span class="vb-telemetry" id="tel5">75% Dominan</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Diagram Punnett menunjukkan kombinasi gamet AA (25%), Aa (50%), dan homozigot resesif aa (25%).</span>
+          <span class="vb-unit-tag">Alel</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#0d9488">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Sintesis Protein (Ribosom)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">DNA → mRNA → Asam Amino</span>
+            <span class="vb-telemetry" id="tel6">AUG · GCU · UAC</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Ribosom membaca tiap triplet kodon mRNA untuk merangkai rantai polipeptida asam amino.</span>
+          <span class="vb-unit-tag">Translasi</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { conc: 0.5, light: 70, bpm: 75, stim: 65, t: 0, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slConc = document.getElementById('slConc');
+      const slLight = document.getElementById('slLight');
+      const slBpm = document.getElementById('slBpm');
+      const slStim = document.getElementById('slStim');
+
+      function sync() {
+        s.conc = parseFloat(slConc.value);
+        s.light = parseInt(slLight.value, 10);
+        s.bpm = parseInt(slBpm.value, 10);
+        s.stim = parseInt(slStim.value, 10);
+        const lbl = s.conc < 0.45 ? 'Hipotonik' : (s.conc > 0.55 ? 'Hipertonik' : 'Isotonik');
+        document.getElementById('valConc').textContent = `${s.conc.toFixed(1)} M (${lbl})`;
+        document.getElementById('valLight').textContent = s.light + '%';
+        document.getElementById('valBpm').textContent = s.bpm + ' BPM';
+        document.getElementById('valStim').textContent = s.stim + ' mV';
+        document.getElementById('telGlobal').textContent = `${lbl} · ${s.bpm} BPM`;
+      }
+      [slConc, slLight, slBpm, slStim].forEach(el => el.addEventListener('input', sync));
+      document.getElementById('btnToggle').addEventListener('click', e => {
+        s.run = !s.run; e.target.textContent = s.run ? '⏸ Jeda Siklus' : '▶ Putar Siklus';
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        slConc.value = 0.5; slLight.value = 70; slBpm.value = 75; slStim.value = 65; sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync(); resizeAll();
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const cx = W * 0.5, cy = H * 0.50;
+        const scale = 1.25 - s.conc * 0.5;
+        const rx = 48 * scale + Math.sin(s.t * 3) * 1.5;
+        const ry = 38 * scale + Math.cos(s.t * 3) * 1.5;
+
+        ctx.fillStyle = s.conc < 0.45 ? 'rgba(2,132,199,0.22)' : (s.conc > 0.55 ? 'rgba(220,38,38,0.16)' : 'rgba(5,150,105,0.18)');
+        ctx.strokeStyle = s.conc < 0.45 ? '#0284c7' : (s.conc > 0.55 ? '#dc2626' : '#059669');
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Nucleus
+        ctx.fillStyle = '#7c3aed';
+        ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px Consolas, monospace';
+        const stateTxt = s.conc < 0.45 ? 'Air Masuk (Membengkak)' : (s.conc > 0.55 ? 'Air Keluar (Krenasi)' : 'Seimbang (Isotonik)');
+        ctx.fillText(stateTxt, 16, H - 14);
+        document.getElementById('tel1').textContent = s.conc < 0.45 ? 'Turgid' : (s.conc > 0.55 ? 'Krenasi' : 'Isotonik');
+      }
+
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        // Lamp
+        const lx = W * 0.20, ly = H * 0.52;
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.15 + (s.light / 100) * 0.65})`;
+        ctx.beginPath(); ctx.arc(lx, ly, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Beaker + inverted funnel
+        const bx = W * 0.52, bw = 88, by = 24, bot = H - 18;
+        ctx.fillStyle = 'rgba(14,165,233,0.14)'; ctx.fillRect(bx, by + 18, bw, bot - by - 18);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bot - by);
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.arc(bx + bw / 2, bot - 26, 16, 0, Math.PI * 2); ctx.fill();
+
+        const bubbles = Math.round((s.light / 100) * 8);
+        for (let i = 0; i < bubbles; i++) {
+          const py = bot - 38 - (((s.t * (25 + s.light * 0.6) + i * 19)) % (bot - by - 52));
+          const px = bx + bw / 2 + Math.sin(s.t * 4 + i) * 6;
+          ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        document.getElementById('tel2').textContent = `${Math.round(s.light * 0.45)} gel/mnt`;
+      }
+
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const cx = W * 0.5, cy = H * 0.5;
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(cx - 50, cy, 48, 34, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#2563eb';
+        ctx.beginPath(); ctx.ellipse(cx + 50, cy, 48, 34, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // Heart
+        const beat = 1 + 0.14 * Math.sin(s.t * (s.bpm / 60) * Math.PI * 2);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(cx, cy, 14 * beat, 0, Math.PI * 2); ctx.fill();
+
+        const spd = s.bpm / 45;
+        for (let i = 0; i < 4; i++) {
+          const a = s.t * spd + i * 1.57;
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(cx - 50 + 48 * Math.cos(a), cy + 34 * Math.sin(a), 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#3b82f6';
+          ctx.beginPath(); ctx.arc(cx + 50 - 48 * Math.cos(a), cy + 34 * Math.sin(a), 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('TUBUH (O₂)', cx - 84, cy - 44);
+        ctx.fillText('PARU (CO₂)', cx + 22, cy - 44);
+        document.getElementById('tel3').textContent = `${s.bpm} BPM`;
+      }
+
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const restY = H * 0.72, threshY = H * 0.58, peakY = H * 0.18;
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath(); ctx.moveTo(16, threshY); ctx.lineTo(W - 16, threshY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const fires = s.stim >= 45;
+        ctx.strokeStyle = fires ? '#d97706' : '#64748b'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let x = 16; x <= W - 16; x += 2) {
+          const r = (x - 16) / (W - 32);
+          let y = restY;
+          if (fires) {
+            const spike = Math.exp(-Math.pow((r - 0.42) / 0.08, 2));
+            const undershoot = Math.exp(-Math.pow((r - 0.58) / 0.09, 2)) * 12;
+            y = restY - spike * (restY - peakY) + undershoot;
+          } else {
+            y = restY - Math.exp(-Math.pow((r - 0.42) / 0.10, 2)) * (s.stim * 0.4);
+          }
+          if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const dotProg = (s.t * 0.55) % 1;
+        const dx = 16 + dotProg * (W - 32);
+        ctx.fillStyle = fires ? '#dc2626' : '#64748b';
+        ctx.beginPath(); ctx.arc(dx, threshY - 26, 4.5, 0, Math.PI * 2); ctx.fill();
+        document.getElementById('tel4').textContent = fires ? '+30 mV (Potensial Aksi)' : 'Di Bawah Ambang';
+      }
+
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const cells = [['AA', '#7c3aed', 'Dominan'], ['Aa', '#0284c7', 'Dominan'], ['Aa', '#0284c7', 'Dominan'], ['aa', '#d97706', 'Resesif']];
+        const gx = W * 0.24, gy = 22, cw = (W * 0.52) / 2, ch = (H - 42) / 2;
+        cells.forEach(([gt, col], idx) => {
+          const c = idx % 2, r = Math.floor(idx / 2);
+          const x = gx + c * cw, y = gy + r * ch;
+          ctx.fillStyle = col + '22'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+          ctx.fillRect(x + 3, y + 3, cw - 6, ch - 6); ctx.strokeRect(x + 3, y + 3, cw - 6, ch - 6);
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 16px Consolas, monospace';
+          ctx.fillText(gt, x + cw / 2 - 11, y + ch / 2 + 5);
+        });
+        ctx.fillStyle = '#475569'; ctx.font = 'bold 11px Consolas, monospace';
+        ctx.fillText('A', gx + cw * 0.46, 15); ctx.fillText('a', gx + cw * 1.46, 15);
+        ctx.fillText('A', gx - 16, gy + ch * 0.55); ctx.fillText('a', gx - 16, gy + ch * 1.55);
+      }
+
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const cy = H * 0.62;
+        const codons = ['AUG', 'GCU', 'UAC', 'GGC', 'UAA'];
+        const offset = (s.t * 36) % 72;
+        ctx.strokeStyle = '#0d9488'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(16, cy); ctx.lineTo(W - 16, cy); ctx.stroke();
+
+        codons.forEach((cd, idx) => {
+          const x = 32 + idx * 72 - offset;
+          if (x > 16 && x < W - 52) {
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(x, cy - 14, 42, 24);
+            ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 11px Consolas, monospace';
+            ctx.fillText(cd, x + 8, cy + 2);
+          }
+        });
+
+        // Ribosome dome
+        const rx = W * 0.5;
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.24)'; ctx.strokeStyle = '#0d9488'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(rx, cy - 22, 46, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Amino acid chain growing upwards
+        const cols = ['#0284c7', '#d97706', '#dc2626', '#7c3aed'];
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = cols[i];
+          ctx.beginPath(); ctx.arc(rx + i * 16 - 10, cy - 58 - Math.sin(s.t * 3 + i) * 3, 7, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05); last = ts;
+        if (s.run) s.t += dt;
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

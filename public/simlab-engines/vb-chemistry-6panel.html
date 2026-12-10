@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Kimia Interaktif — 6 Panel Dark-Neon Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-dark">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Kimia Interaktif — 6 Panel Dark-Neon</h1>
+      <p>Model Atom Bohr, Skala pH &amp; Lakmus, Laju Tumbukan, Stoikiometri, Le Chatelier &amp; Sel Volta</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Kimia</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Partikel</button>
+      <button type="button" class="vb-chip-btn" id="btnCat">Katalis: OFF</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">T = 40 °C</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Nomor Atom (Z)</span>
+          <span class="vb-slider-val" id="valZ">11 (Na)</span>
+        </div>
+        <input type="range" id="slZ" min="1" max="18" step="1" value="11">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Skala pH Larutan</span>
+          <span class="vb-slider-val" id="valPh">7.0</span>
+        </div>
+        <input type="range" id="slPh" min="1" max="14" step="0.5" value="7">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Suhu Reaksi (T)</span>
+          <span class="vb-slider-val" id="valT">40 °C</span>
+        </div>
+        <input type="range" id="slT" min="20" max="100" step="5" value="40">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Mol H₂ (Pereaksi)</span>
+          <span class="vb-slider-val" id="valMol">4.0 mol</span>
+        </div>
+        <input type="range" id="slMol" min="1" max="6" step="0.5" value="4">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Model Atom Bohr &amp; Elektron Valensi</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">K=2 · L=8 · M=8</span>
+            <span class="vb-telemetry" id="tel1">2·8·1</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Elektron terluar (valensi) menentukan sifat kereaktifan dan golongan unsur pada tabel periodik.</span>
+          <span class="vb-unit-tag">Z = 1..18</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Skala pH, Lakmus &amp; Ion H⁺/OH⁻</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">pH = −log[H⁺]</span>
+            <span class="vb-telemetry" id="tel2">Netral</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Asam (pH &lt; 7) kaya ion H⁺ dan memerahkan lakmus; basa (pH &gt; 7) kaya OH⁻ dan membirukan lakmus.</span>
+          <span class="vb-unit-tag">pH 1–14</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Laju Reaksi &amp; Teori Tumbukan</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">v = k [A]^m [B]^n</span>
+            <span class="vb-telemetry" id="tel3">Laju = 1.6x</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Suhu mempercepat energi kinetik tumbukan; katalis menurunkan energi aktivasi (Ea) tanpa ikut habis.</span>
+          <span class="vb-unit-tag">Ea &amp; Suhu</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Stoikiometri &amp; Pereaksi Pembatas</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">2H₂ + 1 O₂ → 2H₂O</span>
+            <span class="vb-telemetry" id="tel4">Sisa 0 mol</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Dengan 2 mol O₂ tetap, mol H₂ yang berlebih akan menyisakan pereaksi tak bereaksi.</span>
+          <span class="vb-unit-tag">Mol</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Kesetimbangan Le Chatelier</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">N₂ + 3H₂ ⇌ 2NH₃ (ΔH &lt; 0)</span>
+            <span class="vb-telemetry" id="tel5">Seimbang</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Reaksi eksotermik bergeser ke kiri (reaktan) bila suhu dinaikkan agar menyerap kalor berlebih.</span>
+          <span class="vb-unit-tag">Kc · Pergeseran</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Sel Volta &amp; Aliran Elektron</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">E°sel = E°kat − E°an</span>
+            <span class="vb-telemetry" id="tel6">+1.10 V</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Elektron mengalir spontan dari Anoda Zn (−0.76 V) menuju Katoda Cu (+0.34 V) melalui kawat luar.</span>
+          <span class="vb-unit-tag">Volt (Zn|Cu)</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const elements = ['', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar'];
+      const s = { Z: 11, pH: 7.0, T: 40, molH2: 4.0, cat: false, t: 0, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slZ = document.getElementById('slZ');
+      const slPh = document.getElementById('slPh');
+      const slT = document.getElementById('slT');
+      const slMol = document.getElementById('slMol');
+
+      function sync() {
+        s.Z = parseInt(slZ.value, 10);
+        s.pH = parseFloat(slPh.value);
+        s.T = parseFloat(slT.value);
+        s.molH2 = parseFloat(slMol.value);
+        document.getElementById('valZ').textContent = `${s.Z} (${elements[s.Z]})`;
+        document.getElementById('valPh').textContent = s.pH.toFixed(1);
+        document.getElementById('valT').textContent = s.T + ' °C';
+        document.getElementById('valMol').textContent = s.molH2.toFixed(1) + ' mol';
+        document.getElementById('telGlobal').textContent = `T = ${s.T} °C · pH = ${s.pH.toFixed(1)}`;
+      }
+      [slZ, slPh, slT, slMol].forEach(el => el.addEventListener('input', sync));
+      document.getElementById('btnToggle').addEventListener('click', e => {
+        s.run = !s.run; e.target.textContent = s.run ? '⏸ Jeda Partikel' : '▶ Putar Partikel';
+      });
+      document.getElementById('btnCat').addEventListener('click', e => {
+        s.cat = !s.cat; e.target.textContent = 'Katalis: ' + (s.cat ? 'ON' : 'OFF');
+        e.target.classList.toggle('active', s.cat);
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        slZ.value = 11; slPh.value = 7; slT.value = 40; slMol.value = 4;
+        s.cat = false; document.getElementById('btnCat').textContent = 'Katalis: OFF';
+        document.getElementById('btnCat').classList.remove('active'); sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync(); resizeAll();
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const cx = W * 0.5, cy = H * 0.52;
+        const k = Math.min(2, s.Z);
+        const l = Math.min(8, Math.max(0, s.Z - 2));
+        const m = Math.max(0, s.Z - 10);
+        const shells = [k, l, m].filter(v => v > 0);
+        const radii = [28, 50, 72];
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.textAlign = 'center'; ctx.fillText(elements[s.Z], cx, cy + 3);
+        ctx.textAlign = 'left';
+
+        shells.forEach((cnt, si) => {
+          const r = radii[si];
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+          for (let ei = 0; ei < cnt; ei++) {
+            const ang = (ei / cnt) * Math.PI * 2 + s.t * (1.2 - si * 0.28);
+            const ex = cx + r * Math.cos(ang), ey = cy + r * Math.sin(ang);
+            ctx.fillStyle = si === shells.length - 1 ? '#34d399' : '#38bdf8';
+            ctx.beginPath(); ctx.arc(ex, ey, 3.6, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        document.getElementById('tel1').textContent = `${elements[s.Z]} (${shells.join('·')})`;
+      }
+
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        const hue = Math.round(((s.pH - 1) / 13) * 265); // 0 red -> 130 green -> 265 violet
+        const bx = W * 0.22, bw = W * 0.38, topY = H * 0.24, botY = H * 0.86;
+        ctx.fillStyle = `hsla(${hue}, 82%, 48%, 0.28)`;
+        ctx.fillRect(bx, topY + 18, bw, botY - topY - 18);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+        ctx.strokeRect(bx, topY, bw, botY - topY);
+
+        const hCount = Math.max(1, Math.round(15 - s.pH));
+        const ohCount = Math.max(1, Math.round(s.pH));
+        for (let i = 0; i < hCount; i++) {
+          const px = bx + 12 + ((i * 37 + s.t * 24) % (bw - 24));
+          const py = topY + 26 + ((i * 23 + Math.sin(s.t * 2 + i) * 14 + 40) % (botY - topY - 36));
+          ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let i = 0; i < ohCount; i++) {
+          const px = bx + 12 + ((i * 29 - s.t * 22 + 300) % (bw - 24));
+          const py = topY + 26 + ((i * 19 + Math.cos(s.t * 2 + i) * 14 + 40) % (botY - topY - 36));
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Litmus strip + legend on right
+        const lx = W * 0.72;
+        ctx.fillStyle = s.pH < 6.8 ? '#ef4444' : (s.pH > 7.2 ? '#3b82f6' : '#a855f7');
+        ctx.fillRect(lx, H * 0.22, 18, 86);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px Consolas, monospace';
+        ctx.fillText('LAKMUS', lx - 8, H * 0.22 + 104);
+        ctx.fillStyle = '#fb7185'; ctx.fillText('● H⁺', lx - 8, H * 0.78);
+        ctx.fillStyle = '#38bdf8'; ctx.fillText('● OH⁻', lx + 30, H * 0.78);
+
+        document.getElementById('tel2').textContent = s.pH < 7 ? `Asam (${s.pH.toFixed(1)})` : (s.pH > 7 ? `Basa (${s.pH.toFixed(1)})` : 'Netral (7.0)');
+      }
+
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const speed = 0.6 + ((s.T - 20) / 80) * 2.2;
+        const rate = speed * (s.cat ? 1.8 : 1.0);
+
+        // Collision box left
+        const bx = 16, bw = W * 0.44, by = 18, bh = H - 36;
+        ctx.strokeStyle = 'rgba(56,189,248,0.35)'; ctx.strokeRect(bx, by, bw, bh);
+        for (let i = 0; i < 12; i++) {
+          const px = bx + 10 + Math.abs(Math.sin(s.t * speed * (0.7 + (i % 4) * 0.2) + i * 1.9)) * (bw - 20);
+          const py = by + 10 + Math.abs(Math.cos(s.t * speed * (0.6 + (i % 3) * 0.25) + i * 2.3)) * (bh - 20);
+          ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#fb923c';
+          ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Ea Curve right
+        const gx0 = W * 0.54, gx1 = W - 16, base = H * 0.78;
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(gx0, base); ctx.lineTo(gx1, base); ctx.stroke();
+
+        const peak = s.cat ? H * 0.36 : H * 0.16;
+        ctx.strokeStyle = s.cat ? '#34d399' : '#facc15'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(gx0, H * 0.56);
+        ctx.bezierCurveTo(gx0 + 35, peak, (gx0 + gx1) * 0.55, peak, gx1, H * 0.72);
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText(s.cat ? 'Ea (Katalis ↓)' : 'Ea Tinggi', gx0 + 18, peak - 6);
+        document.getElementById('tel3').textContent = `Laju = ${rate.toFixed(1)}×`;
+      }
+
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const o2Fixed = 2.0; // 2H2 + O2 -> 2H2O
+        const maxH2ByO2 = o2Fixed * 2; // 4 mol H2 max
+        const h2Used = Math.min(s.molH2, maxH2ByO2);
+        const o2Used = h2Used / 2;
+        const h2oMade = h2Used;
+        const leftoverH2 = s.molH2 - h2Used;
+        const leftoverO2 = o2Fixed - o2Used;
+
+        const base = H * 0.80, maxBar = H * 0.56;
+        const bars = [
+          { x: W * 0.16, v: h2Used, col: '#38bdf8', lbl: 'H₂ Pakai' },
+          { x: W * 0.38, v: o2Used, col: '#fb7185', lbl: 'O₂ Pakai' },
+          { x: W * 0.60, v: h2oMade, col: '#34d399', lbl: 'H₂O Jadi' },
+          { x: W * 0.80, v: leftoverH2 + leftoverO2, col: '#facc15', lbl: 'Sisa' },
+        ];
+        bars.forEach(b => {
+          const bh = Math.min(1, b.v / 5) * maxBar;
+          ctx.fillStyle = 'rgba(30,41,59,0.7)'; ctx.fillRect(b.x, base - maxBar, 30, maxBar);
+          ctx.fillStyle = b.col; ctx.fillRect(b.x, base - bh, 30, bh);
+          ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px Consolas, monospace';
+          ctx.fillText(b.v.toFixed(1), b.x + 5, base - bh - 5);
+          ctx.fillStyle = '#94a3b8'; ctx.fillText(b.lbl, b.x - 4, base + 14);
+        });
+        document.getElementById('tel4').textContent = leftoverH2 > 0
+          ? `Sisa H₂ ${leftoverH2.toFixed(1)}`
+          : (leftoverO2 > 0 ? `Sisa O₂ ${leftoverO2.toFixed(1)}` : 'Habis Tepat');
+      }
+
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const shift = (40 - s.T) / 60; // >0 favors NH3 (right), <0 favors reactants (left)
+        const reactRatio = Math.max(0.2, Math.min(0.8, 0.45 - shift * 0.28));
+        const prodRatio = 1 - reactRatio;
+
+        const cy = H * 0.52;
+        ctx.fillStyle = 'rgba(56,189,248,0.18)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+        ctx.fillRect(22, cy - 34, W * 0.32, 68); ctx.strokeRect(22, cy - 34, W * 0.32, 68);
+        ctx.fillStyle = 'rgba(52,211,153,0.18)'; ctx.strokeStyle = '#34d399';
+        ctx.fillRect(W * 0.64, cy - 34, W * 0.32, 68); ctx.strokeRect(W * 0.64, cy - 34, W * 0.32, 68);
+
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px Consolas, monospace';
+        ctx.fillText(`Reaktan ${Math.round(reactRatio * 100)}%`, 32, cy + 4);
+        ctx.fillText(`NH₃ ${Math.round(prodRatio * 100)}%`, W * 0.68, cy + 4);
+
+        const dir = shift >= 0 ? 1 : -1;
+        const ax0 = W * 0.42, ax1 = W * 0.58;
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(ax0, cy); ctx.lineTo(ax1, cy); ctx.stroke();
+        const tipX = dir > 0 ? ax1 : ax0;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(tipX, cy);
+        ctx.lineTo(tipX - dir * 9, cy - 6);
+        ctx.lineTo(tipX - dir * 9, cy + 6);
+        ctx.closePath(); ctx.fill();
+        document.getElementById('tel5').textContent = s.T > 50 ? 'Geser ← Reaktan' : (s.T < 35 ? 'Geser → NH₃' : 'Setimbang');
+      }
+
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const b1 = W * 0.16, b2 = W * 0.64, bw = W * 0.22, top = H * 0.42, bot = H * 0.86;
+        ctx.fillStyle = 'rgba(148,163,184,0.18)'; ctx.fillRect(b1, top, bw, bot - top);
+        ctx.fillStyle = 'rgba(14,165,233,0.22)'; ctx.fillRect(b2, top, bw, bot - top);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+        ctx.strokeRect(b1, top, bw, bot - top); ctx.strokeRect(b2, top, bw, bot - top);
+
+        // Electrodes + external wire
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(b1 + bw * 0.35, top - 16, 12, 46);
+        ctx.fillStyle = '#fb923c'; ctx.fillRect(b2 + bw * 0.45, top - 16, 12, 46);
+
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(b1 + bw * 0.35 + 6, top - 16);
+        ctx.lineTo(b1 + bw * 0.35 + 6, H * 0.16);
+        ctx.lineTo(b2 + bw * 0.45 + 6, H * 0.16);
+        ctx.lineTo(b2 + bw * 0.45 + 6, top - 16);
+        ctx.stroke();
+
+        // Moving electrons from Zn -> Cu
+        const span = (b2 + bw * 0.45 + 6) - (b1 + bw * 0.35 + 6);
+        for (let i = 0; i < 6; i++) {
+          const ex = b1 + bw * 0.35 + 6 + (((i / 6) + s.t * 0.45) % 1) * span;
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ex, H * 0.16, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        // Salt bridge
+        ctx.strokeStyle = 'rgba(250,204,21,0.5)'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(b1 + bw - 8, top + 20); ctx.lineTo(b2 + 8, top + 20); ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('Zn (-)', b1 + 6, bot + 12); ctx.fillText('Cu (+)', b2 + 6, bot + 12);
+        const eCell = 1.10 + (s.T - 25) * 0.0008;
+        document.getElementById('tel6').textContent = `+${eCell.toFixed(2)} V`;
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05); last = ts;
+        if (s.run) s.t += dt;
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

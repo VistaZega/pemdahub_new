@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Bahasa, Sintaksis &amp; Literasi SNBT — 6 Panel Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-light">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Bahasa, Sintaksis &amp; Literasi SNBT — 6 Panel Live</h1>
+      <p>Blok warna SPOK, Garis Waktu Tenses, Pola Paragraf, Sikap Penulis, Sesat Pikir &amp; Paired Passages</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Bahasa &amp; Literasi</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <select class="vb-select" id="selTense">
+        <option value="past">Tenses: Simple Past (Lampau)</option>
+        <option value="present" selected>Tenses: Simple Present (Rutin)</option>
+        <option value="cont">Tenses: Present Continuous (Sedang)</option>
+        <option value="future">Tenses: Simple Future (Akan)</option>
+      </select>
+      <select class="vb-select" id="selPara">
+        <option value="deduktif" selected>Paragraf: Deduktif (Umum → Khusus)</option>
+        <option value="induktif">Paragraf: Induktif (Khusus → Umum)</option>
+      </select>
+      <select class="vb-select" id="selTone">
+        <option value="objective">Tone: Objective (Netral)</option>
+        <option value="cautious" selected>Tone: Cautious (Hati-hati)</option>
+        <option value="critical">Tone: Critical / Alarmed</option>
+      </select>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card" style="--card-accent:#4f46e5">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Anatomi Kalimat SPOK Blok Warna</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">S + P + O + K</span>
+            <span class="vb-telemetry">4 Fungsi Inti</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Kalimat efektif minimal memiliki Subjek (pelaku) dan Predikat (tindakan/keadaan).</span>
+          <span class="vb-unit-tag">Sintaksis</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#0284c7">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Garis Waktu 4 Tenses Bahasa Inggris</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Past · Now · Progress · Future</span>
+            <span class="vb-telemetry" id="tel2">V₁(+s)</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Ubah pilihan Tenses di atas untuk melihat pergeseran pin waktu dan bentuk kata kerja (Verb).</span>
+          <span class="vb-unit-tag">Grammar</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#059669">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Piramida Ide Pokok Paragraf</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill" id="eq3">Deduktif</span>
+            <span class="vb-telemetry" id="tel3">Kalimat Utama: K1</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Deduktif meletakkan kalimat payung di awal paragraf; induktif merangkum simpulan di akhir.</span>
+          <span class="vb-unit-tag">Wacana SNBT</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#d97706">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Spektrum Sikap Penulis (Author's Tone)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Diction ➔ Attitude</span>
+            <span class="vb-telemetry" id="tel4">Cautious</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Kata kunci seperti "however, warrants caution" menandakan sikap hati-hati (qualified stance).</span>
+          <span class="vb-unit-tag">English SNBT</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#dc2626">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Detektor Sesat Pikir (Overgeneralisasi)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Premis Terbatas ≠ Klaim Absolut</span>
+            <span class="vb-telemetry">Jebakan K5!</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Waspadai opsi jawaban mengandung kata absolut ("seluruh", "pasti", "satu-satunya") tanpa premis.</span>
+          <span class="vb-unit-tag">Logika</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#9f1239">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Sintesis 2 Bacaan (Paired Passages)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Text 1 ∩ Text 2</span>
+            <span class="vb-telemetry" id="tel6">Qualified Support</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Peta hubungan dua teks akademik: memperkuat bukti, memberi syarat tambahan, atau membantah.</span>
+          <span class="vb-unit-tag">Sintesis</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { tense: 'present', para: 'deduktif', tone: 'cautious' };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function drawAll() {
+        // P1: SPOK Blocks
+        {
+          const { ctx, W, H } = prep(0);
+          const blocks = [
+            ['S', 'Siswa SMA', '#4f46e5'],
+            ['P', 'menguji', '#0284c7'],
+            ['O', 'simulasi', '#059669'],
+            ['K', 'di lab virtual', '#d97706'],
+          ];
+          const bw = (W - 44) / 4;
+          blocks.forEach(([role, txt, col], i) => {
+            const x = 14 + i * (bw + 5);
+            ctx.fillStyle = col + '1e'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+            ctx.fillRect(x, 42, bw, 88); ctx.strokeRect(x, 42, bw, 88);
+            ctx.fillStyle = col; ctx.font = 'bold 14px Consolas, monospace';
+            ctx.fillText(role, x + 8, 66);
+            ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px Segoe UI, sans-serif';
+            ctx.fillText(txt, x + 6, 100);
+          });
+        }
+
+        // P2: Tenses Timeline
+        {
+          const { ctx, W, H } = prep(1);
+          const cy = H * 0.48;
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(24, cy); ctx.lineTo(W - 24, cy); ctx.stroke();
+
+          const map = {
+            past: [0.20, 'wrote (V₂)', 'Yesterday', '#7c3aed'],
+            present: [0.50, 'writes (V₁+s)', 'Every day', '#0284c7'],
+            cont: [0.58, 'is writing', 'Right now', '#059669'],
+            future: [0.82, 'will write', 'Tomorrow', '#d97706'],
+          };
+          const [pos, verb, cue, col] = map[s.tense];
+          const px = 24 + pos * (W - 48);
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, cy, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px Consolas, monospace';
+          ctx.fillText(`She ${verb} a lab report`, 26, 36);
+          ctx.fillStyle = col; ctx.font = 'bold 11.5px Consolas, monospace';
+          ctx.fillText(`Penanda: ${cue}`, Math.min(W - 135, Math.max(24, px - 42)), cy + 32);
+          document.getElementById('tel2').textContent = verb;
+        }
+
+        // P3: Deduktif vs Induktif
+        {
+          const { ctx, W, H } = prep(2);
+          const cx = W * 0.5;
+          const isDed = s.para === 'deduktif';
+          ctx.fillStyle = 'rgba(5, 150, 105, 0.22)'; ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          if (isDed) {
+            ctx.moveTo(cx - 88, 24); ctx.lineTo(cx + 88, 24); ctx.lineTo(cx, H - 24);
+          } else {
+            ctx.moveTo(cx, 24); ctx.lineTo(cx + 88, H - 24); ctx.lineTo(cx - 88, H - 24);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11.5px Segoe UI, sans-serif';
+          ctx.fillText('IDE POKOK', cx - 34, isDed ? 46 : H - 36);
+          ctx.fillStyle = '#475569'; ctx.font = '11px Segoe UI, sans-serif';
+          ctx.fillText('Fakta / Bukti', cx - 32, isDed ? 105 : 95);
+          document.getElementById('eq3').textContent = isDed ? 'Deduktif' : 'Induktif';
+          document.getElementById('tel3').textContent = isDed ? 'Kalimat Utama: K1' : 'Simpulan: Akhir';
+        }
+
+        // P4: Author's Tone Gauge
+        {
+          const { ctx, W, H } = prep(3);
+          const cx = W * 0.5, cy = H * 0.74, r = 64;
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 12;
+          ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.stroke();
+
+          const angleMap = { objective: Math.PI * 1.18, cautious: Math.PI * 1.5, critical: Math.PI * 1.84 };
+          const ang = angleMap[s.tone];
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * (r - 6), cy + Math.sin(ang) * (r - 6)); ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px Consolas, monospace';
+          ctx.fillText('Neutral', cx - 96, cy - 8);
+          ctx.fillText('Cautious', cx - 26, cy - r - 12);
+          ctx.fillText('Critical', cx + 52, cy - 8);
+          document.getElementById('tel4').textContent = s.tone.toUpperCase();
+        }
+
+        // P5: Fallacy Bridge Break
+        {
+          const { ctx, W, H } = prep(4);
+          ctx.fillStyle = '#ecfdf5'; ctx.strokeStyle = '#059669'; ctx.lineWidth = 2;
+          ctx.fillRect(18, 46, W * 0.36, 74); ctx.strokeRect(18, 46, W * 0.36, 74);
+          ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#dc2626';
+          ctx.fillRect(W * 0.58, 46, W * 0.36, 74); ctx.strokeRect(W * 0.58, 46, W * 0.36, 74);
+
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(W * 0.42, 66); ctx.lineTo(W * 0.54, 96);
+          ctx.moveTo(W * 0.54, 66); ctx.lineTo(W * 0.42, 96); ctx.stroke();
+
+          ctx.fillStyle = '#065f46'; ctx.font = 'bold 10.5px Consolas, monospace';
+          ctx.fillText('PREMIS: Turun 18%', 26, 78);
+          ctx.fillStyle = '#991b1b';
+          ctx.fillText('JEBAKAN: "PASTI 0%"', W * 0.58 + 8, 78);
+        }
+
+        // P6: Paired Passages Relationship
+        {
+          const { ctx, W, H } = prep(5);
+          const cy = H * 0.52;
+          ctx.fillStyle = 'rgba(2, 132, 199, 0.16)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(W * 0.38, cy, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(159, 18, 57, 0.16)'; ctx.strokeStyle = '#9f1239';
+          ctx.beginPath(); ctx.arc(W * 0.62, cy, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px Consolas, monospace';
+          ctx.fillText('TEXT 1', W * 0.38 - 44, cy + 4);
+          ctx.fillText('TEXT 2', W * 0.62 + 8, cy + 4);
+          ctx.fillText('Sintesis', W * 0.5 - 24, cy + 4);
+        }
+      }
+
+      document.getElementById('selTense').addEventListener('change', e => { s.tense = e.target.value; drawAll(); });
+      document.getElementById('selPara').addEventListener('change', e => { s.para = e.target.value; drawAll(); });
+      document.getElementById('selTone').addEventListener('change', e => { s.tone = e.target.value; drawAll(); });
+      window.addEventListener('resize', () => { resizeAll(); drawAll(); });
+      resizeAll(); drawAll();
+    })();
+  </script>
+</body>
+</html>
