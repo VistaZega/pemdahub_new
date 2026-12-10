@@ -2,8 +2,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../data/models/lms_models.dart';
 import '../../data/models/teacher_models.dart';
 import '../../data/services/teacher_service.dart';
+import '../lms/lms_material_reader_screen.dart';
 import 'teacher_lms_advanced_screens.dart';
 
 class TeacherCreateCourseScreen extends StatefulWidget {
@@ -964,32 +966,60 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
                 onAdd: () => _openAddMaterial(data.modules),
                 emptyText: 'Belum ada materi di course ini.',
                 items: data.materials
-                    .map((m) => Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: const Icon(Icons.menu_book_rounded, color: AppTheme.primary),
-                            title: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            subtitle: Text(m.materialType.toUpperCase()),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
-                                  tooltip: 'Edit Materi',
-                                  onPressed: () => _openEditMaterial(m),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
-                                  tooltip: 'Hapus Materi',
-                                  onPressed: () async {
-                                    await TeacherService.deleteMaterial(m.id);
-                                    _reload();
-                                  },
-                                ),
-                              ],
+                    .map((m) {
+                      void openPreview() {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => LmsMaterialReaderScreen(
+                              courseTitle: widget.courseTitle,
+                              isPreviewOnly: true,
+                              material: LmsMaterialItem(
+                                id: m.id,
+                                title: m.title,
+                                materialType: m.materialType,
+                                content: m.content,
+                                rawHtml: m.content,
+                                fileUrl: m.fileUrl,
+                                isCompleted: false,
+                              ),
                             ),
                           ),
-                        ))
+                        );
+                      }
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          onTap: openPreview,
+                          leading: const Icon(Icons.menu_book_rounded, color: AppTheme.primary),
+                          title: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text('${m.materialType.toUpperCase()} • Ketuk untuk pratinjau'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.visibility_outlined, color: AppTheme.info),
+                                tooltip: 'Preview Materi',
+                                onPressed: openPreview,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
+                                tooltip: 'Edit Materi',
+                                onPressed: () => _openEditMaterial(m),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
+                                tooltip: 'Hapus Materi',
+                                onPressed: () async {
+                                  await TeacherService.deleteMaterial(m.id);
+                                  _reload();
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    })
                     .toList(),
               ),
               _buildListTab(

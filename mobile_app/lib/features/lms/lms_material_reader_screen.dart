@@ -11,11 +11,13 @@ import '../../data/services/lms_service.dart';
 class LmsMaterialReaderScreen extends StatefulWidget {
   final LmsMaterialItem material;
   final String courseTitle;
+  final bool isPreviewOnly;
 
   const LmsMaterialReaderScreen({
     super.key,
     required this.material,
     required this.courseTitle,
+    this.isPreviewOnly = false,
   });
 
   @override
@@ -36,7 +38,9 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
     super.initState();
     _isCompleted = widget.material.isCompleted;
     _initEmbeddedViewer();
-    if (!_isCompleted && widget.material.minReadSeconds > 0) {
+    if (!widget.isPreviewOnly &&
+        !_isCompleted &&
+        widget.material.minReadSeconds > 0) {
       _remainingSeconds = widget.material.minReadSeconds;
       _readTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (!mounted) {
@@ -451,42 +455,64 @@ class _LmsMaterialReaderScreenState extends State<LmsMaterialReaderScreen> {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: ElevatedButton.icon(
-            onPressed: (_isMarking || (!_isCompleted && _remainingSeconds > 0))
-                ? null
-                : _markCompleted,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _isCompleted ? AppTheme.accent : AppTheme.primary,
-            ),
-            icon: _isMarking
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+      bottomNavigationBar: widget.isPreviewOnly
+          ? SafeArea(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                color: AppTheme.primary.withValues(alpha: 0.08),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.visibility_rounded, size: 16, color: AppTheme.primary),
+                    SizedBox(width: 6),
+                    Text(
+                      'Pratinjau Tampilan Siswa (Mode Guru)',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary,
+                      ),
                     ),
-                  )
-                : Icon(
-                    _remainingSeconds > 0 && !_isCompleted
-                        ? Icons.hourglass_top_rounded
-                        : (_isCompleted
-                            ? Icons.check_circle_rounded
-                            : Icons.check_circle_outline_rounded),
+                  ],
+                ),
+              ),
+            )
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: ElevatedButton.icon(
+                  onPressed: (_isMarking || (!_isCompleted && _remainingSeconds > 0))
+                      ? null
+                      : _markCompleted,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _isCompleted ? AppTheme.accent : AppTheme.primary,
                   ),
-            label: Text(
-              _remainingSeconds > 0 && !_isCompleted
-                  ? 'Baca Materi Terlebih Dahulu (${_remainingSeconds}d)'
-                  : (_isCompleted
-                      ? 'Sudah Selesai Dipelajari'
-                      : 'Tandai Selesai Dipelajari'),
+                  icon: _isMarking
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : Icon(
+                          _remainingSeconds > 0 && !_isCompleted
+                              ? Icons.hourglass_top_rounded
+                              : (_isCompleted
+                                  ? Icons.check_circle_rounded
+                                  : Icons.check_circle_outline_rounded),
+                        ),
+                  label: Text(
+                    _remainingSeconds > 0 && !_isCompleted
+                        ? 'Baca Materi Terlebih Dahulu (${_remainingSeconds}d)'
+                        : (_isCompleted
+                            ? 'Sudah Selesai Dipelajari'
+                            : 'Tandai Selesai Dipelajari'),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
