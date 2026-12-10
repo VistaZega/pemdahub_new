@@ -16,6 +16,7 @@ import 'teacher_extracurricular_screen.dart';
 import 'teacher_grades_screen.dart';
 import 'teacher_homeroom_screen.dart';
 import 'teacher_mentoring_screen.dart';
+import 'teacher_productivity_screens.dart';
 
 class TeacherProfileTab extends StatelessWidget {
   final UserProfile user;
@@ -197,6 +198,42 @@ class TeacherProfileTab extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(builder: (_) => const TeacherExtracurricularScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.hub_rounded, color: Color(0xFF4F46E5)),
+                  title: const Text('DNA Akademik Siswa 360°'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherStudentDnaScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF7C3AED)),
+                  title: const Text('AI RPP / Modul Ajar Generator'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherAiLessonPlanScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.emoji_events_rounded, color: Color(0xFFD97706)),
+                  title: const Text('Justifikasi Prestasi Siswa'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherAchievementsScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.event_available_rounded, color: Color(0xFF0F766E)),
+                  title: const Text('Pengajuan Cuti & Izin Pegawai'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherLeavesScreen()),
                   ),
                 ),
                 const Divider(height: 1),

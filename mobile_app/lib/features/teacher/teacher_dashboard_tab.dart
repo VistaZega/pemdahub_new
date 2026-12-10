@@ -18,6 +18,7 @@ import 'teacher_extracurricular_screen.dart';
 import 'teacher_grades_screen.dart';
 import 'teacher_homeroom_screen.dart';
 import 'teacher_mentoring_screen.dart';
+import 'teacher_productivity_screens.dart';
 
 class TeacherDashboardTab extends StatefulWidget {
   final UserProfile user;
@@ -457,6 +458,50 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                   onTap: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
                       builder: (_) => const TeacherExtracurricularScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.hub_rounded,
+                  label: 'DNA 360°',
+                  color: const Color(0xFF4F46E5),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherStudentDnaScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.auto_awesome_rounded,
+                  label: 'AI RPP',
+                  color: const Color(0xFF7C3AED),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherAiLessonPlanScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.emoji_events_rounded,
+                  label: 'Prestasi',
+                  color: const Color(0xFFD97706),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherAchievementsScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.event_available_rounded,
+                  label: 'Cuti / Izin',
+                  color: const Color(0xFF0F766E),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherLeavesScreen(),
                     ),
                   ),
                 ),

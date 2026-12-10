@@ -1172,4 +1172,103 @@ class TeacherService {
     );
     return (res['message'] as String?) ?? 'Periode dibuka kembali.';
   }
+
+  // ===========================================================================
+  // FASE 5: CUTI MANDIRI, PRESTASI SISWA, DNA 360° GURU, & AI RPP GENERATOR
+  // ===========================================================================
+
+  static Future<Map<String, dynamic>> getTeacherLeaves() async {
+    final res = await ApiClient.get('/teacher/leaves');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> submitTeacherLeave({
+    required String leaveType,
+    required String startDate,
+    required String endDate,
+    required String reason,
+    String? notes,
+    String? attachmentPath,
+  }) async {
+    final res = await ApiClient.postMultipart(
+      '/teacher/leaves',
+      fields: {
+        'leave_type': leaveType,
+        'start_date': startDate,
+        'end_date': endDate,
+        'reason': reason.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      },
+      filePath: attachmentPath,
+      fileField: 'attachment',
+    );
+    return (res['message'] as String?) ?? 'Pengajuan cuti berhasil dikirim.';
+  }
+
+  static Future<Map<String, dynamic>> getStudentAchievements({String? status}) async {
+    final q = (status != null && status.isNotEmpty) ? '?status=$status' : '';
+    final res = await ApiClient.get('/teacher/achievements$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> justifyStudentAchievement({
+    required int achievementId,
+    required String action,
+    String? notes,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/achievements/$achievementId/justify',
+      body: {
+        'action': action,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      },
+    );
+    return (res['message'] as String?) ?? 'Justifikasi prestasi tersimpan.';
+  }
+
+  static Future<Map<String, dynamic>> getTeacherDnaStudents({
+    int? classroomId,
+    String? search,
+  }) async {
+    final params = <String>[];
+    if (classroomId != null) params.add('classroom_id=$classroomId');
+    if (search != null && search.trim().isNotEmpty) {
+      params.add('search=${Uri.encodeQueryComponent(search.trim())}');
+    }
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    final res = await ApiClient.get('/teacher/dna$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<Map<String, dynamic>> getTeacherDnaDetail(int studentId) async {
+    final res = await ApiClient.get('/teacher/dna/$studentId');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<Map<String, dynamic>> generateTeacherDnaAi(int studentId) async {
+    return ApiClient.post('/teacher/dna/$studentId/generate-ai', body: {'force': true});
+  }
+
+  static Future<String> generateAiLessonPlan({
+    required String schoolType,
+    required String gradeLevel,
+    required String subject,
+    required String topic,
+    required String objectives,
+    required String duration,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/ai/lesson-plan',
+      body: {
+        'school_type': schoolType,
+        'grade_level': gradeLevel.trim(),
+        'subject': subject.trim(),
+        'topic': topic.trim(),
+        'objectives': objectives.trim(),
+        'duration': duration.trim(),
+      },
+    );
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return (data['markdown'] as String?) ?? '';
+  }
 }

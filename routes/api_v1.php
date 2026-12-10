@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\TeacherHomeroomAdvisorMobileController;
 use App\Http\Controllers\Api\V1\TeacherLmsAdvancedMobileController;
 use App\Http\Controllers\Api\V1\TeacherLmsManageMobileController;
 use App\Http\Controllers\Api\V1\TeacherMobileController;
+use App\Http\Controllers\Api\V1\TeacherProductivityMobileController;
 use App\Http\Controllers\Api\V1\TeacherWorkMobileController;
 use App\Http\Controllers\Api\V1\ParentMobileController;
 use App\Http\Controllers\Api\V1\ExecutiveMobileController;
@@ -275,6 +276,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/homeroom/additional-reports/{period}/subjects/{subject}/scores', [TeacherFinalExtrasMobileController::class, 'additionalReportSaveScores']);
         Route::post('/homeroom/additional-reports/{period}/finalize', [TeacherFinalExtrasMobileController::class, 'additionalReportFinalize']);
         Route::post('/homeroom/additional-reports/{period}/reopen', [TeacherFinalExtrasMobileController::class, 'additionalReportReopen']);
+
+        // Fase 5: Cuti Pegawai Mandiri, Prestasi Siswa, DNA 360° Guru, & AI RPP Generator
+        Route::get('/leaves', [TeacherProductivityMobileController::class, 'leavesIndex']);
+        Route::post('/leaves', [TeacherProductivityMobileController::class, 'leavesStore']);
+        Route::get('/achievements', [TeacherProductivityMobileController::class, 'achievementsIndex']);
+        Route::post('/achievements/{achievement}/justify', [TeacherProductivityMobileController::class, 'justifyAchievement']);
+        Route::get('/dna', [TeacherProductivityMobileController::class, 'dnaIndex']);
+        Route::get('/dna/{student}', [TeacherProductivityMobileController::class, 'dnaShow']);
+        Route::post('/dna/{student}/generate-ai', [TeacherProductivityMobileController::class, 'dnaGenerateAi']);
+        Route::post('/ai/lesson-plan', [TeacherProductivityMobileController::class, 'generateLessonPlan']);
     });
 
     // Parent Mobile App (Mode Orang Tua / Wali)
