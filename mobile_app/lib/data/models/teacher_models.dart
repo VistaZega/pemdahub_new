@@ -646,3 +646,290 @@ class TeacherMentoringOverviewData {
     );
   }
 }
+
+class TeacherLmsOptionItem {
+  final int id;
+  final String name;
+  final String? extra;
+  final int? schoolId;
+
+  const TeacherLmsOptionItem({
+    required this.id,
+    required this.name,
+    this.extra,
+    this.schoolId,
+  });
+
+  factory TeacherLmsOptionItem.fromJson(Map<String, dynamic> json) {
+    return TeacherLmsOptionItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? '').toString(),
+      extra: json['type']?.toString(),
+      schoolId: (json['school_id'] as num?)?.toInt(),
+    );
+  }
+}
+
+class TeacherLmsFormOptions {
+  final List<TeacherLmsOptionItem> schools;
+  final List<TeacherLmsOptionItem> semesters;
+  final List<TeacherLmsOptionItem> subjects;
+  final List<TeacherLmsOptionItem> classrooms;
+
+  const TeacherLmsFormOptions({
+    required this.schools,
+    required this.semesters,
+    required this.subjects,
+    required this.classrooms,
+  });
+
+  factory TeacherLmsFormOptions.fromJson(Map<String, dynamic> json) {
+    return TeacherLmsFormOptions(
+      schools: ((json['schools'] as List?) ?? const [])
+          .map((e) => TeacherLmsOptionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      semesters: ((json['semesters'] as List?) ?? const [])
+          .map((e) => TeacherLmsOptionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      subjects: ((json['subjects'] as List?) ?? const [])
+          .map((e) => TeacherLmsOptionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      classrooms: ((json['classrooms'] as List?) ?? const [])
+          .map((e) => TeacherLmsOptionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class TeacherManageModuleItem {
+  final int id;
+  final String title;
+  final String description;
+  final int sequence;
+
+  const TeacherManageModuleItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.sequence,
+  });
+
+  factory TeacherManageModuleItem.fromJson(Map<String, dynamic> json) {
+    return TeacherManageModuleItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      sequence: (json['sequence'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+class TeacherManageMaterialItem {
+  final int id;
+  final int? moduleId;
+  final String title;
+  final String materialType;
+  final String content;
+  final String? fileUrl;
+  final bool isPublished;
+
+  const TeacherManageMaterialItem({
+    required this.id,
+    this.moduleId,
+    required this.title,
+    required this.materialType,
+    required this.content,
+    this.fileUrl,
+    required this.isPublished,
+  });
+
+  factory TeacherManageMaterialItem.fromJson(Map<String, dynamic> json) {
+    return TeacherManageMaterialItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      moduleId: (json['module_id'] as num?)?.toInt(),
+      title: (json['title'] ?? '').toString(),
+      materialType: (json['material_type'] ?? 'text').toString(),
+      content: (json['content'] ?? '').toString(),
+      fileUrl: json['file_url'] as String?,
+      isPublished: json['is_published'] != false,
+    );
+  }
+}
+
+class TeacherManageAssignmentItem {
+  final int id;
+  final int? moduleId;
+  final String title;
+  final String description;
+  final String? deadline;
+  final double maxScore;
+  final int totalSubmissions;
+  final int ungradedCount;
+
+  const TeacherManageAssignmentItem({
+    required this.id,
+    this.moduleId,
+    required this.title,
+    required this.description,
+    this.deadline,
+    required this.maxScore,
+    required this.totalSubmissions,
+    required this.ungradedCount,
+  });
+
+  factory TeacherManageAssignmentItem.fromJson(Map<String, dynamic> json) {
+    return TeacherManageAssignmentItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      moduleId: (json['module_id'] as num?)?.toInt(),
+      title: (json['title'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      deadline: json['deadline'] as String?,
+      maxScore: (json['max_score'] as num?)?.toDouble() ?? 100,
+      totalSubmissions: (json['total_submissions'] as num?)?.toInt() ?? 0,
+      ungradedCount: (json['ungraded_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class TeacherManageQuizItem {
+  final int id;
+  final int? moduleId;
+  final String title;
+  final String description;
+  final int timeLimit;
+  final int maxAttempts;
+  final double totalScore;
+  final bool isPublished;
+  final int questionsCount;
+
+  const TeacherManageQuizItem({
+    required this.id,
+    this.moduleId,
+    required this.title,
+    required this.description,
+    required this.timeLimit,
+    required this.maxAttempts,
+    required this.totalScore,
+    required this.isPublished,
+    required this.questionsCount,
+  });
+
+  factory TeacherManageQuizItem.fromJson(Map<String, dynamic> json) {
+    return TeacherManageQuizItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      moduleId: (json['module_id'] as num?)?.toInt(),
+      title: (json['title'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      timeLimit: (json['time_limit'] as num?)?.toInt() ?? 30,
+      maxAttempts: (json['max_attempts'] as num?)?.toInt() ?? 1,
+      totalScore: (json['total_score'] as num?)?.toDouble() ?? 100,
+      isPublished: json['is_published'] == true,
+      questionsCount: (json['questions_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class TeacherCourseManageData {
+  final int courseId;
+  final String courseName;
+  final String subjectName;
+  final String classLabels;
+  final String code;
+  final int enrolledCount;
+  final List<TeacherManageModuleItem> modules;
+  final List<TeacherManageMaterialItem> materials;
+  final List<TeacherManageAssignmentItem> assignments;
+  final List<TeacherManageQuizItem> quizzes;
+
+  const TeacherCourseManageData({
+    required this.courseId,
+    required this.courseName,
+    required this.subjectName,
+    required this.classLabels,
+    required this.code,
+    required this.enrolledCount,
+    required this.modules,
+    required this.materials,
+    required this.assignments,
+    required this.quizzes,
+  });
+
+  factory TeacherCourseManageData.fromJson(Map<String, dynamic> json) {
+    final c = (json['course'] as Map<String, dynamic>?) ?? const {};
+    return TeacherCourseManageData(
+      courseId: (c['id'] as num?)?.toInt() ?? 0,
+      courseName: (c['course_name'] ?? 'Course LMS').toString(),
+      subjectName: (c['subject_name'] ?? '').toString(),
+      classLabels: (c['class_labels'] ?? '').toString(),
+      code: (c['code'] ?? '').toString(),
+      enrolledCount: (c['enrolled_count'] as num?)?.toInt() ?? 0,
+      modules: ((json['modules'] as List?) ?? const [])
+          .map((e) => TeacherManageModuleItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      materials: ((json['materials'] as List?) ?? const [])
+          .map((e) => TeacherManageMaterialItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      assignments: ((json['assignments'] as List?) ?? const [])
+          .map((e) => TeacherManageAssignmentItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      quizzes: ((json['quizzes'] as List?) ?? const [])
+          .map((e) => TeacherManageQuizItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class TeacherQuizQuestionItem {
+  final int id;
+  final String question;
+  final String questionType;
+  final List<Map<String, String>> options;
+  final String correctAnswer;
+  final double score;
+
+  const TeacherQuizQuestionItem({
+    required this.id,
+    required this.question,
+    required this.questionType,
+    required this.options,
+    required this.correctAnswer,
+    required this.score,
+  });
+
+  factory TeacherQuizQuestionItem.fromJson(Map<String, dynamic> json) {
+    final rawOpts = (json['options'] as List?) ?? const [];
+    final opts = rawOpts.map((e) {
+      final m = e as Map<String, dynamic>;
+      return {
+        'key': (m['key'] ?? '').toString(),
+        'text': (m['text'] ?? '').toString(),
+      };
+    }).toList();
+    return TeacherQuizQuestionItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      question: (json['question'] ?? '').toString(),
+      questionType: (json['question_type'] ?? 'multiple_choice').toString(),
+      options: opts,
+      correctAnswer: (json['correct_answer'] ?? '').toString(),
+      score: (json['score'] as num?)?.toDouble() ?? 10,
+    );
+  }
+}
+
+class TeacherQuizDetailData {
+  final TeacherManageQuizItem quiz;
+  final List<TeacherQuizQuestionItem> questions;
+
+  const TeacherQuizDetailData({required this.quiz, required this.questions});
+
+  factory TeacherQuizDetailData.fromJson(Map<String, dynamic> json) {
+    return TeacherQuizDetailData(
+      quiz: TeacherManageQuizItem.fromJson(
+        (json['quiz'] as Map<String, dynamic>?) ?? const {},
+      ),
+      questions: ((json['questions'] as List?) ?? const [])
+          .map((e) => TeacherQuizQuestionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

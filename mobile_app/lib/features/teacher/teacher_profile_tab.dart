@@ -10,6 +10,9 @@ import '../letters/foundation_letters_screen.dart';
 import '../profile/account_settings_screen.dart';
 import '../reputation/hall_of_fame_screen.dart';
 import '../simlab/simlab_gallery_screen.dart';
+import 'teacher_cbt_screen.dart';
+import 'teacher_counseling_screen.dart';
+import 'teacher_grades_screen.dart';
 import 'teacher_mentoring_screen.dart';
 
 class TeacherProfileTab extends StatelessWidget {
@@ -141,6 +144,33 @@ class TeacherProfileTab extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                 ],
+                ListTile(
+                  leading: const Icon(Icons.computer_rounded, color: Color(0xFF4338CA)),
+                  title: const Text('Kelola Ujian CBT & Bank Soal'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherCbtScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.grade_rounded, color: AppTheme.accent),
+                  title: const Text('Input Nilai Siswa'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherGradesScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.support_agent_rounded, color: Color(0xFF0D9488)),
+                  title: const Text('Catatan Perkembangan & BK'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherCounselingScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.supervisor_account_rounded, color: Color(0xFF0D9488)),
                   title: const Text('Bimbingan PKL & Tugas Akhir'),

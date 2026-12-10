@@ -191,4 +191,341 @@ class TeacherService {
     );
     return (res['message'] as String?) ?? 'Review bimbingan Tugas Akhir disimpan.';
   }
+
+  static Future<TeacherLmsFormOptions> getLmsFormOptions() async {
+    final res = await ApiClient.get('/teacher/lms/form-options');
+    return TeacherLmsFormOptions.fromJson(
+      (res['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<int> createLmsCourse({
+    int? schoolId,
+    required int subjectId,
+    int? semesterId,
+    required String courseName,
+    String? description,
+    required List<int> classroomIds,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/lms/courses',
+      body: {
+        if (schoolId != null) 'school_id': schoolId,
+        'subject_id': subjectId,
+        if (semesterId != null) 'semester_id': semesterId,
+        'course_name': courseName.trim(),
+        if (description != null && description.trim().isNotEmpty)
+          'description': description.trim(),
+        'classroom_ids': classroomIds,
+      },
+    );
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return (data['id'] as num?)?.toInt() ?? 0;
+  }
+
+  static Future<TeacherCourseManageData> getCourseManage(int courseId) async {
+    final res = await ApiClient.get('/teacher/lms/courses/$courseId/manage');
+    return TeacherCourseManageData.fromJson(
+      (res['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<void> createModule({
+    required int courseId,
+    required String title,
+    String? description,
+  }) async {
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/modules',
+      body: {
+        'title': title.trim(),
+        if (description != null && description.trim().isNotEmpty)
+          'description': description.trim(),
+      },
+    );
+  }
+
+  static Future<void> deleteModule(int moduleId) async {
+    await ApiClient.delete('/teacher/lms/modules/$moduleId');
+  }
+
+  static Future<void> createMaterial({
+    required int courseId,
+    int? moduleId,
+    required String title,
+    required String materialType,
+    String? content,
+    String? fileUrl,
+    String? filePath,
+  }) async {
+    if (filePath != null && filePath.isNotEmpty) {
+      await ApiClient.postMultipart(
+        '/teacher/lms/courses/$courseId/materials',
+        fields: {
+          if (moduleId != null) 'module_id': moduleId.toString(),
+          'title': title.trim(),
+          'material_type': materialType,
+          if (content != null && content.trim().isNotEmpty)
+            'content': content.trim(),
+          if (fileUrl != null && fileUrl.trim().isNotEmpty)
+            'file_url': fileUrl.trim(),
+        },
+        filePath: filePath,
+        fileField: 'file',
+      );
+      return;
+    }
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/materials',
+      body: {
+        if (moduleId != null) 'module_id': moduleId,
+        'title': title.trim(),
+        'material_type': materialType,
+        if (content != null && content.trim().isNotEmpty)
+          'content': content.trim(),
+        if (fileUrl != null && fileUrl.trim().isNotEmpty)
+          'file_url': fileUrl.trim(),
+      },
+    );
+  }
+
+  static Future<void> deleteMaterial(int materialId) async {
+    await ApiClient.delete('/teacher/lms/materials/$materialId');
+  }
+
+  static Future<void> createAssignment({
+    required int courseId,
+    int? moduleId,
+    required String title,
+    required String description,
+    String? deadline,
+    double maxScore = 100,
+  }) async {
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/assignments',
+      body: {
+        if (moduleId != null) 'module_id': moduleId,
+        'title': title.trim(),
+        'description': description.trim(),
+        if (deadline != null && deadline.trim().isNotEmpty)
+          'deadline': deadline.trim(),
+        'max_score': maxScore,
+      },
+    );
+  }
+
+  static Future<void> deleteAssignment(int assignmentId) async {
+    await ApiClient.delete('/teacher/lms/assignments/$assignmentId');
+  }
+
+  static Future<int> createQuiz({
+    required int courseId,
+    int? moduleId,
+    required String title,
+    String? description,
+    int timeLimit = 30,
+    int passingScore = 75,
+    int maxAttempts = 1,
+    bool isPublished = true,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/lms/courses/$courseId/quizzes',
+      body: {
+        if (moduleId != null) 'module_id': moduleId,
+        'title': title.trim(),
+        if (description != null && description.trim().isNotEmpty)
+          'description': description.trim(),
+        'time_limit': timeLimit,
+        'passing_score': passingScore,
+        'max_attempts': maxAttempts,
+        'is_published': isPublished,
+      },
+    );
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return (data['id'] as num?)?.toInt() ?? 0;
+  }
+
+  static Future<bool> toggleQuizPublish(int quizId) async {
+    final res = await ApiClient.post('/teacher/lms/quizzes/$quizId/toggle-publish');
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return data['is_published'] == true;
+  }
+
+  static Future<TeacherQuizDetailData> getQuizDetail(int quizId) async {
+    final res = await ApiClient.get('/teacher/lms/quizzes/$quizId');
+    return TeacherQuizDetailData.fromJson(
+      (res['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  static Future<void> createQuizQuestion({
+    required int quizId,
+    required String question,
+    required String questionType,
+    required double score,
+    String? correctAnswer,
+    List<Map<String, String>>? options,
+  }) async {
+    await ApiClient.post(
+      '/teacher/lms/quizzes/$quizId/questions',
+      body: {
+        'question': question.trim(),
+        'question_type': questionType,
+        'score': score,
+        if (correctAnswer != null) 'correct_answer': correctAnswer,
+        if (options != null) 'options': options,
+      },
+    );
+  }
+
+  static Future<void> deleteQuizQuestion(int questionId) async {
+    await ApiClient.delete('/teacher/lms/quiz-questions/$questionId');
+  }
+
+  static Future<String> scheduleMeeting({
+    required int courseId,
+    String? scheduledAt,
+    String? note,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/lms/courses/$courseId/meeting/schedule',
+      body: {
+        'meeting_scheduled_at': scheduledAt,
+        'meeting_schedule_note': note,
+      },
+    );
+    return (res['message'] as String?) ?? 'Jadwal PembdaTEMU diperbarui.';
+  }
+
+  static Future<List<Map<String, dynamic>>> getTeacherCbtExams() async {
+    final res = await ApiClient.get('/teacher/cbt/exams');
+    return ((res['data'] as List?) ?? const [])
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
+  }
+
+  static Future<int> createTeacherCbtExam({
+    int? schoolId,
+    required int subjectId,
+    required String examTitle,
+    required String examType,
+    required int durationMinutes,
+    double passingScore = 75,
+    int maxAttempts = 1,
+    String? accessCode,
+    required List<int> classroomIds,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/cbt/exams',
+      body: {
+        if (schoolId != null) 'school_id': schoolId,
+        'subject_id': subjectId,
+        'exam_title': examTitle.trim(),
+        'exam_type': examType,
+        'duration_minutes': durationMinutes,
+        'passing_score': passingScore,
+        'max_attempts': maxAttempts,
+        if (accessCode != null && accessCode.trim().isNotEmpty)
+          'access_code': accessCode.trim(),
+        'classroom_ids': classroomIds,
+      },
+    );
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return (data['id'] as num?)?.toInt() ?? 0;
+  }
+
+  static Future<Map<String, dynamic>> getTeacherCbtExamDetail(int examId) async {
+    final res = await ApiClient.get('/teacher/cbt/exams/$examId');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<void> createTeacherCbtQuestion({
+    required int examId,
+    required String questionText,
+    required String questionType,
+    required int points,
+    String? correctLabel,
+    List<Map<String, String>>? options,
+  }) async {
+    await ApiClient.post(
+      '/teacher/cbt/exams/$examId/questions',
+      body: {
+        'question_text': questionText.trim(),
+        'question_type': questionType,
+        'points': points,
+        if (correctLabel != null) 'correct_label': correctLabel,
+        if (options != null) 'options': options,
+      },
+    );
+  }
+
+  static Future<void> deleteTeacherCbtQuestion(int examId, int questionId) async {
+    await ApiClient.delete('/teacher/cbt/exams/$examId/questions/$questionId');
+  }
+
+  static Future<String> toggleTeacherCbtStatus(int examId, String action) async {
+    final res = await ApiClient.post(
+      '/teacher/cbt/exams/$examId/toggle-status',
+      body: {'action': action},
+    );
+    return (res['message'] as String?) ?? 'Status CBT diperbarui.';
+  }
+
+  static Future<Map<String, dynamic>> getGradesForm({
+    required int classroomId,
+    required int subjectId,
+    required String gradeType,
+  }) async {
+    final res = await ApiClient.get(
+      '/teacher/grades/form?classroom_id=$classroomId&subject_id=$subjectId&grade_type=$gradeType',
+    );
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> storeGrades({
+    required int subjectId,
+    required String gradeType,
+    String? notes,
+    required Map<String, double> scores,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/grades/store',
+      body: {
+        'subject_id': subjectId,
+        'grade_type': gradeType,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'scores': scores,
+      },
+    );
+    return (res['message'] as String?) ?? 'Nilai siswa berhasil disimpan.';
+  }
+
+  static Future<Map<String, dynamic>> getCounseling({int? classroomId}) async {
+    final q = classroomId != null ? '?classroom_id=$classroomId' : '';
+    final res = await ApiClient.get('/teacher/counseling$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> storeCounseling({
+    required int studentId,
+    required String recordType,
+    required String title,
+    required String description,
+    String? followUp,
+    bool parentNotified = true,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/counseling',
+      body: {
+        'student_id': studentId,
+        'record_type': recordType,
+        'title': title.trim(),
+        'description': description.trim(),
+        if (followUp != null && followUp.trim().isNotEmpty)
+          'follow_up': followUp.trim(),
+        'parent_notified': parentNotified,
+      },
+    );
+    return (res['message'] as String?) ?? 'Catatan perkembangan disimpan.';
+  }
 }

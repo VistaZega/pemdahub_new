@@ -18,6 +18,8 @@ use App\Http\Controllers\Api\V1\StudentGrowthMobileController;
 use App\Http\Controllers\Api\V1\StudentPortfolioMobileController;
 use App\Http\Controllers\Api\V1\StudentExtrasMobileController;
 use App\Http\Controllers\Api\V1\StudentSimLabMobileController;
+use App\Http\Controllers\Api\V1\TeacherAcademicManageMobileController;
+use App\Http\Controllers\Api\V1\TeacherLmsManageMobileController;
 use App\Http\Controllers\Api\V1\TeacherMobileController;
 use App\Http\Controllers\Api\V1\TeacherWorkMobileController;
 use App\Http\Controllers\Api\V1\ParentMobileController;
@@ -158,9 +160,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/kbm-attendance', [TeacherMobileController::class, 'kbmAttendanceIndex']);
         Route::post('/kbm-attendance', [TeacherMobileController::class, 'kbmAttendanceStore']);
 
-        // LMS, PembdaTEMU Host & Penilaian Tugas
+        // LMS, PembdaTEMU Host & Penilaian Tugas + Kelola Course/Materi/Tugas/Quiz
+        Route::get('/lms/form-options', [TeacherLmsManageMobileController::class, 'formOptions']);
         Route::get('/lms/courses', [TeacherWorkMobileController::class, 'courses']);
+        Route::post('/lms/courses', [TeacherLmsManageMobileController::class, 'storeCourse']);
+        Route::get('/lms/courses/{course}/manage', [TeacherLmsManageMobileController::class, 'showCourse']);
+        Route::post('/lms/courses/{course}/modules', [TeacherLmsManageMobileController::class, 'storeModule']);
+        Route::delete('/lms/modules/{module}', [TeacherLmsManageMobileController::class, 'destroyModule']);
+        Route::post('/lms/courses/{course}/materials', [TeacherLmsManageMobileController::class, 'storeMaterial']);
+        Route::delete('/lms/materials/{material}', [TeacherLmsManageMobileController::class, 'destroyMaterial']);
+        Route::post('/lms/courses/{course}/assignments', [TeacherLmsManageMobileController::class, 'storeAssignment']);
+        Route::delete('/lms/assignments/{assignment}', [TeacherLmsManageMobileController::class, 'destroyAssignment']);
+        Route::post('/lms/courses/{course}/quizzes', [TeacherLmsManageMobileController::class, 'storeQuiz']);
+        Route::get('/lms/quizzes/{quiz}', [TeacherLmsManageMobileController::class, 'showQuiz']);
+        Route::post('/lms/quizzes/{quiz}/toggle-publish', [TeacherLmsManageMobileController::class, 'toggleQuizPublish']);
+        Route::post('/lms/quizzes/{quiz}/questions', [TeacherLmsManageMobileController::class, 'storeQuizQuestion']);
+        Route::delete('/lms/quiz-questions/{question}', [TeacherLmsManageMobileController::class, 'destroyQuizQuestion']);
         Route::post('/lms/courses/{course}/meeting/start', [TeacherWorkMobileController::class, 'startMeeting']);
+        Route::post('/lms/courses/{course}/meeting/schedule', [TeacherLmsManageMobileController::class, 'scheduleMeeting']);
         Route::post('/lms/courses/{course}/meeting/join', [TeacherWorkMobileController::class, 'joinMeeting']);
         Route::post('/lms/courses/{course}/meeting/stop', [TeacherWorkMobileController::class, 'stopMeeting']);
         Route::post('/lms/courses/{course}/meeting/sync', [TeacherWorkMobileController::class, 'syncMeeting']);
@@ -174,6 +191,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/pkl/{placement}/logs/{log}/review', [TeacherWorkMobileController::class, 'reviewPklLog']);
         Route::get('/final-projects/{project}', [TeacherWorkMobileController::class, 'finalProjectDetail']);
         Route::post('/final-projects/{project}/logs/{log}/review', [TeacherWorkMobileController::class, 'reviewFinalProjectLog']);
+
+        // CBT Guru, Input Nilai & Catatan Perkembangan/BK
+        Route::get('/cbt/exams', [TeacherAcademicManageMobileController::class, 'cbtIndex']);
+        Route::post('/cbt/exams', [TeacherAcademicManageMobileController::class, 'cbtStore']);
+        Route::get('/cbt/exams/{exam}', [TeacherAcademicManageMobileController::class, 'cbtShow']);
+        Route::post('/cbt/exams/{exam}/questions', [TeacherAcademicManageMobileController::class, 'cbtStoreQuestion']);
+        Route::delete('/cbt/exams/{exam}/questions/{question}', [TeacherAcademicManageMobileController::class, 'cbtDestroyQuestion']);
+        Route::post('/cbt/exams/{exam}/toggle-status', [TeacherAcademicManageMobileController::class, 'cbtToggleStatus']);
+        Route::get('/grades/form', [TeacherAcademicManageMobileController::class, 'gradesForm']);
+        Route::post('/grades/store', [TeacherAcademicManageMobileController::class, 'gradesStore']);
+        Route::get('/counseling', [TeacherAcademicManageMobileController::class, 'counselingIndex']);
+        Route::post('/counseling', [TeacherAcademicManageMobileController::class, 'counselingStore']);
     });
 
     // Parent Mobile App (Mode Orang Tua / Wali)

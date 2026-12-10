@@ -11,6 +11,10 @@ import '../letters/foundation_letters_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../reputation/hall_of_fame_screen.dart';
 import '../simlab/simlab_gallery_screen.dart';
+import 'teacher_cbt_screen.dart';
+import 'teacher_counseling_screen.dart';
+import 'teacher_course_manage_screen.dart';
+import 'teacher_grades_screen.dart';
 import 'teacher_mentoring_screen.dart';
 
 class TeacherDashboardTab extends StatefulWidget {
@@ -389,6 +393,50 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
+                _pill(
+                  icon: Icons.add_box_rounded,
+                  label: 'Buat Course',
+                  color: AppTheme.primary,
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherCreateCourseScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.computer_rounded,
+                  label: 'Buat CBT & Soal',
+                  color: const Color(0xFF4338CA),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherCbtScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.grade_rounded,
+                  label: 'Input Nilai',
+                  color: AppTheme.accent,
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherGradesScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.support_agent_rounded,
+                  label: 'Catatan BK',
+                  color: const Color(0xFF0D9488),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherCounselingScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 _pill(
                   icon: Icons.science_rounded,
                   label: 'Simulator Lab',
