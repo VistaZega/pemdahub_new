@@ -136,14 +136,15 @@ class TeacherLmsManageMobileController extends Controller
 
         $schoolIds = $schools->pluck('id')->all();
 
-        $semesters = Semester::orderByDesc('is_active')
+        $semesters = Semester::with('academicYear')
+            ->orderByDesc('is_active')
             ->orderByDesc('id')
-            ->get(['id', 'name', 'is_active']);
+            ->get();
 
         $subjects = Subject::query()
             ->when(!empty($schoolIds), fn ($q) => $q->whereIn('school_id', $schoolIds)->orWhereNull('school_id'))
             ->orderBy('subject_name')
-            ->get(['id', 'subject_name', 'name', 'school_id'])
+            ->get()
             ->map(fn ($s) => [
                 'id'        => (int) $s->id,
                 'name'      => (string) ($s->subject_name ?: $s->name ?: 'Mata Pelajaran'),
@@ -155,7 +156,7 @@ class TeacherLmsManageMobileController extends Controller
         $classrooms = Classroom::where('is_active', true)
             ->whereIn('school_id', $schoolIds)
             ->orderBy('class_name')
-            ->get(['id', 'class_name', 'name', 'school_id'])
+            ->get()
             ->map(fn ($c) => [
                 'id'        => (int) $c->id,
                 'name'      => (string) ($c->class_name ?: $c->name ?: 'Kelas'),
@@ -174,7 +175,7 @@ class TeacherLmsManageMobileController extends Controller
                 ])->values()->all(),
                 'semesters'  => $semesters->map(fn ($s) => [
                     'id'        => (int) $s->id,
-                    'name'      => (string) $s->name,
+                    'name'      => (string) (($s->semester_name ?? 'Semester') . ($s->academicYear ? ' • ' . $s->academicYear->year_name : '')),
                     'is_active' => (bool) $s->is_active,
                 ])->values()->all(),
                 'subjects'   => $subjects,
