@@ -14,7 +14,11 @@ class SimLabService {
       query['search'] = search.trim();
     }
 
-    final res = await ApiClient.get('/student/simlab', query: query);
+    final uriPath = query.isEmpty
+        ? '/student/simlab'
+        : Uri(path: '/student/simlab', queryParameters: query).toString();
+
+    final res = await ApiClient.get(uriPath);
     return SimLabOverviewData.fromJson(
       (res['data'] as Map<String, dynamic>?) ?? const {},
     );
