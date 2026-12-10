@@ -427,7 +427,7 @@ class _TeacherExtracurricularDetailScreenState
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         IconButton(
-                                          icon: const Icon(Icons.check_circle_outline, color: AppTheme.success),
+                                          icon: const Icon(Icons.check_circle_outline, color: AppTheme.accent),
                                           tooltip: 'Setujui',
                                           onPressed: () async {
                                             final msg = await TeacherService.approveExtracurricularMember(mId);

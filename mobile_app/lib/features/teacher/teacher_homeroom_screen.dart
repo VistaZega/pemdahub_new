@@ -244,7 +244,7 @@ class _HomeroomReportCardTabState extends State<_HomeroomReportCardTab> {
                           const SizedBox(width: 6),
                           _chipStat('Final', counts['finalized'] ?? 0, AppTheme.primary),
                           const SizedBox(width: 6),
-                          _chipStat('Publish', counts['published'] ?? 0, AppTheme.success),
+                          _chipStat('Publish', counts['published'] ?? 0, AppTheme.accent),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -291,7 +291,7 @@ class _HomeroomReportCardTabState extends State<_HomeroomReportCardTab> {
                 ...cards.map((r) {
                   final status = (r['status'] ?? 'draft').toString();
                   final color = status == 'published'
-                      ? AppTheme.success
+                      ? AppTheme.accent
                       : (status == 'finalized' ? AppTheme.primary : Colors.orange);
                   final rank = r['rank'];
                   final totalSt = r['total_students'];
@@ -558,7 +558,7 @@ class _ReportCardDetailScreenState extends State<_ReportCardDetailScreen> {
                             '${s['final']} (${s['predicate']})',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: passed ? AppTheme.success : AppTheme.danger,
+                              color: passed ? AppTheme.accent : AppTheme.danger,
                             ),
                           ),
                           Text('KKM ${s['kkm']}', style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
@@ -736,7 +736,7 @@ class _HomeroomDispensationTabState extends State<_HomeroomDispensationTab> {
                     child: ListTile(
                       leading: Icon(
                         canTake ? Icons.verified_user_rounded : Icons.lock_outline_rounded,
-                        color: canTake ? AppTheme.success : AppTheme.danger,
+                        color: canTake ? AppTheme.accent : AppTheme.danger,
                       ),
                       title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
@@ -893,7 +893,7 @@ class _HomeroomLmsTabState extends State<_HomeroomLmsTab> {
               const SizedBox(height: 8),
               ...students.map((st) {
                 final pct = (st['overall_pct'] as num?)?.toInt() ?? 0;
-                final color = pct >= 75 ? AppTheme.success : (pct >= 40 ? Colors.orange : AppTheme.danger);
+                final color = pct >= 75 ? AppTheme.accent : (pct >= 40 ? Colors.orange : AppTheme.danger);
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
@@ -1023,7 +1023,7 @@ class _HomeroomBillingTabState extends State<_HomeroomBillingTab> {
               ...students.map((st) {
                 final status = (st['status'] ?? '').toString();
                 final color = status == 'lunas'
-                    ? AppTheme.success
+                    ? AppTheme.accent
                     : (status == 'belum_bayar' ? AppTheme.danger : Colors.orange);
                 final tunggakan = (st['tunggakan_amount'] as num?) ?? 0;
                 return Card(

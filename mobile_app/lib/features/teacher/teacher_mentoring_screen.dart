@@ -998,7 +998,7 @@ class _ExaminerProjectsTabState extends State<_ExaminerProjectsTab> {
                   isThreeLine: true,
                   trailing: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isDone ? AppTheme.success : AppTheme.primary,
+                      backgroundColor: isDone ? AppTheme.accent : AppTheme.primary,
                     ),
                     onPressed: () => _grade(p),
                     child: Text(isDone ? 'Ubah Nilai' : 'Nilai Sidang'),
