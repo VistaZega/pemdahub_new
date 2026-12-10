@@ -17,9 +17,13 @@ import '../final_project/final_project_screen.dart';
 import '../lms/lms_certificates_screen.dart';
 import '../lms/lms_meeting_hub_screen.dart';
 import '../lms/lms_meeting_screen.dart';
+import '../letters/foundation_letters_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../osis/osis_voting_screen.dart';
 import '../passport/skill_passport_screen.dart';
 import '../pkl/pkl_screen.dart';
+import '../reputation/hall_of_fame_screen.dart';
+import '../surveys/surveys_screen.dart';
 
 class DashboardTab extends StatefulWidget {
   final UserProfile user;
@@ -1286,7 +1290,95 @@ class _DashboardTabState extends State<DashboardTab> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                _servicePill(
+                  icon: Icons.campaign_rounded,
+                  label: 'Surat Edaran',
+                  color: const Color(0xFF7C3AED),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const FoundationLettersScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _servicePill(
+                  icon: Icons.how_to_vote_rounded,
+                  label: 'Pemilihan OSIS',
+                  color: const Color(0xFF0D9488),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OsisVotingScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _servicePill(
+                  icon: Icons.leaderboard_rounded,
+                  label: 'Hall of Fame',
+                  color: const Color(0xFFD97706),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const HallOfFameScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _servicePill(
+                  icon: Icons.poll_rounded,
+                  label: 'Survey Kepuasan',
+                  color: AppTheme.primary,
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SurveysScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _servicePill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.09),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

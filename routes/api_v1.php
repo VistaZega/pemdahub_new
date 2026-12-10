@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\StudentCounselingMobileController;
 use App\Http\Controllers\Api\V1\StudentFinalProjectMobileController;
 use App\Http\Controllers\Api\V1\StudentGrowthMobileController;
 use App\Http\Controllers\Api\V1\StudentPortfolioMobileController;
+use App\Http\Controllers\Api\V1\StudentExtrasMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -111,6 +112,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/dna/diagnostic', [StudentPortfolioMobileController::class, 'saveDiagnostic']);
         Route::post('/dna/generate-ai', [StudentPortfolioMobileController::class, 'generateDnaAi']);
         Route::get('/skill-passport', [StudentPortfolioMobileController::class, 'skillPassport']);
+
+        // Paket Pelengkap: Surat Edaran, Hall of Fame, Survei, OSIS & Pengaturan Akun
+        Route::get('/letters', [StudentExtrasMobileController::class, 'letters']);
+        Route::get('/letters/{id}', [StudentExtrasMobileController::class, 'showLetter']);
+        Route::get('/leaderboard', [StudentExtrasMobileController::class, 'leaderboard']);
+        Route::get('/surveys', [StudentExtrasMobileController::class, 'surveys']);
+        Route::get('/surveys/{survey}', [StudentExtrasMobileController::class, 'showSurvey']);
+        Route::post('/surveys/{survey}/submit', [StudentExtrasMobileController::class, 'submitSurvey']);
+        Route::get('/osis', [StudentExtrasMobileController::class, 'osisOverview']);
+        Route::post('/osis/vote', [StudentExtrasMobileController::class, 'osisVote']);
+        Route::get('/account', [StudentExtrasMobileController::class, 'accountInfo']);
+        Route::post('/account/update', [StudentExtrasMobileController::class, 'updateAccount']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)

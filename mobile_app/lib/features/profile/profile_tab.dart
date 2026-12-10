@@ -8,8 +8,13 @@ import '../billing/billing_screen.dart';
 import '../counseling/counseling_achievements_screen.dart';
 import '../dna/student_dna_screen.dart';
 import '../extracurricular/extracurricular_screen.dart';
+import '../letters/foundation_letters_screen.dart';
 import '../lms/lms_certificates_screen.dart';
+import '../osis/osis_voting_screen.dart';
 import '../passport/skill_passport_screen.dart';
+import '../reputation/hall_of_fame_screen.dart';
+import '../surveys/surveys_screen.dart';
+import 'account_settings_screen.dart';
 
 class ProfileTab extends StatelessWidget {
   final UserProfile user;
@@ -207,6 +212,69 @@ class ProfileTab extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(builder: (_) => const BillingScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    'Layanan Sekolah & Akun',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.campaign_rounded, color: Color(0xFF7C3AED)),
+                  title: const Text('Surat Edaran Yayasan'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const FoundationLettersScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.how_to_vote_rounded, color: Color(0xFF0D9488)),
+                  title: const Text('Pemilihan OSIS'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const OsisVotingScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.leaderboard_rounded, color: Color(0xFFD97706)),
+                  title: const Text('Hall of Fame'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const HallOfFameScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.poll_rounded, color: AppTheme.primary),
+                  title: const Text('Survey Kepuasan'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const SurveysScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.manage_accounts_rounded, color: Color(0xFF475569)),
+                  title: const Text('Pengaturan Akun & Password'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const AccountSettingsScreen()),
                   ),
                 ),
               ],
