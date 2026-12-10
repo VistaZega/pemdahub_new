@@ -1098,10 +1098,15 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
                 ),
               ),
+              const SizedBox(width: 10),
               ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                ),
                 onPressed: onAdd,
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(buttonLabel),
+                label: Text(buttonLabel, style: const TextStyle(fontSize: 13)),
               ),
             ],
           ),

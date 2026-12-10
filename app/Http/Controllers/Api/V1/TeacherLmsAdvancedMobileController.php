@@ -527,10 +527,10 @@ class TeacherLmsAdvancedMobileController extends Controller
         $classrooms = Classroom::where('is_active', true)
             ->whereIn('school_id', $schoolIds)
             ->orderBy('class_name')
-            ->get(['id', 'class_name', 'name', 'school_id'])
+            ->get(['id', 'class_name', 'school_id'])
             ->map(fn ($c) => [
                 'id'        => (int) $c->id,
-                'name'      => (string) ($c->class_name ?: $c->name),
+                'name'      => (string) $c->class_name,
                 'school_id' => (int) $c->school_id,
             ])
             ->values()

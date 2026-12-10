@@ -711,6 +711,7 @@ class _HomeroomDispensationTabState extends State<_HomeroomDispensationTab> {
               else ...[
                 DropdownButtonFormField<int>(
                   initialValue: selectedExam,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Pilih Ujian CBT'),
                   items: exams
                       .map((e) => DropdownMenuItem<int>(

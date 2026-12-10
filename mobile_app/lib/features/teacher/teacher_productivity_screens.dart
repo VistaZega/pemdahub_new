@@ -554,6 +554,7 @@ class _TeacherStudentDnaScreenState extends State<TeacherStudentDnaScreen> {
               if (classrooms.isNotEmpty)
                 DropdownButtonFormField<int>(
                   initialValue: selectedClass,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Pilih Kelas'),
                   items: classrooms
                       .map((c) => DropdownMenuItem<int>(
