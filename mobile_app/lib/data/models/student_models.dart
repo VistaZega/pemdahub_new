@@ -1,10 +1,37 @@
+class AvailableMobileRole {
+  final String key;
+  final String label;
+  final String subtitle;
+  final String icon;
+
+  const AvailableMobileRole({
+    required this.key,
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  factory AvailableMobileRole.fromJson(Map<String, dynamic> json) {
+    return AvailableMobileRole(
+      key: (json['key'] ?? '').toString(),
+      label: (json['label'] ?? '').toString(),
+      subtitle: (json['subtitle'] ?? '').toString(),
+      icon: (json['icon'] ?? '').toString(),
+    );
+  }
+}
+
 class UserProfile {
   final int id;
   final String name;
   final String username;
   final String role;
+  final String defaultRole;
   final bool isTeacher;
   final bool isStudent;
+  final bool isOrangTua;
+  final bool isExecutive;
+  final List<AvailableMobileRole> availableRoles;
   final String? nip;
   final String? teacherCode;
   final String? avatarUrl;
@@ -16,8 +43,12 @@ class UserProfile {
     required this.name,
     required this.username,
     required this.role,
+    this.defaultRole = 'siswa',
     this.isTeacher = false,
     this.isStudent = true,
+    this.isOrangTua = false,
+    this.isExecutive = false,
+    this.availableRoles = const [],
     this.nip,
     this.teacherCode,
     this.avatarUrl,
@@ -31,17 +62,37 @@ class UserProfile {
     final isTeacher = json['is_teacher'] is bool
         ? (json['is_teacher'] as bool)
         : inferredTeacher;
+    final isOrangTua = json['is_orang_tua'] is bool
+        ? (json['is_orang_tua'] as bool)
+        : (role == 'orang_tua');
+    final isExecutive = json['is_executive'] is bool
+        ? (json['is_executive'] as bool)
+        : (role == 'superadmin' || role == 'ketua_yayasan');
     final isStudent = json['is_student'] is bool
         ? (json['is_student'] as bool)
-        : !isTeacher;
+        : (!isTeacher && !isOrangTua && !isExecutive);
+
+    final rawRoles = (json['available_roles'] as List<dynamic>?) ?? const [];
+    final roles = rawRoles
+        .map((e) => AvailableMobileRole.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    final defaultRole = (json['default_role'] as String?) ??
+        (isExecutive
+            ? (role == 'ketua_yayasan' ? 'ketua_yayasan' : 'superadmin')
+            : (isTeacher ? 'guru' : (isOrangTua ? 'orang_tua' : 'siswa')));
 
     return UserProfile(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: (json['name'] as String?) ?? '',
       username: (json['username'] as String?) ?? '',
       role: role,
+      defaultRole: defaultRole,
       isTeacher: isTeacher,
       isStudent: isStudent,
+      isOrangTua: isOrangTua,
+      isExecutive: isExecutive,
+      availableRoles: roles,
       nip: json['nip'] as String?,
       teacherCode: json['teacher_code'] as String?,
       avatarUrl: json['avatar_url'] as String?,

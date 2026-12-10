@@ -33,17 +33,14 @@ class TeacherWorkMobileController extends Controller
         if (!$user) {
             return null;
         }
+        if ($user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan()) {
+            $teacher = Teacher::where('user_id', $user->id)->first();
+            return $teacher ?? Teacher::when($user->school_id, fn ($q) => $q->where('school_id', $user->school_id))->first() ?? Teacher::first();
+        }
         if ($user->role === 'pegawai' || ($user->employee && !$user->employee->isTeacher())) {
             return null;
         }
-        $teacher = Teacher::where('user_id', $user->id)->first();
-        if ($teacher) {
-            return $teacher;
-        }
-        if ($user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan()) {
-            return Teacher::when($user->school_id, fn ($q) => $q->where('school_id', $user->school_id))->first();
-        }
-        return null;
+        return Teacher::where('user_id', $user->id)->first();
     }
 
     private function teacherIdsFor(Request $request, ?Teacher $teacher): array

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/role_switcher.dart';
 import '../../data/models/student_models.dart';
 import '../../data/models/teacher_models.dart';
 import '../../data/services/teacher_service.dart';
@@ -61,6 +62,8 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
           ],
         ),
         actions: [
+          if (widget.user.availableRoles.length > 1)
+            RoleRouter.buildSwitchAction(context, widget.user, 'guru'),
           IconButton(
             tooltip: 'Notifikasi',
             icon: const Icon(Icons.notifications_none_rounded),

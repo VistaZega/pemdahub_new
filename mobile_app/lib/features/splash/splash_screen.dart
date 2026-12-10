@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/role_switcher.dart';
 import '../../data/services/auth_service.dart';
 import '../auth/login_screen.dart';
-import '../home/main_shell.dart';
-import '../teacher/teacher_shell.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -26,9 +25,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (user != null) {
-      final Widget target = (user.isTeacher && !user.isStudent)
-          ? TeacherShell(user: user)
-          : MainShell(user: user);
+      final Widget target = RoleRouter.buildHomeForUser(user);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => target),
       );

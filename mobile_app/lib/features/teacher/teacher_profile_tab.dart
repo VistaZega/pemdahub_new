@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/role_switcher.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/auth_service.dart';
 import '../auth/login_screen.dart';
@@ -124,6 +125,22 @@ class TeacherProfileTab extends StatelessWidget {
           Card(
             child: Column(
               children: [
+                if (user.availableRoles.length > 1) ...[
+                  ListTile(
+                    leading: const Icon(Icons.swap_horiz_rounded, color: AppTheme.primary),
+                    title: const Text(
+                      'Ganti Role Aktif',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      '${user.availableRoles.length} peran tersedia',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => RoleRouter.showSwitcherSheet(context, user, 'guru'),
+                  ),
+                  const Divider(height: 1),
+                ],
                 ListTile(
                   leading: const Icon(Icons.supervisor_account_rounded, color: Color(0xFF0D9488)),
                   title: const Text('Bimbingan PKL & Tugas Akhir'),

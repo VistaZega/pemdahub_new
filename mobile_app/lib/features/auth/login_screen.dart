@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/role_switcher.dart';
 import '../../data/services/auth_service.dart';
-import '../home/main_shell.dart';
-import '../teacher/teacher_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -39,9 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
       if (!mounted) return;
-      final Widget target = (user.isTeacher && !user.isStudent)
-          ? TeacherShell(user: user)
-          : MainShell(user: user);
+      final Widget target = RoleRouter.buildHomeForUser(user);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => target),
       );

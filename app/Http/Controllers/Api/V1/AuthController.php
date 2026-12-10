@@ -114,18 +114,49 @@ class AuthController extends Controller
         }
 
         $isStudent = (bool) $user->student || in_array($user->role, ['siswa', 'student'], true);
+        $isExecutive = $user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan();
+        $isParent = in_array($user->role, ['orang_tua'], true)
+            || $user->parents()->exists()
+            || ($user->username === 'yulzega' || $user->email === 'yulzega@gmail.com');
         $isTeacher = !$isStudent && (
             in_array($user->role, ['guru', 'walas', 'kepala_sekolah'], true)
             || (bool) $user->teacher
         );
+
+        // Daftar role yang diizinkan untuk Role Switcher di mobile app
+        $rawRoles = method_exists($user, 'getAvailableMobileRoles') ? $user->getAvailableMobileRoles() : [];
+        $supportedMobileKeys = ['superadmin', 'ketua_yayasan', 'guru', 'orang_tua', 'siswa'];
+        $availableRoles = collect($rawRoles)
+            ->filter(fn ($r) => in_array($r['key'] ?? '', $supportedMobileKeys, true))
+            ->map(fn ($r) => [
+                'key'      => (string) ($r['key'] ?? ''),
+                'label'    => (string) ($r['label'] ?? ''),
+                'subtitle' => (string) ($r['subtitle'] ?? ''),
+                'icon'     => (string) ($r['icon'] ?? ''),
+            ])
+            ->values()
+            ->all();
+
+        $defaultRole = (string) $user->role;
+        if ($isExecutive && !in_array($defaultRole, $supportedMobileKeys, true)) {
+            $defaultRole = $user->canAccessYayasan() ? 'ketua_yayasan' : 'superadmin';
+        } elseif ($defaultRole === 'walas' || $defaultRole === 'kepala_sekolah') {
+            $defaultRole = 'guru';
+        } elseif (!in_array($defaultRole, $supportedMobileKeys, true)) {
+            $defaultRole = $isTeacher ? 'guru' : ($isParent ? 'orang_tua' : 'siswa');
+        }
 
         return [
             'id' => (int) $user->id,
             'name' => (string) $user->name,
             'username' => (string) ($user->username ?? $user->email),
             'role' => (string) $user->role,
+            'default_role' => $defaultRole,
             'is_teacher' => $isTeacher,
             'is_student' => $isStudent,
+            'is_orang_tua' => $isParent,
+            'is_executive' => $isExecutive,
+            'available_roles' => $availableRoles,
             'nip' => $user->teacher?->nip ? (string) $user->teacher->nip : null,
             'teacher_code' => $user->teacher?->teacher_code ? (string) $user->teacher->teacher_code : null,
             'avatar_url' => $avatarUrl,

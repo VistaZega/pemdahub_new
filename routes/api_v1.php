@@ -19,6 +19,8 @@ use App\Http\Controllers\Api\V1\StudentExtrasMobileController;
 use App\Http\Controllers\Api\V1\StudentSimLabMobileController;
 use App\Http\Controllers\Api\V1\TeacherMobileController;
 use App\Http\Controllers\Api\V1\TeacherWorkMobileController;
+use App\Http\Controllers\Api\V1\ParentMobileController;
+use App\Http\Controllers\Api\V1\ExecutiveMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -159,6 +161,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/pkl/{placement}/logs/{log}/review', [TeacherWorkMobileController::class, 'reviewPklLog']);
         Route::get('/final-projects/{project}', [TeacherWorkMobileController::class, 'finalProjectDetail']);
         Route::post('/final-projects/{project}/logs/{log}/review', [TeacherWorkMobileController::class, 'reviewFinalProjectLog']);
+    });
+
+    // Parent Mobile App (Mode Orang Tua / Wali)
+    Route::prefix('parent')->group(function () {
+        Route::get('/dashboard', [ParentMobileController::class, 'dashboard']);
+        Route::get('/children/{studentId}/academics', [ParentMobileController::class, 'academics']);
+        Route::get('/children/{studentId}/attendance-schedule', [ParentMobileController::class, 'attendanceSchedule']);
+        Route::get('/children/{studentId}/billing', [ParentMobileController::class, 'billing']);
+        Route::get('/children/{studentId}/development', [ParentMobileController::class, 'development']);
+    });
+
+    // Executive Mobile App (Mode Ketua Yayasan & Super Admin)
+    Route::prefix('executive')->group(function () {
+        Route::get('/overview', [ExecutiveMobileController::class, 'overview']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)
