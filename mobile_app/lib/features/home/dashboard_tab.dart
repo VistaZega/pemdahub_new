@@ -11,10 +11,14 @@ import '../billing/billing_screen.dart';
 import '../calendar/calendar_screen.dart';
 import '../circle/circle_feed_screen.dart';
 import '../counseling/counseling_achievements_screen.dart';
+import '../dna/student_dna_screen.dart';
+import '../extracurricular/extracurricular_screen.dart';
 import '../final_project/final_project_screen.dart';
+import '../lms/lms_certificates_screen.dart';
 import '../lms/lms_meeting_hub_screen.dart';
 import '../lms/lms_meeting_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../passport/skill_passport_screen.dart';
 import '../pkl/pkl_screen.dart';
 
 class DashboardTab extends StatefulWidget {
@@ -1223,6 +1227,59 @@ class _DashboardTabState extends State<DashboardTab> {
                   Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
                       builder: (_) => const LmsMeetingHubScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _moduleShortcut(
+                icon: Icons.groups_rounded,
+                label: 'Ekskul',
+                color: const Color(0xFF0D9488),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ExtracurricularScreen(),
+                    ),
+                  );
+                },
+              ),
+              _moduleShortcut(
+                icon: Icons.workspace_premium_rounded,
+                label: 'Sertifikat',
+                color: const Color(0xFFD97706),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LmsCertificatesScreen(),
+                    ),
+                  );
+                },
+              ),
+              _moduleShortcut(
+                icon: Icons.psychology_rounded,
+                label: 'DNA 360°',
+                color: const Color(0xFF4F46E5),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const StudentDnaScreen(),
+                    ),
+                  );
+                },
+              ),
+              _moduleShortcut(
+                icon: Icons.qr_code_2_rounded,
+                label: 'Skill Passport',
+                color: const Color(0xFF0F172A),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SkillPassportScreen(),
                     ),
                   );
                 },

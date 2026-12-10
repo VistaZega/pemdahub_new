@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\V1\StudentPklMobileController;
 use App\Http\Controllers\Api\V1\StudentUtilityMobileController;
 use App\Http\Controllers\Api\V1\StudentCounselingMobileController;
 use App\Http\Controllers\Api\V1\StudentFinalProjectMobileController;
+use App\Http\Controllers\Api\V1\StudentGrowthMobileController;
+use App\Http\Controllers\Api\V1\StudentPortfolioMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -97,6 +99,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/final-project/revise', [StudentFinalProjectMobileController::class, 'revise']);
         Route::post('/final-project/log', [StudentFinalProjectMobileController::class, 'storeLog']);
         Route::get('/final-project/archive', [StudentFinalProjectMobileController::class, 'archive']);
+
+        // Ekstrakurikuler & Sertifikat LMS
+        Route::get('/extracurriculars', [StudentGrowthMobileController::class, 'extracurriculars']);
+        Route::post('/extracurriculars/{extracurricular}/claim', [StudentGrowthMobileController::class, 'claimExtracurricular']);
+        Route::get('/lms/certificates', [StudentGrowthMobileController::class, 'certificates']);
+        Route::post('/lms/courses/{course}/claim-certificate', [StudentGrowthMobileController::class, 'claimCertificate']);
+
+        // DNA Akademik 360° & Digital Skill Passport
+        Route::get('/dna', [StudentPortfolioMobileController::class, 'dnaOverview']);
+        Route::post('/dna/diagnostic', [StudentPortfolioMobileController::class, 'saveDiagnostic']);
+        Route::post('/dna/generate-ai', [StudentPortfolioMobileController::class, 'generateDnaAi']);
+        Route::get('/skill-passport', [StudentPortfolioMobileController::class, 'skillPassport']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)

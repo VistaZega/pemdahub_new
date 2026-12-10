@@ -4,6 +4,12 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/auth_service.dart';
 import '../auth/login_screen.dart';
+import '../billing/billing_screen.dart';
+import '../counseling/counseling_achievements_screen.dart';
+import '../dna/student_dna_screen.dart';
+import '../extracurricular/extracurricular_screen.dart';
+import '../lms/lms_certificates_screen.dart';
+import '../passport/skill_passport_screen.dart';
 
 class ProfileTab extends StatelessWidget {
   final UserProfile user;
@@ -134,7 +140,79 @@ class ProfileTab extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    'Portofolio & Pengembangan Diri',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.psychology_rounded, color: Color(0xFF4F46E5)),
+                  title: const Text('DNA Akademik 360°'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const StudentDnaScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.qr_code_2_rounded, color: Color(0xFF0F172A)),
+                  title: const Text('Digital Skill Passport'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const SkillPassportScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.groups_rounded, color: Color(0xFF0D9488)),
+                  title: const Text('Ekstrakurikuler'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const ExtracurricularScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFD97706)),
+                  title: const Text('Sertifikat LMS'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const LmsCertificatesScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.emoji_events_rounded, color: AppTheme.warning),
+                  title: const Text('Konseling BK & Prestasi'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const CounselingAchievementsScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.primary),
+                  title: const Text('Tagihan & Pembayaran'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const BillingScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Card(
             child: Column(
               children: [
@@ -142,7 +220,7 @@ class ProfileTab extends StatelessWidget {
                   leading: Icon(Icons.info_outline_rounded),
                   title: Text('Versi Aplikasi'),
                   trailing: Text(
-                    '1.0.0 (Fase 1)',
+                    '1.0.0',
                     style: TextStyle(color: AppTheme.textSecondary),
                   ),
                 ),
