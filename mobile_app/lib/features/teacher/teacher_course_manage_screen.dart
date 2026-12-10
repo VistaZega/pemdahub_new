@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/teacher_models.dart';
 import '../../data/services/teacher_service.dart';
+import 'teacher_lms_advanced_screens.dart';
 
 class TeacherCreateCourseScreen extends StatefulWidget {
   const TeacherCreateCourseScreen({super.key});
@@ -641,12 +642,272 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
     }
   }
 
+  Future<void> _openEditCourse(String currentTitle) async {
+    final titleCtrl = TextEditingController(text: currentTitle);
+    final descCtrl = TextEditingController();
+    bool saving = false;
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, MediaQuery.of(ctx).viewInsets.bottom + 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Edit Info Course', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Nama Course')),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Deskripsi Baru (Opsional)'),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          if (titleCtrl.text.trim().isEmpty) return;
+                          setS(() => saving = true);
+                          try {
+                            await TeacherService.updateCourse(
+                              courseId: widget.courseId,
+                              courseName: titleCtrl.text.trim(),
+                              description: descCtrl.text.trim().isEmpty ? null : descCtrl.text.trim(),
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop(true);
+                          } catch (e) {
+                            setS(() => saving = false);
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.toString())));
+                            }
+                          }
+                        },
+                  child: Text(saving ? 'Menyimpan...' : 'Simpan Perubahan'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok == true) _reload();
+  }
+
+  Future<void> _openEditMaterial(TeacherManageMaterialItem m) async {
+    final titleCtrl = TextEditingController(text: m.title);
+    final contentCtrl = TextEditingController(text: m.content);
+    final urlCtrl = TextEditingController(text: m.fileUrl ?? '');
+    bool saving = false;
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, MediaQuery.of(ctx).viewInsets.bottom + 18),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Edit Materi Belajar', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
+                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Judul Materi')),
+                const SizedBox(height: 10),
+                TextField(controller: contentCtrl, maxLines: 4, decoration: const InputDecoration(labelText: 'Isi / Catatan Materi')),
+                const SizedBox(height: 10),
+                TextField(controller: urlCtrl, decoration: const InputDecoration(labelText: 'Tautan URL / File (Opsional)')),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            if (titleCtrl.text.trim().isEmpty) return;
+                            setS(() => saving = true);
+                            try {
+                              await TeacherService.updateMaterial(
+                                materialId: m.id,
+                                title: titleCtrl.text.trim(),
+                                content: contentCtrl.text.trim(),
+                                fileUrl: urlCtrl.text.trim().isEmpty ? null : urlCtrl.text.trim(),
+                              );
+                              if (ctx.mounted) Navigator.of(ctx).pop(true);
+                            } catch (e) {
+                              setS(() => saving = false);
+                              if (ctx.mounted) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.toString())));
+                              }
+                            }
+                          },
+                    child: Text(saving ? 'Menyimpan...' : 'Simpan Materi'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok == true) _reload();
+  }
+
+  Future<void> _openEditAssignment(TeacherManageAssignmentItem a) async {
+    final titleCtrl = TextEditingController(text: a.title);
+    final descCtrl = TextEditingController(text: a.description);
+    final maxCtrl = TextEditingController(text: a.maxScore.toStringAsFixed(0));
+    bool saving = false;
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, MediaQuery.of(ctx).viewInsets.bottom + 18),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Edit Tugas Siswa', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
+                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Judul Tugas')),
+                const SizedBox(height: 10),
+                TextField(controller: descCtrl, maxLines: 4, decoration: const InputDecoration(labelText: 'Instruksi Tugas')),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: maxCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Skor Maksimal'),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            if (titleCtrl.text.trim().isEmpty) return;
+                            setS(() => saving = true);
+                            try {
+                              await TeacherService.updateAssignment(
+                                assignmentId: a.id,
+                                title: titleCtrl.text.trim(),
+                                description: descCtrl.text.trim(),
+                                maxScore: double.tryParse(maxCtrl.text) ?? 100,
+                              );
+                              if (ctx.mounted) Navigator.of(ctx).pop(true);
+                            } catch (e) {
+                              setS(() => saving = false);
+                              if (ctx.mounted) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.toString())));
+                              }
+                            }
+                          },
+                    child: Text(saving ? 'Menyimpan...' : 'Simpan Tugas'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok == true) _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: Text(widget.courseTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: 'Diskusi Kelas',
+            onPressed: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => TeacherCourseDiscussionsScreen(
+                    courseId: widget.courseId,
+                    courseTitle: widget.courseTitle,
+                  ),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.analytics_outlined),
+            tooltip: 'Progres Siswa',
+            onPressed: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => TeacherCourseMonitoringScreen(
+                    courseId: widget.courseId,
+                    courseTitle: widget.courseTitle,
+                  ),
+                ),
+              );
+            },
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Opsi Course',
+            onSelected: (v) {
+              if (v == 'edit_course') {
+                _openEditCourse(widget.courseTitle);
+              } else if (v == 'share_course') {
+                showShareCourseSheet(
+                  context,
+                  courseId: widget.courseId,
+                  courseName: widget.courseTitle,
+                );
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'edit_course',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Edit Info Course'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'share_course',
+                child: Row(
+                  children: [
+                    Icon(Icons.share_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Bagikan / Duplikat Course'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
         bottom: TabBar(
           controller: _tabCtrl,
           labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -709,12 +970,23 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
                             leading: const Icon(Icons.menu_book_rounded, color: AppTheme.primary),
                             title: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                             subtitle: Text(m.materialType.toUpperCase()),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
-                              onPressed: () async {
-                                await TeacherService.deleteMaterial(m.id);
-                                _reload();
-                              },
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
+                                  tooltip: 'Edit Materi',
+                                  onPressed: () => _openEditMaterial(m),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
+                                  tooltip: 'Hapus Materi',
+                                  onPressed: () async {
+                                    await TeacherService.deleteMaterial(m.id);
+                                    _reload();
+                                  },
+                                ),
+                              ],
                             ),
                           ),
                         ))
@@ -734,12 +1006,23 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
                             subtitle: Text(
                               'Skor maks ${a.maxScore.toStringAsFixed(0)} • ${a.totalSubmissions} dikumpulkan (${a.ungradedCount} belum dinilai)',
                             ),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
-                              onPressed: () async {
-                                await TeacherService.deleteAssignment(a.id);
-                                _reload();
-                              },
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
+                                  tooltip: 'Edit Tugas',
+                                  onPressed: () => _openEditAssignment(a),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
+                                  tooltip: 'Hapus Tugas',
+                                  onPressed: () async {
+                                    await TeacherService.deleteAssignment(a.id);
+                                    _reload();
+                                  },
+                                ),
+                              ],
                             ),
                           ),
                         ))

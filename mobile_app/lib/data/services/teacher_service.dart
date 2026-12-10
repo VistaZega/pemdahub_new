@@ -674,4 +674,179 @@ class TeacherService {
     );
     return (res['message'] as String?) ?? 'Nilai esai disimpan.';
   }
+
+  static Future<void> updateCourse({
+    required int courseId,
+    required String courseName,
+    String? description,
+  }) async {
+    await ApiClient.put(
+      '/teacher/lms/courses/$courseId',
+      body: {
+        'course_name': courseName.trim(),
+        if (description != null) 'description': description.trim(),
+      },
+    );
+  }
+
+  static Future<void> updateMaterial({
+    required int materialId,
+    required String title,
+    String? content,
+    String? fileUrl,
+  }) async {
+    await ApiClient.put(
+      '/teacher/lms/materials/$materialId',
+      body: {
+        'title': title.trim(),
+        if (content != null) 'content': content.trim(),
+        if (fileUrl != null) 'file_url': fileUrl.trim(),
+      },
+    );
+  }
+
+  static Future<void> updateAssignment({
+    required int assignmentId,
+    required String title,
+    required String description,
+    double maxScore = 100,
+  }) async {
+    await ApiClient.put(
+      '/teacher/lms/assignments/$assignmentId',
+      body: {
+        'title': title.trim(),
+        'description': description.trim(),
+        'max_score': maxScore,
+      },
+    );
+  }
+
+  static Future<Map<String, dynamic>> getCourseMonitoring(int courseId) async {
+    final res = await ApiClient.get('/teacher/lms/courses/$courseId/monitoring');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> sendMonitoringAction({
+    required int courseId,
+    required int studentId,
+    required String type,
+    required String message,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/lms/courses/$courseId/monitoring/notify',
+      body: {
+        'student_id': studentId,
+        'type': type,
+        'message': message.trim(),
+      },
+    );
+    return (res['message'] as String?) ?? 'Pesan berhasil dikirim.';
+  }
+
+  static Future<Map<String, dynamic>> getShareOptions() async {
+    final res = await ApiClient.get('/teacher/lms/share-options');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> shareCourse({
+    required int courseId,
+    required int targetTeacherId,
+    required List<int> classroomIds,
+    String? courseName,
+    bool copyMaterials = true,
+    bool copyAssignments = true,
+    bool copyQuizzes = true,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/lms/courses/$courseId/share',
+      body: {
+        'target_teacher_id': targetTeacherId,
+        'classroom_ids': classroomIds,
+        if (courseName != null && courseName.trim().isNotEmpty)
+          'course_name': courseName.trim(),
+        'copy_materials': copyMaterials,
+        'copy_assignments': copyAssignments,
+        'copy_quizzes': copyQuizzes,
+      },
+    );
+    return (res['message'] as String?) ?? 'Course berhasil dibagikan.';
+  }
+
+  static Future<List<Map<String, dynamic>>> getTeacherDiscussions(int courseId) async {
+    final res = await ApiClient.get('/teacher/lms/courses/$courseId/discussions');
+    return ((res['data'] as List?) ?? const [])
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
+  }
+
+  static Future<void> createTeacherDiscussion({
+    required int courseId,
+    required String title,
+    required String content,
+    required String type,
+    bool isPinned = false,
+  }) async {
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/discussions',
+      body: {
+        'title': title.trim(),
+        'content': content.trim(),
+        'type': type,
+        'is_pinned': isPinned,
+      },
+    );
+  }
+
+  static Future<Map<String, dynamic>> getTeacherDiscussionDetail(
+    int courseId,
+    int discussionId,
+  ) async {
+    final res = await ApiClient.get(
+      '/teacher/lms/courses/$courseId/discussions/$discussionId',
+    );
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<void> replyTeacherDiscussion({
+    required int courseId,
+    required int discussionId,
+    required String content,
+    int? parentId,
+  }) async {
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/discussions/$discussionId/reply',
+      body: {
+        'content': content.trim(),
+        if (parentId != null) 'parent_id': parentId,
+      },
+    );
+  }
+
+  static Future<void> togglePinDiscussion(int courseId, int discussionId) async {
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/discussions/$discussionId/toggle-pin',
+    );
+  }
+
+  static Future<void> toggleLockDiscussion(int courseId, int discussionId) async {
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/discussions/$discussionId/toggle-lock',
+    );
+  }
+
+  static Future<void> markBestAnswer(
+    int courseId,
+    int discussionId,
+    int replyId,
+  ) async {
+    await ApiClient.post(
+      '/teacher/lms/courses/$courseId/discussions/$discussionId/replies/$replyId/best-answer',
+    );
+  }
+
+  static Future<void> deleteTeacherDiscussion(int courseId, int discussionId) async {
+    await ApiClient.delete(
+      '/teacher/lms/courses/$courseId/discussions/$discussionId',
+    );
+  }
 }
