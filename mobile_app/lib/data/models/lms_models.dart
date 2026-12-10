@@ -645,3 +645,122 @@ class LmsMeetingJoinData {
     );
   }
 }
+
+class LmsDiscussionItem {
+  final int id;
+  final String title;
+  final String content;
+  final String type;
+  final String typeLabel;
+  final bool isPinned;
+  final bool isLocked;
+  final bool isResolved;
+  final int repliesCount;
+  final String authorName;
+  final String authorRole;
+  final bool isMine;
+  final String createdAt;
+  final String? lastReplyBy;
+  final String? lastReplyAt;
+
+  const LmsDiscussionItem({
+    required this.id,
+    required this.title,
+    required this.content,
+    required this.type,
+    required this.typeLabel,
+    required this.isPinned,
+    required this.isLocked,
+    required this.isResolved,
+    required this.repliesCount,
+    required this.authorName,
+    required this.authorRole,
+    required this.isMine,
+    required this.createdAt,
+    this.lastReplyBy,
+    this.lastReplyAt,
+  });
+
+  factory LmsDiscussionItem.fromJson(Map<String, dynamic> json) {
+    return LmsDiscussionItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] ?? '').toString(),
+      content: (json['content'] ?? '').toString(),
+      type: (json['type'] ?? 'discussion').toString(),
+      typeLabel: (json['type_label'] ?? 'Diskusi').toString(),
+      isPinned: json['is_pinned'] == true,
+      isLocked: json['is_locked'] == true,
+      isResolved: json['is_resolved'] == true,
+      repliesCount: (json['replies_count'] as num?)?.toInt() ?? 0,
+      authorName: (json['author_name'] ?? 'Pengguna').toString(),
+      authorRole: (json['author_role'] ?? 'siswa').toString(),
+      isMine: json['is_mine'] == true,
+      createdAt: (json['created_at'] ?? '').toString(),
+      lastReplyBy: json['last_reply_by'] as String?,
+      lastReplyAt: json['last_reply_at'] as String?,
+    );
+  }
+}
+
+class LmsDiscussionReplyItem {
+  final int id;
+  final String authorName;
+  final String authorRole;
+  final String content;
+  final bool isBestAnswer;
+  final bool isTeacherVerified;
+  final bool isMine;
+  final String createdAt;
+  final List<LmsDiscussionReplyItem> children;
+
+  const LmsDiscussionReplyItem({
+    required this.id,
+    required this.authorName,
+    required this.authorRole,
+    required this.content,
+    required this.isBestAnswer,
+    required this.isTeacherVerified,
+    required this.isMine,
+    required this.createdAt,
+    this.children = const [],
+  });
+
+  factory LmsDiscussionReplyItem.fromJson(Map<String, dynamic> json) {
+    final rawChildren = (json['children'] as List?) ?? const [];
+    return LmsDiscussionReplyItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      authorName: (json['author_name'] ?? 'Pengguna').toString(),
+      authorRole: (json['author_role'] ?? 'siswa').toString(),
+      content: (json['content'] ?? '').toString(),
+      isBestAnswer: json['is_best_answer'] == true,
+      isTeacherVerified: json['is_teacher_verified'] == true,
+      isMine: json['is_mine'] == true,
+      createdAt: (json['created_at'] ?? '').toString(),
+      children: rawChildren
+          .map((e) => LmsDiscussionReplyItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class LmsDiscussionDetailData {
+  final LmsDiscussionItem discussion;
+  final List<LmsDiscussionReplyItem> replies;
+
+  const LmsDiscussionDetailData({
+    required this.discussion,
+    required this.replies,
+  });
+
+  factory LmsDiscussionDetailData.fromJson(Map<String, dynamic> json) {
+    final rawReplies = (json['replies'] as List?) ?? const [];
+    return LmsDiscussionDetailData(
+      discussion: LmsDiscussionItem.fromJson(
+        (json['discussion'] as Map<String, dynamic>?) ?? const {},
+      ),
+      replies: rawReplies
+          .map((e) => LmsDiscussionReplyItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

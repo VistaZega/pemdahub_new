@@ -77,6 +77,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/lms/courses/{course}/meeting/join', [StudentLmsMobileController::class, 'joinMeeting']);
         Route::post('/lms/courses/{course}/meeting/leave', [StudentLmsMobileController::class, 'leaveMeeting']);
         Route::post('/lms/courses/{course}/meeting/sync', [StudentLmsMobileController::class, 'syncMeeting']);
+        Route::get('/lms/courses/{course}/discussions', [StudentLmsMobileController::class, 'discussions']);
+        Route::post('/lms/courses/{course}/discussions', [StudentLmsMobileController::class, 'storeDiscussion']);
+        Route::get('/lms/courses/{course}/discussions/{discussion}', [StudentLmsMobileController::class, 'showDiscussion']);
+        Route::put('/lms/courses/{course}/discussions/{discussion}', [StudentLmsMobileController::class, 'updateDiscussion']);
+        Route::post('/lms/courses/{course}/discussions/{discussion}/reply', [StudentLmsMobileController::class, 'replyDiscussion']);
 
         // Pembda AI Tutor (Fase 3)
         Route::get('/ai/overview', [StudentAiMobileController::class, 'overview']);

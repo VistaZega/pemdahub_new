@@ -3,6 +3,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/lms_models.dart';
 import '../../data/services/lms_service.dart';
 import 'lms_assignment_screen.dart';
+import 'lms_discussions_screen.dart';
 import 'lms_material_reader_screen.dart';
 import 'lms_meeting_screen.dart';
 import 'lms_quiz_player_screen.dart';
@@ -92,6 +93,28 @@ class _LmsCourseDetailScreenState extends State<LmsCourseDetailScreen>
             ),
           ],
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => LmsDiscussionsScreen(
+                  courseId: widget.course.id,
+                  courseTitle: widget.course.title,
+                  subjectName: widget.course.subjectName,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.forum_rounded, size: 18),
+            label: const Text(
+              'Diskusi',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppTheme.primary,

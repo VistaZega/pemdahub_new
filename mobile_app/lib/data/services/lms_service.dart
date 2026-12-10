@@ -101,4 +101,71 @@ class LmsService {
     final data = (response['data'] as Map<String, dynamic>?) ?? {};
     return LmsMeetingSyncState.fromJson(data);
   }
+
+  static Future<List<LmsDiscussionItem>> getDiscussions(int courseId) async {
+    final response = await ApiClient.get('/student/lms/courses/$courseId/discussions');
+    final raw = (response['data'] as List?) ?? const [];
+    return raw
+        .map((e) => LmsDiscussionItem.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  static Future<void> createDiscussion({
+    required int courseId,
+    required String title,
+    required String content,
+    required String type,
+  }) async {
+    await ApiClient.post(
+      '/student/lms/courses/$courseId/discussions',
+      body: {
+        'title': title.trim(),
+        'content': content.trim(),
+        'type': type,
+      },
+    );
+  }
+
+  static Future<LmsDiscussionDetailData> getDiscussionDetail({
+    required int courseId,
+    required int discussionId,
+  }) async {
+    final response = await ApiClient.get(
+      '/student/lms/courses/$courseId/discussions/$discussionId',
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return LmsDiscussionDetailData.fromJson(data);
+  }
+
+  static Future<void> updateDiscussion({
+    required int courseId,
+    required int discussionId,
+    required String title,
+    required String content,
+    required String type,
+  }) async {
+    await ApiClient.put(
+      '/student/lms/courses/$courseId/discussions/$discussionId',
+      body: {
+        'title': title.trim(),
+        'content': content.trim(),
+        'type': type,
+      },
+    );
+  }
+
+  static Future<void> replyDiscussion({
+    required int courseId,
+    required int discussionId,
+    required String content,
+    int? parentId,
+  }) async {
+    await ApiClient.post(
+      '/student/lms/courses/$courseId/discussions/$discussionId/reply',
+      body: {
+        'content': content.trim(),
+        if (parentId != null) 'parent_id': parentId,
+      },
+    );
+  }
 }

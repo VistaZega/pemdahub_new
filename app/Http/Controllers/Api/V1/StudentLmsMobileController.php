@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\LmsAssignment;
 use App\Models\LmsCourse;
+use App\Models\LmsDiscussion;
+use App\Models\LmsDiscussionReply;
 use App\Models\LmsEnrollment;
 use App\Models\LmsMaterial;
 use App\Models\LmsMaterialProgress;
@@ -1101,6 +1103,217 @@ class StudentLmsMobileController extends Controller
             'success' => true,
             'data' => $state,
         ]);
+    }
+
+    /**
+     * GET /api/v1/student/lms/courses/{course}/discussions
+     */
+    public function discussions(Request $request, LmsCourse $course): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+        if (!$this->isEnrolled($student, $course)) {
+            return response()->json(['success' => false, 'message' => 'Anda belum terdaftar di kelas ini.'], 403);
+        }
+
+        $userId = (int) $request->user()->id;
+        $discussions = $course->discussions()
+            ->with(['author:id,name,role', 'latestReply.author:id,name'])
+            ->withCount('replies')
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('last_reply_at')
+            ->orderByDesc('created_at')
+            ->take(50)
+            ->get()
+            ->map(fn (LmsDiscussion $d) => [
+                'id'            => (int) $d->id,
+                'title'         => (string) $d->title,
+                'content'       => (string) $d->content,
+                'type'          => (string) ($d->type ?? 'discussion'),
+                'type_label'    => (string) ($d->type_label ?? 'Diskusi'),
+                'is_pinned'     => (bool) $d->is_pinned,
+                'is_locked'     => (bool) $d->is_locked,
+                'is_resolved'   => (bool) $d->is_resolved,
+                'replies_count' => (int) ($d->replies_count ?? 0),
+                'author_name'   => (string) ($d->author?->name ?? 'Pengguna'),
+                'author_role'   => (string) ($d->author?->role ?? 'siswa'),
+                'is_mine'       => (int) $d->user_id === $userId,
+                'created_at'    => $d->created_at ? $d->created_at->format('d M Y H:i') : '',
+                'last_reply_by' => $d->latestReply?->author?->name,
+                'last_reply_at' => $d->last_reply_at ? $d->last_reply_at->format('d M Y H:i') : null,
+            ])
+            ->values()
+            ->all();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $discussions,
+        ]);
+    }
+
+    /**
+     * POST /api/v1/student/lms/courses/{course}/discussions
+     */
+    public function storeDiscussion(Request $request, LmsCourse $course): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+        if (!$this->isEnrolled($student, $course)) {
+            return response()->json(['success' => false, 'message' => 'Anda belum terdaftar di kelas ini.'], 403);
+        }
+
+        $validated = $request->validate([
+            'title'   => 'required|string|max:300',
+            'content' => 'required|string',
+            'type'    => 'required|in:discussion,question',
+        ]);
+
+        $discussion = $course->discussions()->create([
+            'user_id' => $request->user()->id,
+            'title'   => trim($validated['title']),
+            'content' => trim($validated['content']),
+            'type'    => $validated['type'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Topik diskusi berhasil dibuat.',
+            'data'    => ['id' => (int) $discussion->id],
+        ], 201);
+    }
+
+    /**
+     * GET /api/v1/student/lms/courses/{course}/discussions/{discussion}
+     */
+    public function showDiscussion(Request $request, LmsCourse $course, LmsDiscussion $discussion): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+        if (!$this->isEnrolled($student, $course) || (int) $discussion->course_id !== (int) $course->id) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $userId = (int) $request->user()->id;
+        $discussion->load([
+            'author:id,name,role',
+            'topLevelReplies' => fn ($q) => $q->with(['author:id,name,role', 'children.author:id,name,role'])->orderBy('created_at'),
+        ]);
+
+        $formatReply = function (LmsDiscussionReply $r) use ($userId): array {
+            return [
+                'id'                  => (int) $r->id,
+                'author_name'         => (string) ($r->author?->name ?? 'Pengguna'),
+                'author_role'         => (string) ($r->author?->role ?? 'siswa'),
+                'content'             => (string) $r->content,
+                'is_best_answer'      => (bool) $r->is_best_answer,
+                'is_teacher_verified' => (bool) $r->is_teacher_verified,
+                'is_mine'             => (int) $r->user_id === $userId,
+                'created_at'          => $r->created_at ? $r->created_at->format('d M Y H:i') : '',
+                'children'            => $r->relationLoaded('children')
+                    ? $r->children->map(fn (LmsDiscussionReply $ch) => [
+                        'id'                  => (int) $ch->id,
+                        'author_name'         => (string) ($ch->author?->name ?? 'Pengguna'),
+                        'author_role'         => (string) ($ch->author?->role ?? 'siswa'),
+                        'content'             => (string) $ch->content,
+                        'is_best_answer'      => (bool) $ch->is_best_answer,
+                        'is_teacher_verified' => (bool) $ch->is_teacher_verified,
+                        'is_mine'             => (int) $ch->user_id === $userId,
+                        'created_at'          => $ch->created_at ? $ch->created_at->format('d M Y H:i') : '',
+                        'children'            => [],
+                    ])->values()->all()
+                    : [],
+            ];
+        };
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'discussion' => [
+                    'id'          => (int) $discussion->id,
+                    'title'       => (string) $discussion->title,
+                    'content'     => (string) $discussion->content,
+                    'type'        => (string) ($discussion->type ?? 'discussion'),
+                    'type_label'  => (string) ($discussion->type_label ?? 'Diskusi'),
+                    'is_pinned'   => (bool) $discussion->is_pinned,
+                    'is_locked'   => (bool) $discussion->is_locked,
+                    'is_resolved' => (bool) $discussion->is_resolved,
+                    'author_name' => (string) ($discussion->author?->name ?? 'Pengguna'),
+                    'author_role' => (string) ($discussion->author?->role ?? 'siswa'),
+                    'is_mine'     => (int) $discussion->user_id === $userId,
+                    'created_at'  => $discussion->created_at ? $discussion->created_at->format('d M Y H:i') : '',
+                ],
+                'replies' => $discussion->topLevelReplies->map($formatReply)->values()->all(),
+            ],
+        ]);
+    }
+
+    /**
+     * PUT /api/v1/student/lms/courses/{course}/discussions/{discussion}
+     */
+    public function updateDiscussion(Request $request, LmsCourse $course, LmsDiscussion $discussion): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student || !$this->isEnrolled($student, $course) || (int) $discussion->course_id !== (int) $course->id || (int) $discussion->user_id !== (int) $request->user()->id) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validated = $request->validate([
+            'title'   => 'required|string|max:300',
+            'content' => 'required|string',
+            'type'    => 'required|in:discussion,question',
+        ]);
+
+        $discussion->update([
+            'title'   => trim($validated['title']),
+            'content' => trim($validated['content']),
+            'type'    => $validated['type'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Topik diskusi berhasil diperbarui.',
+        ]);
+    }
+
+    /**
+     * POST /api/v1/student/lms/courses/{course}/discussions/{discussion}/reply
+     */
+    public function replyDiscussion(Request $request, LmsCourse $course, LmsDiscussion $discussion): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return $this->studentNotFoundResponse();
+        }
+        if (!$this->isEnrolled($student, $course) || (int) $discussion->course_id !== (int) $course->id) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+        if ($discussion->is_locked) {
+            return response()->json(['success' => false, 'message' => 'Diskusi ini sudah dikunci.'], 422);
+        }
+
+        $validated = $request->validate([
+            'content'   => 'required|string',
+            'parent_id' => 'nullable|integer|exists:lms_discussion_replies,id',
+        ]);
+
+        $discussion->replies()->create([
+            'user_id'   => $request->user()->id,
+            'parent_id' => $validated['parent_id'] ?? null,
+            'content'   => trim($validated['content']),
+        ]);
+
+        $discussion->incrementRepliesCount();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Balasan berhasil ditambahkan.',
+        ], 201);
     }
 
     protected function studentNotFoundResponse(): JsonResponse
