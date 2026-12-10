@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\StudentLmsMobileController;
 use App\Http\Controllers\Api\V1\StudentAiMobileController;
 use App\Http\Controllers\Api\V1\StudentAcademicMobileController;
 use App\Http\Controllers\Api\V1\StudentPklMobileController;
+use App\Http\Controllers\Api\V1\StudentUtilityMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -79,6 +80,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/attendance/gps-scan', [AttendanceController::class, 'handleGpsScan']);
         Route::get('/pkl', [StudentPklMobileController::class, 'overview']);
         Route::post('/pkl/log', [StudentPklMobileController::class, 'storeLog']);
+
+        // Tagihan SPP & Kalender Pendidikan
+        Route::get('/billing', [StudentUtilityMobileController::class, 'billing']);
+        Route::get('/calendar', [StudentUtilityMobileController::class, 'calendar']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)

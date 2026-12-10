@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\Grade;
 use App\Models\LmsEnrollment;
+use App\Models\Notification;
 use App\Models\PklPlacement;
 use App\Models\Schedule;
 use App\Models\Semester;
@@ -145,12 +146,17 @@ class StudentMobileController extends Controller
             ] : null,
         ];
 
+        $unreadNotificationsCount = $request->user()
+            ? Notification::where('user_id', $request->user()->id)->where('is_read', false)->count()
+            : 0;
+
         return response()->json([
             'success' => true,
             'data' => [
                 'today_date' => $todayDate,
                 'today_label' => $todayLabel,
                 'academic_year' => $activeYear?->year ? 'TP ' . $activeYear->year : null,
+                'unread_notifications_count' => $unreadNotificationsCount,
                 'student' => $this->formatStudentProfile($student, $currentClassroom?->name),
                 'today_attendance' => $todayAttendance ? $this->formatAttendance($todayAttendance) : null,
                 'monthly_summary' => $monthlySummary,

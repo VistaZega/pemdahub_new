@@ -301,6 +301,7 @@ class DashboardMeetingSummary {
 class StudentDashboardData {
   final String todayLabel;
   final String? academicYear;
+  final int unreadNotificationsCount;
   final StudentProfile student;
   final AttendanceRecord? todayAttendance;
   final AttendanceSummary monthlySummary;
@@ -312,6 +313,7 @@ class StudentDashboardData {
   const StudentDashboardData({
     required this.todayLabel,
     this.academicYear,
+    this.unreadNotificationsCount = 0,
     required this.student,
     this.todayAttendance,
     required this.monthlySummary,
@@ -327,6 +329,8 @@ class StudentDashboardData {
     return StudentDashboardData(
       todayLabel: (json['today_label'] as String?) ?? '',
       academicYear: json['academic_year'] as String?,
+      unreadNotificationsCount:
+          (json['unread_notifications_count'] as num?)?.toInt() ?? 0,
       student: StudentProfile.fromJson(
         (json['student'] as Map<String, dynamic>?) ?? {},
       ),

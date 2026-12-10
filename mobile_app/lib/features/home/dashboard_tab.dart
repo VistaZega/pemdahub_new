@@ -7,9 +7,12 @@ import '../../data/services/student_service.dart';
 import '../academic/cbt_exam_list_screen.dart';
 import '../academic/grades_cbt_screen.dart';
 import '../ai/ai_tutor_screen.dart';
+import '../billing/billing_screen.dart';
+import '../calendar/calendar_screen.dart';
 import '../circle/circle_feed_screen.dart';
 import '../lms/lms_meeting_hub_screen.dart';
 import '../lms/lms_meeting_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../pkl/pkl_screen.dart';
 
 class DashboardTab extends StatefulWidget {
@@ -32,27 +35,29 @@ class DashboardTab extends StatefulWidget {
 
 class _DashboardTabState extends State<DashboardTab> {
   late Future<StudentDashboardData> _future;
+  int _unreadNotificationsCount = 0;
 
   @override
   void initState() {
     super.initState();
-    _future = StudentService.getDashboard();
+    _future = _fetchDashboard();
+  }
+
+  Future<StudentDashboardData> _fetchDashboard() async {
+    final data = await StudentService.getDashboard();
+    if (mounted) {
+      setState(() {
+        _unreadNotificationsCount = data.unreadNotificationsCount;
+      });
+    }
+    return data;
   }
 
   Future<void> _refresh() async {
     setState(() {
-      _future = StudentService.getDashboard();
+      _future = _fetchDashboard();
     });
     await _future;
-  }
-
-  void _showComingSoon(String featureName, String phase) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$featureName akan hadir pada pembaruan $phase.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   @override
@@ -103,6 +108,63 @@ class _DashboardTabState extends State<DashboardTab> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Kalender Pendidikan',
+            onPressed: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CalendarScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.event_note_rounded),
+          ),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Notifikasi',
+                onPressed: () async {
+                  await Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  );
+                  if (mounted) {
+                    _refresh();
+                  }
+                },
+                icon: const Icon(Icons.notifications_none_rounded),
+              ),
+              if (_unreadNotificationsCount > 0)
+                Positioned(
+                  top: 8,
+                  right: 7,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.danger,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        _unreadNotificationsCount > 99
+                            ? '99+'
+                            : '$_unreadNotificationsCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           IconButton(
             tooltip: 'Muat Ulang',
             onPressed: _refresh,
@@ -440,8 +502,13 @@ class _DashboardTabState extends State<DashboardTab> {
                     subtitle: 'Semester aktif',
                     color: AppTheme.primaryLight,
                     icon: Icons.insights_rounded,
-                    onTap: () =>
-                        _showComingSoon('Rincian Nilai & Rapor', 'v1.3'),
+                    onTap: () {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const GradesCbtScreen(initialTab: 0),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -471,7 +538,13 @@ class _DashboardTabState extends State<DashboardTab> {
                         : 'Cek tagihan SPP',
                     color: stats.isPaidOff ? AppTheme.accent : AppTheme.danger,
                     icon: Icons.account_balance_wallet_rounded,
-                    onTap: () => _showComingSoon('Rincian Tagihan SPP', 'v1.3'),
+                    onTap: () {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BillingScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
