@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\StudentExtrasMobileController;
 use App\Http\Controllers\Api\V1\StudentSimLabMobileController;
 use App\Http\Controllers\Api\V1\TeacherAcademicManageMobileController;
 use App\Http\Controllers\Api\V1\TeacherCbtManageMobileController;
+use App\Http\Controllers\Api\V1\TeacherHomeroomAdvisorMobileController;
 use App\Http\Controllers\Api\V1\TeacherLmsAdvancedMobileController;
 use App\Http\Controllers\Api\V1\TeacherLmsManageMobileController;
 use App\Http\Controllers\Api\V1\TeacherMobileController;
@@ -232,6 +233,31 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/grades/store', [TeacherAcademicManageMobileController::class, 'gradesStore']);
         Route::get('/counseling', [TeacherAcademicManageMobileController::class, 'counselingIndex']);
         Route::post('/counseling', [TeacherAcademicManageMobileController::class, 'counselingStore']);
+
+        // Wali Kelas (Rapor, Dispensasi CBT, Monitoring LMS, Tagihan Siswa)
+        Route::get('/homeroom/report-cards', [TeacherHomeroomAdvisorMobileController::class, 'reportCards']);
+        Route::post('/homeroom/report-cards/generate', [TeacherHomeroomAdvisorMobileController::class, 'generateReportCards']);
+        Route::get('/homeroom/report-cards/{reportCard}', [TeacherHomeroomAdvisorMobileController::class, 'showReportCard']);
+        Route::put('/homeroom/report-cards/{reportCard}', [TeacherHomeroomAdvisorMobileController::class, 'updateReportCardNotes']);
+        Route::post('/homeroom/report-cards/{reportCard}/finalize', [TeacherHomeroomAdvisorMobileController::class, 'finalizeReportCard']);
+        Route::post('/homeroom/report-cards/{reportCard}/publish', [TeacherHomeroomAdvisorMobileController::class, 'publishReportCard']);
+
+        Route::get('/homeroom/cbt-dispensations', [TeacherHomeroomAdvisorMobileController::class, 'cbtDispensations']);
+        Route::post('/homeroom/cbt-dispensations/exams/{exam}/students/{student}/grant', [TeacherHomeroomAdvisorMobileController::class, 'grantCbtDispensation']);
+        Route::post('/homeroom/cbt-dispensations/exams/{exam}/students/{student}/revoke', [TeacherHomeroomAdvisorMobileController::class, 'revokeCbtDispensation']);
+
+        Route::get('/homeroom/lms', [TeacherHomeroomAdvisorMobileController::class, 'homeroomLms']);
+        Route::post('/homeroom/lms/motivate', [TeacherHomeroomAdvisorMobileController::class, 'sendHomeroomMotivation']);
+
+        Route::get('/homeroom/billings', [TeacherHomeroomAdvisorMobileController::class, 'studentBillings']);
+
+        // Pembina Ekstrakurikuler
+        Route::get('/extracurriculars', [TeacherHomeroomAdvisorMobileController::class, 'extracurriculars']);
+        Route::get('/extracurriculars/{extracurricular}', [TeacherHomeroomAdvisorMobileController::class, 'showExtracurricular']);
+        Route::post('/extracurriculars/members/{member}/approve', [TeacherHomeroomAdvisorMobileController::class, 'approveExtracurricularMember']);
+        Route::delete('/extracurriculars/members/{member}', [TeacherHomeroomAdvisorMobileController::class, 'removeExtracurricularMember']);
+        Route::post('/extracurriculars/{extracurricular}/activities', [TeacherHomeroomAdvisorMobileController::class, 'addExtracurricularActivity']);
+        Route::post('/extracurriculars/members/{member}/grade', [TeacherHomeroomAdvisorMobileController::class, 'gradeExtracurricularMember']);
     });
 
     // Parent Mobile App (Mode Orang Tua / Wali)

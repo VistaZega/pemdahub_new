@@ -849,4 +849,191 @@ class TeacherService {
       '/teacher/lms/courses/$courseId/discussions/$discussionId',
     );
   }
+
+  // ===========================================================================
+  // FASE 3: WALI KELAS (RAPOR, DISPENSASI CBT, LMS WALI KELAS, TAGIHAN)
+  // ===========================================================================
+
+  static Future<Map<String, dynamic>> getHomeroomReportCards({
+    int? classroomId,
+    int? semesterId,
+    String? status,
+  }) async {
+    final params = <String>[];
+    if (classroomId != null) params.add('classroom_id=$classroomId');
+    if (semesterId != null) params.add('semester_id=$semesterId');
+    if (status != null && status.isNotEmpty) params.add('status=$status');
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    final res = await ApiClient.get('/teacher/homeroom/report-cards$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> generateHomeroomReportCards({
+    required int classroomId,
+    required int semesterId,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/report-cards/generate',
+      body: {
+        'classroom_id': classroomId,
+        'semester_id': semesterId,
+      },
+    );
+    return (res['message'] as String?) ?? 'Rapor berhasil digenerate.';
+  }
+
+  static Future<Map<String, dynamic>> getHomeroomReportCardDetail(int id) async {
+    final res = await ApiClient.get('/teacher/homeroom/report-cards/$id');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> updateReportCardNotes(int id, String notes) async {
+    final res = await ApiClient.put(
+      '/teacher/homeroom/report-cards/$id',
+      body: {'teacher_notes': notes.trim()},
+    );
+    return (res['message'] as String?) ?? 'Catatan berhasil disimpan.';
+  }
+
+  static Future<String> finalizeReportCard(int id) async {
+    final res = await ApiClient.post('/teacher/homeroom/report-cards/$id/finalize');
+    return (res['message'] as String?) ?? 'Rapor difinalisasi.';
+  }
+
+  static Future<String> publishReportCard(int id) async {
+    final res = await ApiClient.post('/teacher/homeroom/report-cards/$id/publish');
+    return (res['message'] as String?) ?? 'Rapor dipublish.';
+  }
+
+  static Future<Map<String, dynamic>> getCbtDispensations({
+    int? classroomId,
+    int? examId,
+  }) async {
+    final params = <String>[];
+    if (classroomId != null) params.add('classroom_id=$classroomId');
+    if (examId != null) params.add('exam_id=$examId');
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    final res = await ApiClient.get('/teacher/homeroom/cbt-dispensations$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> grantCbtDispensation({
+    required int examId,
+    required int studentId,
+    String? reason,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/cbt-dispensations/exams/$examId/students/$studentId/grant',
+      body: {
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+    );
+    return (res['message'] as String?) ?? 'Dispensasi diberikan.';
+  }
+
+  static Future<String> revokeCbtDispensation({
+    required int examId,
+    required int studentId,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/cbt-dispensations/exams/$examId/students/$studentId/revoke',
+    );
+    return (res['message'] as String?) ?? 'Dispensasi dicabut.';
+  }
+
+  static Future<Map<String, dynamic>> getHomeroomLms({int? classroomId}) async {
+    final q = classroomId != null ? '?classroom_id=$classroomId' : '';
+    final res = await ApiClient.get('/teacher/homeroom/lms$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> sendHomeroomMotivation({
+    required int studentId,
+    required String type,
+    required String message,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/lms/motivate',
+      body: {
+        'student_id': studentId,
+        'type': type,
+        'message': message.trim(),
+      },
+    );
+    return (res['message'] as String?) ?? 'Pesan terkirim.';
+  }
+
+  static Future<Map<String, dynamic>> getHomeroomBillings({int? classroomId}) async {
+    final q = classroomId != null ? '?classroom_id=$classroomId' : '';
+    final res = await ApiClient.get('/teacher/homeroom/billings$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  // ===========================================================================
+  // FASE 3: PEMBINA EKSTRAKURIKULER
+  // ===========================================================================
+
+  static Future<List<Map<String, dynamic>>> getTeacherExtracurriculars() async {
+    final res = await ApiClient.get('/teacher/extracurriculars');
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return ((data['units'] as List?) ?? const [])
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
+  }
+
+  static Future<Map<String, dynamic>> getTeacherExtracurricularDetail(int id) async {
+    final res = await ApiClient.get('/teacher/extracurriculars/$id');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> approveExtracurricularMember(int memberId) async {
+    final res = await ApiClient.post('/teacher/extracurriculars/members/$memberId/approve');
+    return (res['message'] as String?) ?? 'Anggota disetujui.';
+  }
+
+  static Future<String> removeExtracurricularMember(int memberId) async {
+    final res = await ApiClient.delete('/teacher/extracurriculars/members/$memberId');
+    return (res['message'] as String?) ?? 'Anggota dihapus.';
+  }
+
+  static Future<String> addExtracurricularActivity({
+    required int extracurricularId,
+    required String title,
+    required String activityDate,
+    String? location,
+    String? description,
+    bool broadcastToSpace = false,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/extracurriculars/$extracurricularId/activities',
+      body: {
+        'title': title.trim(),
+        'activity_date': activityDate,
+        if (location != null && location.trim().isNotEmpty) 'location': location.trim(),
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+        'broadcast_to_space': broadcastToSpace,
+      },
+    );
+    return (res['message'] as String?) ?? 'Aktivitas disimpan.';
+  }
+
+  static Future<String> gradeExtracurricularMember({
+    required int memberId,
+    required double finalScore,
+    double? attendanceScore,
+    String? gradeDescription,
+    bool issueCertificate = true,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/extracurriculars/members/$memberId/grade',
+      body: {
+        'final_score': finalScore,
+        if (attendanceScore != null) 'attendance_score': attendanceScore,
+        if (gradeDescription != null && gradeDescription.trim().isNotEmpty)
+          'grade_description': gradeDescription.trim(),
+        'issue_certificate': issueCertificate,
+      },
+    );
+    return (res['message'] as String?) ?? 'Nilai berhasil disimpan.';
+  }
 }

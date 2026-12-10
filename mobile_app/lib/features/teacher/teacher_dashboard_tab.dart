@@ -14,7 +14,9 @@ import '../simlab/simlab_gallery_screen.dart';
 import 'teacher_cbt_screen.dart';
 import 'teacher_counseling_screen.dart';
 import 'teacher_course_manage_screen.dart';
+import 'teacher_extracurricular_screen.dart';
 import 'teacher_grades_screen.dart';
+import 'teacher_homeroom_screen.dart';
 import 'teacher_mentoring_screen.dart';
 
 class TeacherDashboardTab extends StatefulWidget {
@@ -433,6 +435,28 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                   onTap: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
                       builder: (_) => const TeacherCounselingScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.school_rounded,
+                  label: 'Wali Kelas',
+                  color: const Color(0xFF1D4ED8),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherHomeroomScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _pill(
+                  icon: Icons.sports_soccer_rounded,
+                  label: 'Pembina Ekskul',
+                  color: const Color(0xFF059669),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeacherExtracurricularScreen(),
                     ),
                   ),
                 ),

@@ -12,7 +12,9 @@ import '../reputation/hall_of_fame_screen.dart';
 import '../simlab/simlab_gallery_screen.dart';
 import 'teacher_cbt_screen.dart';
 import 'teacher_counseling_screen.dart';
+import 'teacher_extracurricular_screen.dart';
 import 'teacher_grades_screen.dart';
+import 'teacher_homeroom_screen.dart';
 import 'teacher_mentoring_screen.dart';
 
 class TeacherProfileTab extends StatelessWidget {
@@ -177,6 +179,24 @@ class TeacherProfileTab extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(builder: (_) => const TeacherMentoringScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.school_rounded, color: Color(0xFF1D4ED8)),
+                  title: const Text('Wali Kelas (Rapor, Dispensasi, LMS, Tagihan)'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherHomeroomScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.sports_soccer_rounded, color: Color(0xFF059669)),
+                  title: const Text('Pembina Ekstrakurikuler'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const TeacherExtracurricularScreen()),
                   ),
                 ),
                 const Divider(height: 1),
