@@ -11,6 +11,8 @@ use App\Http\Controllers\Api\V1\StudentAiMobileController;
 use App\Http\Controllers\Api\V1\StudentAcademicMobileController;
 use App\Http\Controllers\Api\V1\StudentPklMobileController;
 use App\Http\Controllers\Api\V1\StudentUtilityMobileController;
+use App\Http\Controllers\Api\V1\StudentCounselingMobileController;
+use App\Http\Controllers\Api\V1\StudentFinalProjectMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -84,6 +86,17 @@ Route::middleware('auth:sanctum')->group(function () {
         // Tagihan SPP & Kalender Pendidikan
         Route::get('/billing', [StudentUtilityMobileController::class, 'billing']);
         Route::get('/calendar', [StudentUtilityMobileController::class, 'calendar']);
+
+        // Konseling BK & Prestasi Siswa
+        Route::get('/counseling', [StudentCounselingMobileController::class, 'overview']);
+        Route::post('/achievements', [StudentCounselingMobileController::class, 'storeAchievement']);
+
+        // Tugas Akhir (Penelitian SMA & Project SMK)
+        Route::get('/final-project', [StudentFinalProjectMobileController::class, 'overview']);
+        Route::post('/final-project/propose', [StudentFinalProjectMobileController::class, 'propose']);
+        Route::post('/final-project/revise', [StudentFinalProjectMobileController::class, 'revise']);
+        Route::post('/final-project/log', [StudentFinalProjectMobileController::class, 'storeLog']);
+        Route::get('/final-project/archive', [StudentFinalProjectMobileController::class, 'archive']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)
