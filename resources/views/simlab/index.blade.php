@@ -46,84 +46,11 @@
 </head>
 @php
     $isInstructor = auth()->check() && (auth()->user()->teacher || auth()->user()->isAdmin());
-    $vTag = '?v=20261127e';
+    $vTag = '?v=20261210a';
 
-    $engineUrls = [
-        'gasoline_engine'        => asset('simlab-engines/mesin-4tak-2tak.html') . $vTag,
-        'beam_load'              => asset('simlab-engines/teknik-gambar-bangunan.html') . $vTag,
-        'subnetting'             => asset('simlab-engines/tkj-jaringan.html') . $vTag,
-        'physics_motion'         => asset('simlab-engines/fisika-gerak-gaya.html') . $vTag,
-        'biology_cell'           => asset('simlab-engines/biologi-pembelahan-sel.html') . $vTag,
-        'math_statistics'        => asset('simlab-engines/matematika-statistika.html') . $vTag,
-        'sociology_dynamics'     => asset('simlab-engines/sosiologi-dinamika-sosial.html') . $vTag,
-        'language_syntax'        => asset('simlab-engines/bahasa-struktur-kalimat.html') . $vTag,
-        'chem_ph'                => asset('simlab-engines/kimia-asam-basa-ph.html') . $vTag,
-        'bio_photosynthesis'     => asset('simlab-engines/biologi-fotosintesis.html') . $vTag,
-        'physics_parabola'       => asset('simlab-engines/fisika-gerak-parabola.html') . $vTag,
-        'math_trigonometry'      => asset('simlab-engines/matematika-trigonometri.html') . $vTag,
-        'econ_market'            => asset('simlab-engines/ekonomi-pasar-keseimbangan.html') . $vTag,
-        'physics_wave'           => asset('simlab-engines/ipa-gelombang-bunyi.html') . $vTag,
-        'bio_blood'              => asset('simlab-engines/bio-peredaran-darah.html') . $vTag,
-        'physics_archimedes'     => asset('simlab-engines/fisika-archimedes-apung.html') . $vTag,
-        'chem_atom'              => asset('simlab-engines/kimia-struktur-atom.html') . $vTag,
-        'ipa_greenhouse'         => asset('simlab-engines/ipa-efek-rumah-kaca.html') . $vTag,
-        'olympiad_5'             => asset('simlab-engines/olimpiade-5-soal.html') . $vTag,
-        'chemical_reaction'      => asset('simlab-engines/kimia-reaksi-laju.html') . $vTag,
-        'quadratic_graph'        => asset('simlab-engines/matematika-kuadrat-parabola.html') . $vTag,
-        'ohm_law'                => asset('simlab-engines/fisika-hukum-ohm-rangkaian.html') . $vTag,
-        'logic_gate'             => asset('simlab-engines/informatika-gerbang-logika.html') . $vTag,
-        'physics_doppler'        => asset('simlab-engines/fisika-efek-doppler.html') . $vTag,
-        'physics_pulley'         => asset('simlab-engines/fisika-katrol-usaha.html') . $vTag,
-        'chem_stoichiometry'     => asset('simlab-engines/kimia-stoikiometri-pembatas.html') . $vTag,
-        'math_probability'       => asset('simlab-engines/matematika-peluang-kombinasi.html') . $vTag,
-        'ptn_speed'              => asset('simlab-engines/ptn-soal-cepat.html') . $vTag,
-        'ipa_renewable'          => asset('simlab-engines/ipa-energi-terbarukan.html') . $vTag,
-        'bio_genetics'           => asset('simlab-engines/biologi-genetika-mendel.html') . $vTag,
-        'math_transform'         => asset('simlab-engines/matematika-transformasi-geometri.html') . $vTag,
-        'vokasi_plc'             => asset('simlab-engines/vokasi-otomasi-relay.html') . $vTag,
-        'econ_compound'          => asset('simlab-engines/ekonomi-bunga-majemuk.html') . $vTag,
-        'physics_optics'         => asset('simlab-engines/fisika-optika-lensa.html') . $vTag,
-        'physics_elevator'       => asset('simlab-engines/fisika-newton-lift.html') . $vTag,
-        'physics_electric_field' => asset('simlab-engines/fisika-medan-listrik.html') . $vTag,
-        'bio_osmosis'            => asset('simlab-engines/biologi-osmosis-sel.html') . $vTag,
-        'bio_nervous'            => asset('simlab-engines/biologi-sistem-saraf.html') . $vTag,
-        'math_integral'          => asset('simlab-engines/matematika-integral-riemann.html') . $vTag,
-        'math_trig_circle'       => asset('simlab-engines/matematika-trigonometri-interaktif.html') . $vTag,
-        'vokasi_lan_topo'        => asset('simlab-engines/vokasi-jaringan-lan.html') . $vTag,
-        'vokasi_cad_dpib'        => asset('simlab-engines/vokasi-cad-denah.html') . $vTag,
-        'econ_inflation'         => asset('simlab-engines/ips-inflasi-deflasi.html') . $vTag,
-        'ptn_speed_advanced'     => asset('simlab-engines/ptn-soal-cepat-lanjutan.html') . $vTag,
-        'physics_pendulum'       => asset('simlab-engines/fisika-bandul-harmonik.html') . $vTag,
-        'physics_calorimetry'    => asset('simlab-engines/fisika-asas-black-kalor.html') . $vTag,
-        'chem_titration'         => asset('simlab-engines/kimia-titrasi-asam-basa.html') . $vTag,
-        'bio_enzyme'             => asset('simlab-engines/biologi-enzim-katalase.html') . $vTag,
-        'math_derivative'        => asset('simlab-engines/matematika-turunan-garis-singgung.html') . $vTag,
-        'math_sequences'         => asset('simlab-engines/matematika-barisan-deret.html') . $vTag,
-        'vokasi_caliper'         => asset('simlab-engines/vokasi-jangka-sorong-mikrometer.html') . $vTag,
-        'geo_tectonics'          => asset('simlab-engines/ips-tektonik-gempa.html') . $vTag,
-        'physics_faraday'        => asset('simlab-engines/fisika-induksi-faraday.html') . $vTag,
-        'physics_pascal'         => asset('simlab-engines/fisika-tekanan-hidrolik.html') . $vTag,
-        'chem_voltaic'           => asset('simlab-engines/kimia-sel-volta.html') . $vTag,
-        'bio_respiration'        => asset('simlab-engines/biologi-pernapasan-paru.html') . $vTag,
-        'math_linear_prog'       => asset('simlab-engines/matematika-program-linear.html') . $vTag,
-        'math_vectors'           => asset('simlab-engines/matematika-vektor-2d.html') . $vTag,
-        'vokasi_electronics'     => asset('simlab-engines/vokasi-elektronika-komponen.html') . $vTag,
-        'vokasi_gears'           => asset('simlab-engines/vokasi-transmisi-gear.html') . $vTag,
-        'econ_accounting'        => asset('simlab-engines/ips-persamaan-akuntansi.html') . $vTag,
-        'ptn_reasoning'          => asset('simlab-engines/ptn-penalaran-umum-hots.html') . $vTag,
-        'physics_kepler'         => asset('simlab-engines/fisika-orbit-kepler.html') . $vTag,
-        'physics_thermo_pv'      => asset('simlab-engines/fisika-termodinamika-pv.html') . $vTag,
-        'physics_bernoulli'      => asset('simlab-engines/fisika-fluida-bernoulli.html') . $vTag,
-        'physics_collision'      => asset('simlab-engines/fisika-momentum-tumbukan.html') . $vTag,
-        'physics_quantum_decay'  => asset('simlab-engines/fisika-kuantum-radioaktif.html') . $vTag,
-        'bio_protein_synthesis'  => asset('simlab-engines/biologi-sintesis-protein.html') . $vTag,
-        'chem_equilibrium'       => asset('simlab-engines/kimia-kesetimbangan-lechatelier.html') . $vTag,
-        'chem_vsepr'             => asset('simlab-engines/kimia-bentuk-molekul-vsepr.html') . $vTag,
-        'math_exp_matrix'        => asset('simlab-engines/matematika-eksponen-logaritma-matriks.html') . $vTag,
-        'ptn_spatial_3d'         => asset('simlab-engines/ptn-spasial-figural-3d.html') . $vTag,
-        'lang_indo_discourse'    => asset('simlab-engines/ips-literasi-wacana-snbt.html') . $vTag,
-        'lang_english_snbt'      => asset('simlab-engines/ips-literasi-inggris-snbt.html') . $vTag,
-    ];
+    $engineUrls = collect(\App\Models\VirtualLab::getEngineFileMap())
+        ->map(fn ($file) => asset('simlab-engines/' . $file) . $vTag)
+        ->all();
 
     $rooms = [
         'fisika' => [
@@ -217,6 +144,7 @@
             'description'      => $lab->description,
             'icon'             => $lab->icon ?? 'fa-flask',
             'accent_color'     => $lab->accent_color ?? '#0284c7',
+            'is_visual_board'  => str_starts_with((string) $lab->engine_type, 'vb_'),
             'sop_steps'        => is_array($lab->sop_steps) ? $lab->sop_steps : [],
             'engine_url'       => $engineUrls[$lab->engine_type] ?? null,
             'custom_html'      => $lab->engine_type === 'ai_custom_html' ? $lab->custom_html : null,
@@ -468,6 +396,7 @@
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-[11px] font-semibold text-slate-500 truncate" x-text="lab.subject_name"></span>
                                         <div class="flex items-center gap-1.5 shrink-0">
+                                            <span x-show="lab.is_visual_board" class="font-mono-lab text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">VISUAL BOARD</span>
                                             <span x-show="isMastered(lab.slug)" class="font-mono-lab text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">✓ TUNTAS</span>
                                             <span x-show="selectedLab && selectedLab.id === lab.id" class="font-mono-lab text-[10px] font-bold text-sky-700">● AKTIF</span>
                                         </div>

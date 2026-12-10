@@ -41,6 +41,111 @@ class VirtualLab extends Model
     }
 
     /**
+     * Peta terpusat seluruh file HTML5 Simulator Engine (74 lab standar + 6 Visual Lab Boards).
+     */
+    public static function getEngineFileMap(): array
+    {
+        return [
+            // Visual-First Multi-Panel Boards (SimLab v2)
+            'vb_shm_6panel'          => 'vb-shm-6panel.html',
+            'vb_optics_6panel'       => 'vb-optics-6panel.html',
+            'vb_fluids_6panel'       => 'vb-fluids-6panel.html',
+            'vb_mechanics_board'     => 'vb-mechanics-board.html',
+            'vb_electronics_board'   => 'vb-electronics-board.html',
+            'vb_math_visual_board'   => 'vb-math-visual-board.html',
+            // Simulator Standar PembdaHUB
+            'gasoline_engine'        => 'mesin-4tak-2tak.html',
+            'beam_load'              => 'teknik-gambar-bangunan.html',
+            'subnetting'             => 'tkj-jaringan.html',
+            'physics_motion'         => 'fisika-gerak-gaya.html',
+            'biology_cell'           => 'biologi-pembelahan-sel.html',
+            'math_statistics'        => 'matematika-statistika.html',
+            'sociology_dynamics'     => 'sosiologi-dinamika-sosial.html',
+            'language_syntax'        => 'bahasa-struktur-kalimat.html',
+            'chem_ph'                => 'kimia-asam-basa-ph.html',
+            'bio_photosynthesis'     => 'biologi-fotosintesis.html',
+            'physics_parabola'       => 'fisika-gerak-parabola.html',
+            'math_trigonometry'      => 'matematika-trigonometri.html',
+            'econ_market'            => 'ekonomi-pasar-keseimbangan.html',
+            'physics_wave'           => 'ipa-gelombang-bunyi.html',
+            'bio_blood'              => 'bio-peredaran-darah.html',
+            'physics_archimedes'     => 'fisika-archimedes-apung.html',
+            'chem_atom'              => 'kimia-struktur-atom.html',
+            'ipa_greenhouse'         => 'ipa-efek-rumah-kaca.html',
+            'olympiad_5'             => 'olimpiade-5-soal.html',
+            'chemical_reaction'      => 'kimia-reaksi-laju.html',
+            'quadratic_graph'        => 'matematika-kuadrat-parabola.html',
+            'ohm_law'                => 'fisika-hukum-ohm-rangkaian.html',
+            'logic_gate'             => 'informatika-gerbang-logika.html',
+            'physics_doppler'        => 'fisika-efek-doppler.html',
+            'physics_pulley'         => 'fisika-katrol-usaha.html',
+            'chem_stoichiometry'     => 'kimia-stoikiometri-pembatas.html',
+            'math_probability'       => 'matematika-peluang-kombinasi.html',
+            'ptn_speed'              => 'ptn-soal-cepat.html',
+            'ipa_renewable'          => 'ipa-energi-terbarukan.html',
+            'bio_genetics'           => 'biologi-genetika-mendel.html',
+            'math_transform'         => 'matematika-transformasi-geometri.html',
+            'vokasi_plc'             => 'vokasi-otomasi-relay.html',
+            'econ_compound'          => 'ekonomi-bunga-majemuk.html',
+            'physics_optics'         => 'fisika-optika-lensa.html',
+            'physics_elevator'       => 'fisika-newton-lift.html',
+            'physics_electric_field' => 'fisika-medan-listrik.html',
+            'bio_osmosis'            => 'biologi-osmosis-sel.html',
+            'bio_nervous'            => 'biologi-sistem-saraf.html',
+            'math_integral'          => 'matematika-integral-riemann.html',
+            'math_trig_circle'       => 'matematika-trigonometri-interaktif.html',
+            'vokasi_lan_topo'        => 'vokasi-jaringan-lan.html',
+            'vokasi_cad_dpib'        => 'vokasi-cad-denah.html',
+            'econ_inflation'         => 'ips-inflasi-deflasi.html',
+            'ptn_speed_advanced'     => 'ptn-soal-cepat-lanjutan.html',
+            'physics_pendulum'       => 'fisika-bandul-harmonik.html',
+            'physics_calorimetry'    => 'fisika-asas-black-kalor.html',
+            'chem_titration'         => 'kimia-titrasi-asam-basa.html',
+            'bio_enzyme'             => 'biologi-enzim-katalase.html',
+            'math_derivative'        => 'matematika-turunan-garis-singgung.html',
+            'math_sequences'         => 'matematika-barisan-deret.html',
+            'vokasi_caliper'         => 'vokasi-jangka-sorong-mikrometer.html',
+            'geo_tectonics'          => 'ips-tektonik-gempa.html',
+            'physics_faraday'        => 'fisika-induksi-faraday.html',
+            'physics_pascal'         => 'fisika-tekanan-hidrolik.html',
+            'chem_voltaic'           => 'kimia-sel-volta.html',
+            'bio_respiration'        => 'biologi-pernapasan-paru.html',
+            'math_linear_prog'       => 'matematika-program-linear.html',
+            'math_vectors'           => 'matematika-vektor-2d.html',
+            'vokasi_electronics'     => 'vokasi-elektronika-komponen.html',
+            'vokasi_gears'           => 'vokasi-transmisi-gear.html',
+            'econ_accounting'        => 'ips-persamaan-akuntansi.html',
+            'ptn_reasoning'          => 'ptn-penalaran-umum-hots.html',
+            'physics_kepler'         => 'fisika-orbit-kepler.html',
+            'physics_thermo_pv'      => 'fisika-termodinamika-pv.html',
+            'physics_bernoulli'      => 'fisika-fluida-bernoulli.html',
+            'physics_collision'      => 'fisika-momentum-tumbukan.html',
+            'physics_quantum_decay'  => 'fisika-kuantum-radioaktif.html',
+            'bio_protein_synthesis'  => 'biologi-sintesis-protein.html',
+            'chem_equilibrium'       => 'kimia-kesetimbangan-lechatelier.html',
+            'chem_vsepr'             => 'kimia-bentuk-molekul-vsepr.html',
+            'math_exp_matrix'        => 'matematika-eksponen-logaritma-matriks.html',
+            'ptn_spatial_3d'         => 'ptn-spasial-figural-3d.html',
+            'lang_indo_discourse'    => 'ips-literasi-wacana-snbt.html',
+            'lang_english_snbt'      => 'ips-literasi-inggris-snbt.html',
+        ];
+    }
+
+    public function getIsVisualBoardAttribute(): bool
+    {
+        return str_starts_with((string) $this->engine_type, 'vb_');
+    }
+
+    public function getEngineUrlAttribute(): ?string
+    {
+        $map = static::getEngineFileMap();
+        if (!isset($map[$this->engine_type])) {
+            return null;
+        }
+        return url('simlab-engines/' . $map[$this->engine_type]) . '?v=20261210a';
+    }
+
+    /**
      * Pengelompokan standar berdasarkan Rumpun Ilmu / Jenis Laboratorium.
      */
     public function getDisciplineKeyAttribute(): string
@@ -56,10 +161,10 @@ class VirtualLab extends Model
         if (in_array($eng, ['olympiad_5', 'ptn_speed', 'ptn_speed_advanced', 'ptn_reasoning', 'ptn_spatial_3d'])) {
             return 'olimpiade';
         }
-        if (in_array($eng, ['gasoline_engine', 'beam_load', 'subnetting', 'logic_gate', 'vokasi_plc', 'vokasi_lan_topo', 'vokasi_cad_dpib', 'vokasi_caliper', 'vokasi_electronics', 'vokasi_gears'])) {
+        if (in_array($eng, ['gasoline_engine', 'beam_load', 'subnetting', 'logic_gate', 'vokasi_plc', 'vokasi_lan_topo', 'vokasi_cad_dpib', 'vokasi_caliper', 'vokasi_electronics', 'vokasi_gears', 'vb_electronics_board'])) {
             return 'vokasi';
         }
-        if (in_array($eng, ['quadratic_graph', 'math_statistics', 'math_trigonometry', 'math_probability', 'math_transform', 'math_integral', 'math_trig_circle', 'math_derivative', 'math_sequences', 'math_linear_prog', 'math_vectors', 'math_exp_matrix'])) {
+        if (in_array($eng, ['quadratic_graph', 'math_statistics', 'math_trigonometry', 'math_probability', 'math_transform', 'math_integral', 'math_trig_circle', 'math_derivative', 'math_sequences', 'math_linear_prog', 'math_vectors', 'math_exp_matrix', 'vb_math_visual_board'])) {
             return 'matematika';
         }
         if (in_array($eng, ['chemical_reaction', 'chem_ph', 'chem_atom', 'chem_stoichiometry', 'chem_titration', 'chem_voltaic', 'chem_equilibrium', 'chem_vsepr', 'biology_cell', 'bio_photosynthesis', 'bio_blood', 'bio_genetics', 'bio_osmosis', 'bio_nervous', 'bio_enzyme', 'bio_respiration', 'bio_protein_synthesis'])) {
@@ -68,7 +173,7 @@ class VirtualLab extends Model
         if (in_array($eng, ['sociology_dynamics', 'language_syntax', 'lang_indo_discourse', 'lang_english_snbt', 'econ_market', 'econ_compound', 'econ_inflation', 'econ_accounting', 'geo_tectonics'])) {
             return 'ips_bahasa';
         }
-        if (in_array($eng, ['physics_motion', 'physics_parabola', 'physics_wave', 'physics_archimedes', 'physics_doppler', 'physics_pulley', 'physics_optics', 'physics_elevator', 'physics_electric_field', 'physics_pendulum', 'physics_calorimetry', 'physics_faraday', 'physics_pascal', 'physics_kepler', 'physics_thermo_pv', 'physics_bernoulli', 'physics_collision', 'physics_quantum_decay', 'ipa_greenhouse', 'ipa_renewable', 'ohm_law'])) {
+        if (in_array($eng, ['physics_motion', 'physics_parabola', 'physics_wave', 'physics_archimedes', 'physics_doppler', 'physics_pulley', 'physics_optics', 'physics_elevator', 'physics_electric_field', 'physics_pendulum', 'physics_calorimetry', 'physics_faraday', 'physics_pascal', 'physics_kepler', 'physics_thermo_pv', 'physics_bernoulli', 'physics_collision', 'physics_quantum_decay', 'ipa_greenhouse', 'ipa_renewable', 'ohm_law', 'vb_shm_6panel', 'vb_optics_6panel', 'vb_fluids_6panel', 'vb_mechanics_board'])) {
             return 'fisika';
         }
 
@@ -620,6 +725,76 @@ class VirtualLab extends Model
                 'options'     => ['Text 2 completely rejects all medical benefits described in Text 1', 'Text 2 qualifies Text 1\'s optimism by adding an ethical-accuracy condition', 'Text 2 repeats the exact same clinical data without new arguments', 'Text 2 proves that doctors are no longer needed'],
                 'answer_idx'  => 1,
                 'solution'    => 'Frasa konsesif "While algorithmic triage saves valuable minutes..." mengakui manfaat dari Text 1 sebelum menambahkan syarat kehati-hatian (qualified support/caveat).',
+            ],
+            'vb_shm_6panel' => [
+                'law'         => '6 Hukum Utama Getaran Harmonis Sederhana (SHM)',
+                'theory'      => 'Getaran harmonis sederhana memproyeksikan gerak melingkar beraturan menjadi osilasi sinus. Di titik setimbang (x = 0) energi kinetik dan kelajuan bernilai maksimum, sedangkan di titik balik (±A) percepatan pemulih dan energi potensial bernilai maksimum.',
+                'formula'     => 'x = A cos(ωt + φ)  |  v_max = Aω  |  a = −ω²x  |  E = ½kA²',
+                'variables'   => 'A = amplitudo (m), ω = frekuensi sudut (rad/s), φ = fase awal (rad), k = konstanta pegas (N/m)',
+                'challenge_q' => 'Dua pegas identik masing-masing berkonstanta k = 40 N/m disusun secara PARALEL lalu diberi beban yang sama dengan susunan SERI-nya. Bagaimana perbandingan konstanta pegas total paralel (kp) terhadap seri (ks)?',
+                'options'     => ['kp = 2 × ks', 'kp = 4 × ks', 'kp = 0.5 × ks', 'kp sama besar dengan ks'],
+                'answer_idx'  => 1,
+                'solution'    => 'Pada susunan paralel kp = k + k = 80 N/m, sedangkan susunan seri ks = k/2 = 20 N/m. Maka kp = 4 × ks (sehingga frekuensi getarnya 2× lebih cepat).',
+            ],
+            'vb_optics_6panel' => [
+                'law'         => 'Hukum Snellius, Pemantulan Total (TIR), Difraksi & Lensa Tipis',
+                'theory'      => 'Cahaya membelok saat berpindah medium (pembiasan) dan terpantul sempurna di dalam serat optik jika sudut datangnya melampaui sudut kritis θc = arcsin(n₂/n₁). Lensa cembung memfokuskan sinar ke titik fokus nyata, sedangkan lensa cekung menyebarkan sinar.',
+                'formula'     => 'n₁ sin θ₁ = n₂ sin θ₂  |  sin θc = n₂/n₁  |  1/f = 1/s + 1/s\'',
+                'variables'   => 'n = indeks bias medium, θc = sudut kritis TIR (°), a = lebar celah difraksi (μm), f = jarak fokus (mm)',
+                'challenge_q' => 'Mengapa berkas sinar laser di dalam kabel serat optik tidak keluar menembus selubung luar meskipun kabel dibengkokkan perlahan?',
+                'options'     => [
+                    'Karena serat optik dilapisi cat cermin perak di dalamnya',
+                    'Karena sudut datang di batas inti-selubung selalu lebih besar daripada sudut kritis (TIR)',
+                    'Karena kecepatan cahaya berhenti di dalam kaca',
+                    'Karena cahaya mengalami difraksi celah tunggal',
+                ],
+                'answer_idx'  => 1,
+                'solution'    => 'Inti kaca memiliki indeks bias lebih tinggi daripada selubung luar; saat sudut datang melebihi sudut kritis θc, terjadi Pemantulan Internal Sempurna (Total Internal Reflection) berulang tanpa bocor.',
+            ],
+            'vb_fluids_6panel' => [
+                'law'         => 'Kontinuitas, Bernoulli, Archimedes & Hukum Pascal',
+                'theory'      => 'Dalam fluida tak termampatkan, penyempitan penampang pipa mempercepat laju aliran (A₁v₁ = A₂v₂) dan menurunkan tekanan statisnya (Bernoulli). Sementara pada fluida diam, gaya apung sebanding dengan berat fluida yang dipindahkan (Archimedes) dan tekanan diteruskan merata (Pascal).',
+                'formula'     => 'A₁v₁ = A₂v₂  |  P + ½ρv² = konstan  |  F_A = ρgV_celup  |  F₁/A₁ = F₂/A₂',
+                'variables'   => 'U = laju aliran (m/s), ρ = massa jenis fluida (kg/m³), A = luas penampang (m²), P = tekanan (Pa)',
+                'challenge_q' => 'Air mengalir di pipa lebar dengan kecepatan 2 m/s lalu masuk ke penyempitan pipa Venturi yang luas penampangnya 1/3 kali semula. Berapa kelajuan air di bagian sempit dan bagaimana tekanannya?',
+                'options'     => [
+                    'Kecepatan turun jadi 0,67 m/s dan tekanan naik',
+                    'Kecepatan tetap 2 m/s dan tekanan sama',
+                    'Kecepatan naik menjadi 6 m/s dan tekanan statis di pipa sempit turun',
+                    'Kecepatan naik menjadi 6 m/s dan tekanan ikut naik',
+                ],
+                'answer_idx'  => 2,
+                'solution'    => 'Dari kontinuitas A₁v₁ = A₂v₂, v₂ = 3 × 2 = 6 m/s. Sesuai hukum Bernoulli (P + ½ρv² konstan), kenaikan laju v₂ di leher sempit membuat tekanan statis P₂ turun.',
+            ],
+            'vb_mechanics_board' => [
+                'law'         => 'Kinematika GLB, Hukum II Newton, Momentum, Usaha & Energi Mekanik',
+                'theory'      => 'Enam besaran inti mekanika saling terhubung langsung: gaya F mempercepat massa m (a = F/m), menghasilkan perpindahan s sebagai usaha W = F·s, dan memelihara total energi mekanik EM = EK + EP tetap kekal.',
+                'formula'     => 'v = s/t  |  a = F/m  |  p = m·v  |  W = F·s  |  EK = ½mv²  |  EP = mgh',
+                'variables'   => 'm = massa (kg), F = gaya (N), v = laju (m/s), h = tinggi (m), EM = energi mekanik total (J)',
+                'challenge_q' => 'Sebuah balok bermassa 4 kg jatuh bebas dari ketinggian 5 m (g = 10 m/s²). Saat berada tepat di tengah ketinggian (h = 2,5 m), berapakah Energi Kinetik (EK) balok tersebut?',
+                'options'     => ['50 Joule', '100 Joule', '150 Joule', '200 Joule'],
+                'answer_idx'  => 1,
+                'solution'    => 'Energi Mekanik awal di puncak = EP_maks = m·g·h = 4 × 10 × 5 = 200 J. Pada setengah ketinggian (2,5 m), EP = 100 J sehingga sisanya EK = 200 − 100 = 100 Joule.',
+            ],
+            'vb_electronics_board' => [
+                'law'         => 'Hukum Ohm, Rangkaian Seri/Paralel, RC Time Constant, Gerbang Logika & PWM',
+                'theory'      => 'Arus listrik berbanding lurus dengan tegangan dan berbanding terbalik dengan hambatan total. Pembagi tegangan menurunkan tegangan sensor analog, kapasitor mengisi eksponensial hingga 63,2% pada 1·τ, sedangkan PWM mengatur daya rata-rata motor/LED lewat lebar pulsa.',
+                'formula'     => 'V = I·R  |  V_out = V·R₂/(R₁+R₂)  |  τ = R·C  |  V_avg = Duty × V_max',
+                'variables'   => 'V = tegangan (Volt), I = arus (A/mA), R = hambatan (Ω), Duty = siklus kerja PWM (%)',
+                'challenge_q' => 'Pada rangkaian pembagi tegangan dengan sumber V = 12 V, dipasang R₁ = 100 Ω di atas dan R₂ = 300 Ω di bawah. Berapakah tegangan keluaran V_out pada R₂?',
+                'options'     => ['3.0 V', '4.0 V', '8.0 V', '9.0 V'],
+                'answer_idx'  => 3,
+                'solution'    => 'V_out = V × R₂ / (R₁ + R₂) = 12 × 300 / (100 + 300) = 12 × (3/4) = 9.0 Volt.',
+            ],
+            'vb_math_visual_board' => [
+                'law'         => 'Trigonometri Lingkaran Satuan, Turunan Gradien, Integral Riemann & Matriks Rotasi',
+                'theory'      => 'Setiap titik di lingkaran satuan berjarak (cos θ, sin θ) yang membentuk kurva periodik. Turunan f\'(x₀) menunjukkan gradien garis singgung sesaat, integral tentu menghitung luas bidang lewat partisi Riemann, dan matriks rotasi memutar bangun datar secara eksak.',
+                'formula'     => 'sin²θ + cos²θ = 1  |  m = f\'(x₀) = 2ax₀  |  ∫f(x)dx ≈ Σf(xᵢ)Δx',
+                'variables'   => 'θ = sudut (°/rad), a = koefisien kuadrat, x₀ = titik uji singgung, n = jumlah partisi Riemann',
+                'challenge_q' => 'Diketahui kurva parabola y = 0,5x² − 2. Berapakah kemiringan (gradien) garis singgung kurva tepat di titik uji x₀ = 3?',
+                'options'     => ['1,5', '2,5', '3,0', '4,5'],
+                'answer_idx'  => 2,
+                'solution'    => 'Turunan pertama fungsi adalah f\'(x) = 2 × 0,5 × x = x. Maka tepat di x₀ = 3, gradien garis singgung m = f\'(3) = 3,0.',
             ],
         ];
 
@@ -1827,6 +2002,97 @@ class VirtualLab extends Model
                     'Pilih topik pasangan teks akademik (AI Diagnostics, Deep-Sea Mining, atau Microplastics).',
                     'Aktifkan penanda bukti (Highlight Evidence) untuk membaca kata kunci bernada sikap pada Text 1 dan Text 2.',
                     'Ganti Analysis Lens antara Relationship, Tone Clues, dan Inference lalu amati pergeseran pin pada spektrum sintesis.',
+                ],
+            ],
+            // ============ SIMLAB V2 VISUAL-FIRST MULTI-PANEL BOARDS ============
+            [
+                'slug'         => 'vb-shm-6panel',
+                'title'        => 'Visual Board: Getaran Harmonis (SHM) — 6 Panel Live',
+                'category'     => 'sma',
+                'subject_name' => 'Fisika (Visual Lab Board)',
+                'engine_type'  => 'vb_shm_6panel',
+                'icon'         => 'fas fa-wave-square',
+                'accent_color' => '#0284c7',
+                'description'  => 'Papan praktikum visual 6-panel serentak: Lingkaran Acuan Sinus, Elips Fase Kecepatan, Percepatan Pemulih, Sumur Potensial Energi, Pegas Paralel vs Seri, dan Superposisi Fasor.',
+                'sop_steps'    => [
+                    'Geser Amplitudo (A) dan Frekuensi Sudut (ω) sambil mengamati 6 panel berdenyut serempak dari satu osilator.',
+                    'Bandingkan Panel 4 (Sumur Energi) saat benda melewati titik setimbang (EK 100%) dan titik balik (EP 100%).',
+                    'Ubah Fase Awal (φ) ke 180° untuk membuktikan interferensi destruktif pada Panel 6.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-optics-6panel',
+                'title'        => 'Visual Board: Optika & Cahaya — 6 Panel Dark-Neon',
+                'category'     => 'sma',
+                'subject_name' => 'Fisika Optika (Visual Lab Board)',
+                'engine_type'  => 'vb_optics_6panel',
+                'icon'         => 'fas fa-sun',
+                'accent_color' => '#0ea5e9',
+                'description'  => 'Kanvas gelap neon 6-panel interaktif: Dispersi Prisma, Cermin Sudut 90°, Serat Optik TIR, Difraksi Celah Tunggal, Lensa Cembung Konvergen, dan Lensa Cekung Divergen.',
+                'sop_steps'    => [
+                    'Geser Indeks Bias (n) dan Sudut Datang (θ) untuk mengamati dispersi spektrum pelangi di Panel 1.',
+                    'Amati Panel 3 (Serat Optik TIR) dan cari batas sudut datang saat berkas cahaya berubah bocor.',
+                    'Ubah Lebar Celah (a) dan Jarak Fokus (f) untuk melihat perubahan pola difraksi serta titik fokus F.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-fluids-6panel',
+                'title'        => 'Visual Board: Pola & Mekanika Fluida — 6 Panel Live',
+                'category'     => 'sma',
+                'subject_name' => 'Fisika Fluida (Visual Lab Board)',
+                'engine_type'  => 'vb_fluids_6panel',
+                'icon'         => 'fas fa-water',
+                'accent_color' => '#06b6d4',
+                'description'  => 'Enam panel visual dark-neon & penampang transparan: Gelombang Stasioner, Pusaran Kármán, Gaya Apung Archimedes, Dongkrak Pascal, Kontinuitas Venturi & Manometer Bernoulli.',
+                'sop_steps'    => [
+                    'Ubah Massa Jenis Fluida (ρ) di bawah dan di atas 850 kg/m³ untuk menguji kondisi tenggelam vs terapung pada Panel 3.',
+                    'Kecilkan rasio penyempitan pipa (A₂/A₁) lalu amati percepatan partikel (Panel 5) dan penurunan tinggi kolom tekanan P₂ (Panel 6).',
+                    'Naikkan Gaya Tekan F₁ pada Panel 4 untuk membuktikan pelipatgandaan gaya F₂ = 8×F₁ pada dongkrak Pascal.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-mechanics-board',
+                'title'        => 'Visual Board: Besaran Fisika, Gaya & Energi — 6 Kartu Live',
+                'category'     => 'sma',
+                'subject_name' => 'IPA & Fisika (Visual Cheat-Sheet)',
+                'engine_type'  => 'vb_mechanics_board',
+                'icon'         => 'fas fa-bolt',
+                'accent_color' => '#d97706',
+                'description'  => 'Papan kartu kode-warna lengkap dengan rumus kotak, satuan SI, dan animasi live: Kecepatan GLB, Hukum II Newton, Momentum Tumbukan, Tekanan, Usaha/Daya & Kekekalan Energi.',
+                'sop_steps'    => [
+                    'Atur Massa (m) dan Gaya Dorong (F) lalu catat perubahan percepatan a = F/m pada Kartu 02.',
+                    'Ubah Ketinggian (h) dan Kecepatan (v) untuk membandingkan pertukaran grafik batang EK, EP, dan EM pada Kartu 06.',
+                    'Gunakan kartu rumus di atas layar sebagai rangkuman cepat (cheat-sheet) sebelum mengerjakan soal hitungan.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-electronics-board',
+                'title'        => 'Visual Board: Listrik & Elektronika (SMA/SMK) — 6 Panel Neon',
+                'category'     => 'vokasi',
+                'subject_name' => 'Teknik Elektronika / Fisika Listrik',
+                'engine_type'  => 'vb_electronics_board',
+                'icon'         => 'fas fa-microchip',
+                'accent_color' => '#eab308',
+                'description'  => 'Papan aliran elektron real-time 6-panel: Hukum Ohm, Rangkaian Seri-Paralel, Pembagi Tegangan, Kurva Kapasitor RC, Gerbang Logika Digital (AND/OR/XOR/NAND) & Sinyal PWM.',
+                'sop_steps'    => [
+                    'Ubah Tegangan (V) dan R₁ untuk melihat langsung kecepatan aliran elektron dan nyala lampu pada Panel 1.',
+                    'Bandingkan hambatan pengganti Seri vs Paralel pada Panel 2 serta tegangan keluar V_out pada Panel 3.',
+                    'Tekan tombol Input A / Input B dan ubah Duty Cycle PWM untuk menguji logika digital serta kecepatan rotor motor.',
+                ],
+            ],
+            [
+                'slug'         => 'vb-math-visual-board',
+                'title'        => 'Visual Board: Matematika Visual (Trigonometri & Kalkulus) — 6 Panel',
+                'category'     => 'sma',
+                'subject_name' => 'Matematika (Visual Lab Board)',
+                'engine_type'  => 'vb_math_visual_board',
+                'icon'         => 'fas fa-square-root-variable',
+                'accent_color' => '#4f46e5',
+                'description'  => 'Enam panel visual matematika interaktif: Lingkaran Satuan sin/cos, Parabola Kuadrat & Diskriminan, Garis Singgung Turunan, Integral Riemann, Vektor 2D & Matriks Rotasi.',
+                'sop_steps'    => [
+                    'Amati proyeksi sin(θ) dan cos(θ) dari lingkaran satuan menjadi kurva gelombang pada Panel 1.',
+                    'Geser titik uji x₀ untuk melihat perubahan gradien garis singgung turunan f\'(x₀) pada Panel 3.',
+                    'Naikkan jumlah partisi Riemann (n) dari 3 ke 30 pada Panel 4 untuk membuktikan konvergensi luas integral.',
                 ],
             ],
         ];

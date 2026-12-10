@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Listrik &amp; Elektronika (SMA/SMK) — 6 Panel Dark-Neon Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-dark">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Listrik &amp; Elektronika (SMA/SMK) — 6 Panel Dark-Neon</h1>
+      <p>Aliran elektron real-time: Hukum Ohm, Seri-Paralel, Pembagi Tegangan, Kapasitor RC, Gerbang Logika &amp; PWM</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Elektro &amp; Vokasi</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Elektron</button>
+      <button type="button" class="vb-chip-btn active" id="btnInA">Input A = 1</button>
+      <button type="button" class="vb-chip-btn" id="btnInB">Input B = 0</button>
+      <select class="vb-select" id="selGate">
+        <option value="AND">Gerbang: AND</option>
+        <option value="OR">Gerbang: OR</option>
+        <option value="XOR">Gerbang: XOR</option>
+        <option value="NAND">Gerbang: NAND</option>
+      </select>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Tegangan Sumber (V)</span>
+          <span class="vb-slider-val" id="valV">12 V</span>
+        </div>
+        <input type="range" id="slV" min="2" max="24" step="1" value="12">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Resistor R₁</span>
+          <span class="vb-slider-val" id="valR1">120 Ω</span>
+        </div>
+        <input type="range" id="slR1" min="20" max="500" step="10" value="120">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Resistor R₂</span>
+          <span class="vb-slider-val" id="valR2">240 Ω</span>
+        </div>
+        <input type="range" id="slR2" min="20" max="500" step="10" value="240">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Duty Cycle PWM (%)</span>
+          <span class="vb-slider-val" id="valPwm">55%</span>
+        </div>
+        <input type="range" id="slPwm" min="10" max="95" step="5" value="55">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Hukum Ohm &amp; Aliran Elektron</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">V = I · R₁ | P = V·I</span>
+            <span class="vb-telemetry" id="tel1">I = 100 mA</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Naikkan tegangan V atau turunkan R₁ untuk mempercepat aliran elektron &amp; terangnya lampu.</span>
+          <span class="vb-unit-tag">Ampere · Watt</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Rangkaian Seri vs Paralel</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">R_s = R₁+R₂ | 1/R_p = 1/R₁+1/R₂</span>
+            <span class="vb-telemetry" id="tel2">Rp = 80 Ω</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Susunan paralel selalu memberi hambatan pengganti lebih kecil dan arus total lebih besar.</span>
+          <span class="vb-unit-tag">Ohm (Ω)</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Pembagi Tegangan (Voltage Divider)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">V_out = V · R₂ / (R₁+R₂)</span>
+            <span class="vb-telemetry" id="tel3">V_out = 8.0 V</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Dasar sensor analog &amp; mikrokontroler: menurunkan tegangan sumber secara proporsional.</span>
+          <span class="vb-unit-tag">Volt</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Pengisian Kapasitor RC (Kurva τ)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">Vc(t) = V(1 − e^(−t/RC))</span>
+            <span class="vb-telemetry" id="tel4">Vc = 63.2%</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Dalam 1 konstanta waktu τ = R₁·C, tegangan kapasitor terisi tepat 63.2% dari tegangan sumber.</span>
+          <span class="vb-unit-tag">RC Filter</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Gerbang Logika Digital (TKJ/TE)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill" id="eqGate">Y = A · B</span>
+            <span class="vb-telemetry" id="tel5">OUT = 0 (LOW)</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Tekan tombol Input A / Input B dan ubah jenis gerbang untuk menguji output biner secara live.</span>
+          <span class="vb-unit-tag">Biner 0/1</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Sinyal PWM &amp; Kecepatan Motor</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">V_avg = Duty × V_max</span>
+            <span class="vb-telemetry" id="tel6">V_avg = 6.6 V</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Pulse Width Modulation mengatur kecerahan LED dan kecepatan motor DC tanpa rugi panas besar.</span>
+          <span class="vb-unit-tag">PWM %</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { V: 12, R1: 120, R2: 240, pwm: 55, inA: 1, inB: 0, gate: 'AND', t: 0, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slV = document.getElementById('slV');
+      const slR1 = document.getElementById('slR1');
+      const slR2 = document.getElementById('slR2');
+      const slPwm = document.getElementById('slPwm');
+
+      function sync() {
+        s.V = parseFloat(slV.value); s.R1 = parseFloat(slR1.value);
+        s.R2 = parseFloat(slR2.value); s.pwm = parseFloat(slPwm.value);
+        document.getElementById('valV').textContent = s.V + ' V';
+        document.getElementById('valR1').textContent = s.R1 + ' Ω';
+        document.getElementById('valR2').textContent = s.R2 + ' Ω';
+        document.getElementById('valPwm').textContent = s.pwm + '%';
+      }
+      [slV, slR1, slR2, slPwm].forEach(el => el.addEventListener('input', sync));
+
+      document.getElementById('btnToggle').addEventListener('click', (e) => {
+        s.run = !s.run; e.target.textContent = s.run ? '⏸ Jeda Elektron' : '▶ Putar Elektron';
+      });
+      document.getElementById('btnInA').addEventListener('click', (e) => {
+        s.inA = s.inA ? 0 : 1; e.target.textContent = 'Input A = ' + s.inA; e.target.classList.toggle('active', !!s.inA);
+      });
+      document.getElementById('btnInB').addEventListener('click', (e) => {
+        s.inB = s.inB ? 0 : 1; e.target.textContent = 'Input B = ' + s.inB; e.target.classList.toggle('active', !!s.inB);
+      });
+      document.getElementById('selGate').addEventListener('change', (e) => { s.gate = e.target.value; });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync(); resizeAll();
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function dotsOnLoop(ctx, x1, y1, x2, y2, speed, col, count) {
+        const perim = 2 * ((x2 - x1) + (y2 - y1));
+        for (let i = 0; i < count; i++) {
+          let d = ((i / count) * perim + s.t * speed * 90) % perim;
+          let px, py;
+          const w = x2 - x1, h = y2 - y1;
+          if (d < w) { px = x1 + d; py = y1; }
+          else if (d < w + h) { px = x2; py = y1 + (d - w); }
+          else if (d < 2 * w + h) { px = x2 - (d - w - h); py = y2; }
+          else { px = x1; py = y2 - (d - 2 * w - h); }
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const x1 = 36, x2 = W - 36, y1 = 32, y2 = H - 32;
+        const I = s.V / s.R1; // Ampere
+        const P = s.V * I;
+
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+        dotsOnLoop(ctx, x1, y1, x2, y2, Math.min(3.5, I * 8), '#38bdf8', 14);
+
+        // Battery left
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x1 - 12, (y1 + y2) / 2 - 14, 24, 28);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x1 - 10, (y1 + y2) / 2 - 4); ctx.lineTo(x1 + 10, (y1 + y2) / 2 - 4); ctx.stroke();
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x1 - 6, (y1 + y2) / 2 + 4); ctx.lineTo(x1 + 6, (y1 + y2) / 2 + 4); ctx.stroke();
+
+        // Glowing lamp right
+        const glow = Math.min(1, P / 3.5);
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.15 + glow * 0.75})`;
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x2, (y1 + y2) / 2, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10.5px Consolas, monospace';
+        ctx.fillText(`R₁ = ${s.R1}Ω`, (x1 + x2) / 2 - 30, y1 - 8);
+        ctx.fillText(`P = ${P.toFixed(2)}W`, (x1 + x2) / 2 - 28, y2 + 16);
+        document.getElementById('tel1').textContent = `I = ${(I * 1000).toFixed(0)} mA`;
+      }
+
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        const Rs = s.R1 + s.R2;
+        const Rp = (s.R1 * s.R2) / Rs;
+
+        // Top: Series
+        const sy = H * 0.28;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(20, sy); ctx.lineTo(W - 20, sy); ctx.stroke();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(W * 0.30, sy - 10, 44, 20);
+        ctx.fillRect(W * 0.56, sy - 10, 44, 20);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('R₁', W * 0.30 + 14, sy + 4); ctx.fillText('R₂', W * 0.56 + 14, sy + 4);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(`SERI: ${Rs} Ω`, 22, sy - 16);
+
+        // Bottom: Parallel
+        const py = H * 0.68;
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(20, py); ctx.lineTo(W * 0.28, py);
+        ctx.moveTo(W * 0.28, py - 18); ctx.lineTo(W * 0.72, py - 18);
+        ctx.moveTo(W * 0.28, py + 18); ctx.lineTo(W * 0.72, py + 18);
+        ctx.moveTo(W * 0.28, py - 18); ctx.lineTo(W * 0.28, py + 18);
+        ctx.moveTo(W * 0.72, py - 18); ctx.lineTo(W * 0.72, py + 18);
+        ctx.moveTo(W * 0.72, py); ctx.lineTo(W - 20, py);
+        ctx.stroke();
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(W * 0.44, py - 26, 44, 16);
+        ctx.fillRect(W * 0.44, py + 10, 44, 16);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(`PARALEL: ${Rp.toFixed(1)} Ω`, 22, py - 26);
+        document.getElementById('tel2').textContent = `Rp = ${Rp.toFixed(1)} Ω`;
+      }
+
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const cx = W * 0.36;
+        const vOut = s.V * (s.R2 / (s.R1 + s.R2));
+
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx, 20); ctx.lineTo(cx, H - 20);
+        ctx.moveTo(cx, H * 0.50); ctx.lineTo(W * 0.70, H * 0.50);
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(cx - 16, H * 0.24, 32, 34);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(cx - 16, H * 0.60, 32, 34);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('R₁', cx - 7, H * 0.24 + 20);
+        ctx.fillText('R₂', cx - 7, H * 0.60 + 20);
+
+        // Voltmeter box on right
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.fillRect(W * 0.68, H * 0.36, 76, 52);
+        ctx.strokeRect(W * 0.68, H * 0.36, 76, 52);
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 13px Consolas, monospace';
+        ctx.fillText(`${vOut.toFixed(1)}V`, W * 0.68 + 16, H * 0.36 + 31);
+        document.getElementById('tel3').textContent = `V_out = ${vOut.toFixed(1)} V`;
+      }
+
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const padX = 28, botY = H - 26, topY = 24;
+        const gW = W - 52, gH = botY - topY;
+
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(padX, topY); ctx.lineTo(padX, botY); ctx.lineTo(W - 20, botY); ctx.stroke();
+
+        const tauNorm = 0.15 + (s.R1 / 500) * 0.35;
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i <= gW; i += 2) {
+          const xNorm = i / gW;
+          const vNorm = 1 - Math.exp(-xNorm / tauNorm);
+          const y = botY - vNorm * gH * 0.92;
+          if (i === 0) ctx.moveTo(padX + i, y); else ctx.lineTo(padX + i, y);
+        }
+        ctx.stroke();
+
+        const animPhase = (s.t * 0.35) % 1;
+        const curV = 1 - Math.exp(-animPhase / tauNorm);
+        const px = padX + animPhase * gW;
+        const py = botY - curV * gH * 0.92;
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+        document.getElementById('tel4').textContent = `Vc = ${(curV * s.V).toFixed(1)} V (${Math.round(curV * 100)}%)`;
+      }
+
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const a = s.inA, b = s.inB;
+        let out = 0, eq = 'Y = A · B';
+        if (s.gate === 'AND') { out = (a & b); eq = 'Y = A · B'; }
+        else if (s.gate === 'OR') { out = (a | b); eq = 'Y = A + B'; }
+        else if (s.gate === 'XOR') { out = (a ^ b); eq = 'Y = A ⊕ B'; }
+        else if (s.gate === 'NAND') { out = !(a & b) ? 1 : 0; eq = 'Y = ¬(A·B)'; }
+
+        const gx = W * 0.48, gy = H * 0.50;
+        ctx.strokeStyle = a ? '#34d399' : '#475569'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(28, gy - 22); ctx.lineTo(gx - 28, gy - 22); ctx.stroke();
+        ctx.strokeStyle = b ? '#34d399' : '#475569';
+        ctx.beginPath(); ctx.moveTo(28, gy + 22); ctx.lineTo(gx - 28, gy + 22); ctx.stroke();
+        ctx.strokeStyle = out ? '#facc15' : '#475569';
+        ctx.beginPath(); ctx.moveTo(gx + 28, gy); ctx.lineTo(W - 44, gy); ctx.stroke();
+
+        ctx.fillStyle = '#0f1d28'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+        ctx.fillRect(gx - 28, gy - 32, 56, 64); ctx.strokeRect(gx - 28, gy - 32, 56, 64);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px Consolas, monospace';
+        ctx.fillText(s.gate, gx - 14, gy + 4);
+
+        ctx.fillStyle = out ? '#facc15' : '#334155';
+        ctx.beginPath(); ctx.arc(W - 30, gy, 13, 0, Math.PI * 2); ctx.fill();
+        document.getElementById('eqGate').textContent = eq;
+        document.getElementById('tel5').textContent = `OUT = ${out} (${out ? 'HIGH' : 'LOW'})`;
+      }
+
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const topY = H * 0.25, botY = H * 0.72;
+        const duty = s.pwm / 100;
+        const periodPx = 76;
+
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        const offset = (s.t * 48) % periodPx;
+        for (let x = 14; x <= W - 78; x += 2) {
+          const ph = (((x + offset) % periodPx) / periodPx);
+          const y = ph < duty ? topY : botY;
+          if (x === 14) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Rotating motor rotor on right
+        const rx = W - 40, ry = H * 0.50;
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rx, ry, 22, 0, Math.PI * 2); ctx.stroke();
+        const ang = s.t * (1 + duty * 10);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(rx - 16 * Math.cos(ang), ry - 16 * Math.sin(ang));
+        ctx.lineTo(rx + 16 * Math.cos(ang), ry + 16 * Math.sin(ang));
+        ctx.stroke();
+
+        const vAvg = s.V * duty;
+        document.getElementById('tel6').textContent = `V_avg = ${vAvg.toFixed(1)} V`;
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05);
+        last = ts;
+        if (s.run) s.t += dt;
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

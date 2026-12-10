@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Pola &amp; Mekanika Fluida — 6 Panel Dark-Neon Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-dark">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Pola &amp; Mekanika Fluida — 6 Panel Live</h1>
+      <p>Visualisasi penampang fluida bergerak: gelombang, pusaran Kármán, Archimedes, Pascal, Venturi &amp; Bernoulli</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Fluida</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Aliran</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">v₂ = 4.0 m/s</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Laju Aliran (U)</span>
+          <span class="vb-slider-val" id="valU">3.0 m/s</span>
+        </div>
+        <input type="range" id="slU" min="1.0" max="8.0" step="0.2" value="3.0">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Massa Jenis Fluida (ρ)</span>
+          <span class="vb-slider-val" id="valRho">1000 kg/m³</span>
+        </div>
+        <input type="range" id="slRho" min="600" max="1800" step="50" value="1000">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Penyempitan Pipa (A₂/A₁)</span>
+          <span class="vb-slider-val" id="valRatio">0.45</span>
+        </div>
+        <input type="range" id="slRatio" min="0.25" max="0.85" step="0.05" value="0.45">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Beban / Gaya Tekan (F₁)</span>
+          <span class="vb-slider-val" id="valF">120 N</span>
+        </div>
+        <input type="range" id="slF" min="40" max="300" step="10" value="120">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Gelombang Berjalan &amp; Stasioner</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">v = f · λ</span>
+            <span class="vb-telemetry" id="tel1">λ = 2.4 m</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Superposisi gelombang datang dan pantul menghasilkan simpul (node) dan perut gelombang.</span>
+          <span class="vb-unit-tag">m/s</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Pusaran Kármán Vortex Street</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">St = f·D / U</span>
+            <span class="vb-telemetry" id="tel2">f_vortex = 1.5 Hz</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Aliran fluida melewati silinder melepas pusaran bergantian searah dan berlawanan jarum jam.</span>
+          <span class="vb-unit-tag">Vorticity</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Gaya Apung Archimedes (Penampang)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">F_A = ρ · g · V_celup</span>
+            <span class="vb-telemetry" id="tel3">Terapung</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Massa jenis balok 850 kg/m³: jika ρ fluida &gt; 850 balok mengapung, jika lebih kecil tenggelam.</span>
+          <span class="vb-unit-tag">Newton</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Dongkrak Hidrolik Pascal (Penampang)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">F₁ / A₁ = F₂ / A₂</span>
+            <span class="vb-telemetry" id="tel4">F₂ = 960 N</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Tekanan diteruskan merata: gaya kecil di piston sempit mengangkat beban 8× lebih berat.</span>
+          <span class="vb-unit-tag">Pascal</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Kontinuitas &amp; Pipa Venturi</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">A₁ · v₁ = A₂ · v₂</span>
+            <span class="vb-telemetry" id="tel5">v₂ = 6.7 m/s</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Debit air konstan: saat penampang pipa menyempit, partikel fluida melesat jauh lebih cepat.</span>
+          <span class="vb-unit-tag">m³/s</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Prinsip Bernoulli &amp; Manometer</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">P + ½ρv² = konstan</span>
+            <span class="vb-telemetry" id="tel6">ΔP = -17.7 kPa</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Di leher pipa yang cepat, energi kinetik naik sehingga tekanan statik turun (kolom air lebih rendah).</span>
+          <span class="vb-unit-tag">kPa</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { U: 3.0, rho: 1000, ratio: 0.45, F1: 120, t: 0, run: true };
+      const canvases = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = canvases.map(c => c.getContext('2d'));
+
+      const slU = document.getElementById('slU');
+      const slRho = document.getElementById('slRho');
+      const slRatio = document.getElementById('slRatio');
+      const slF = document.getElementById('slF');
+
+      function sync() {
+        s.U = parseFloat(slU.value);
+        s.rho = parseFloat(slRho.value);
+        s.ratio = parseFloat(slRatio.value);
+        s.F1 = parseFloat(slF.value);
+        document.getElementById('valU').textContent = s.U.toFixed(1) + ' m/s';
+        document.getElementById('valRho').textContent = s.rho.toFixed(0) + ' kg/m³';
+        document.getElementById('valRatio').textContent = s.ratio.toFixed(2);
+        document.getElementById('valF').textContent = s.F1.toFixed(0) + ' N';
+      }
+      [slU, slRho, slRatio, slF].forEach(el => el.addEventListener('input', sync));
+
+      document.getElementById('btnToggle').addEventListener('click', (e) => {
+        s.run = !s.run;
+        e.target.textContent = s.run ? '⏸ Jeda Aliran' : '▶ Putar Aliran';
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        slU.value = 3.0; slRho.value = 1000; slRatio.value = 0.45; slF.value = 120;
+        sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvases.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync();
+      resizeAll();
+
+      function prep(i) {
+        const c = canvases[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function arrow(ctx, x1, y1, x2, y2, col) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 7 * Math.cos(ang - 0.5), y2 - 7 * Math.sin(ang - 0.5));
+        ctx.lineTo(x2 - 7 * Math.cos(ang + 0.5), y2 - 7 * Math.sin(ang + 0.5));
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      // Panel 1: Traveling + Standing Wave
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const cy = H * 0.52;
+        ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+        ctx.beginPath(); ctx.moveTo(12, cy); ctx.lineTo(W - 12, cy); ctx.stroke();
+
+        const k = 0.035 + s.U * 0.004;
+        // Traveling wave
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let x = 14; x <= W - 14; x += 2) {
+          const y = cy - Math.sin(k * x - s.t * s.U * 1.4) * 32;
+          if (x === 14) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Standing wave envelope
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let x = 14; x <= W - 14; x += 2) {
+          const y = cy - 44 * Math.sin(k * (x - 14)) * Math.cos(s.t * s.U * 1.4);
+          if (x === 14) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        document.getElementById('tel1').textContent = `λ = ${(2 * Math.PI / (k * 100) * 3.8).toFixed(2)} m`;
+      }
+
+      // Panel 2: Karman Vortex Street
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        const cylX = W * 0.24, cylY = H * 0.50, r = 16;
+
+        // Streamlines & vortex wake
+        for (let row = -3; row <= 3; row++) {
+          if (row === 0) continue;
+          ctx.strokeStyle = 'rgba(56,189,248,0.26)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let x = 10; x <= W - 10; x += 6) {
+            const dist = x - cylX;
+            let dy = row * 19;
+            if (Math.abs(dist) < 42 && Math.abs(row) <= 1) {
+              dy += Math.sign(row) * Math.exp(-(dist * dist) / 700) * 14;
+            }
+            if (dist > 15) {
+              dy += Math.sin(dist * 0.065 - s.t * s.U * 2.1 + row) * Math.min(11, dist * 0.06);
+            }
+            if (x === 10) ctx.moveTo(x, cylY + dy); else ctx.lineTo(x, cylY + dy);
+          }
+          ctx.stroke();
+        }
+
+        // Shed vortices
+        const spacing = 46;
+        for (let i = 0; i < 6; i++) {
+          const vx = cylX + 26 + ((i * spacing + s.t * s.U * 38) % (W - cylX - 30));
+          const top = i % 2 === 0;
+          const vy = cylY + (top ? -17 : 17) * Math.min(1, (vx - cylX) / 50);
+          ctx.strokeStyle = top ? '#38bdf8' : '#fb923c';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(vx, vy, 9, s.t * 4, s.t * 4 + Math.PI * 1.55);
+          ctx.stroke();
+        }
+
+        // Cylinder
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.arc(cylX, cylY, r, 0, Math.PI * 2); ctx.fill();
+        document.getElementById('tel2').textContent = `f = ${(0.21 * s.U * 2.2).toFixed(1)} Hz`;
+      }
+
+      // Panel 3: Archimedes Buoyancy Cutaway
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const tankX = W * 0.24, tankW = W * 0.52, waterY = H * 0.36, tankBot = H * 0.88;
+
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
+        ctx.fillRect(tankX, waterY, tankW, tankBot - waterY);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(tankX, H * 0.16); ctx.lineTo(tankX, tankBot); ctx.lineTo(tankX + tankW, tankBot); ctx.lineTo(tankX + tankW, H * 0.16);
+        ctx.stroke();
+
+        const objRho = 850;
+        const submergeFrac = Math.min(1.0, objRho / s.rho);
+        const boxH = 44, boxW = 64;
+        const boxX = W * 0.5 - boxW * 0.5;
+        let boxY = waterY - (1 - submergeFrac) * boxH + Math.sin(s.t * 2.6) * 2.5;
+        if (s.rho < objRho) {
+          boxY = tankBot - boxH - 3;
+        }
+
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+        const weightN = 85;
+        const buoyN = s.rho < objRho ? Math.round((s.rho / objRho) * weightN) : weightN;
+        arrow(ctx, boxX + boxW + 22, boxY + boxH * 0.5, boxX + boxW + 22, boxY + boxH * 0.5 - 32 * (buoyN / weightN), '#34d399');
+        arrow(ctx, boxX - 22, boxY + boxH * 0.5, boxX - 22, boxY + boxH * 0.5 + 32, '#fb923c');
+
+        ctx.fillStyle = '#34d399'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('F_A', boxX + boxW + 28, boxY + 12);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillText('W', boxX - 36, boxY + boxH);
+        document.getElementById('tel3').textContent = s.rho < objRho ? 'Tenggelam' : `Terapung ${Math.round(submergeFrac * 100)}%`;
+      }
+
+      // Panel 4: Pascal Hydraulic Lift Cutaway
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const shift = (s.F1 / 300) * 18;
+        const leftX = W * 0.24, rightX = W * 0.62, botY = H * 0.84;
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.fillRect(leftX, H * 0.34 + shift, 34, botY - (H * 0.34 + shift));
+        ctx.fillRect(leftX, botY - 22, rightX - leftX + 76, 22);
+        ctx.fillRect(rightX, H * 0.42 - shift * 0.4, 76, botY - (H * 0.42 - shift * 0.4));
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(leftX, H * 0.22, 34, botY - H * 0.22);
+        ctx.strokeRect(rightX, H * 0.22, 76, botY - H * 0.22);
+
+        // Pistons
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(leftX + 2, H * 0.30 + shift, 30, 10);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(rightX + 2, H * 0.38 - shift * 0.4, 72, 12);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.fillRect(rightX + 14, H * 0.20 - shift * 0.4, 48, 22);
+
+        arrow(ctx, leftX + 17, H * 0.12, leftX + 17, H * 0.28 + shift, '#fb923c');
+        arrow(ctx, rightX + 38, H * 0.20 - shift * 0.4, rightX + 38, H * 0.08, '#34d399');
+
+        const F2 = s.F1 * 8;
+        document.getElementById('tel4').textContent = `F₂ = ${F2.toFixed(0)} N`;
+      }
+
+      // Panel 5: Continuity Venturi Flow
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const cy = H * 0.50;
+        const h1 = H * 0.34;
+        const h2 = h1 * s.ratio;
+
+        function halfH(x) {
+          const r = x / W;
+          const bump = Math.exp(-Math.pow((r - 0.52) / 0.16, 2));
+          return h1 - (h1 - h2) * bump;
+        }
+
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.16)';
+        ctx.beginPath();
+        for (let x = 14; x <= W - 14; x += 4) {
+          if (x === 14) ctx.moveTo(x, cy - halfH(x)); else ctx.lineTo(x, cy - halfH(x));
+        }
+        for (let x = W - 14; x >= 14; x -= 4) ctx.lineTo(x, cy + halfH(x));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 14; x <= W - 14; x += 4) { if (x === 14) ctx.moveTo(x, cy - halfH(x)); else ctx.lineTo(x, cy - halfH(x)); }
+        ctx.stroke();
+        ctx.beginPath();
+        for (let x = 14; x <= W - 14; x += 4) { if (x === 14) ctx.moveTo(x, cy + halfH(x)); else ctx.lineTo(x, cy + halfH(x)); }
+        ctx.stroke();
+
+        // Stream particles accelerating in throat
+        for (let row = -2; row <= 2; row++) {
+          for (let j = 0; j < 4; j++) {
+            const prog = ((s.t * s.U * 0.28 + j * 0.25 + row * 0.07) % 1 + 1) % 1;
+            const px = 18 + prog * (W - 36);
+            const py = cy + (row / 2.6) * halfH(px);
+            ctx.fillStyle = Math.abs(px - W * 0.52) < 42 ? '#facc15' : '#38bdf8';
+            ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        const v2 = s.U / s.ratio;
+        document.getElementById('telGlobal').textContent = `v₂ = ${v2.toFixed(1)} m/s`;
+        document.getElementById('tel5').textContent = `v₂ = ${v2.toFixed(1)} m/s`;
+      }
+
+      // Panel 6: Bernoulli & Manometer Columns
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const cy = H * 0.68;
+        const h1 = 28;
+        const h2 = h1 * s.ratio;
+        function hh(x) {
+          const r = x / W;
+          const b = Math.exp(-Math.pow((r - 0.52) / 0.15, 2));
+          return h1 - (h1 - h2) * b;
+        }
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.20)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 16; x <= W - 16; x += 4) { if (x === 16) ctx.moveTo(x, cy - hh(x)); else ctx.lineTo(x, cy - hh(x)); }
+        for (let x = W - 16; x >= 16; x -= 4) ctx.lineTo(x, cy + hh(x));
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Manometer tubes
+        const xLeft = W * 0.20, xMid = W * 0.52;
+        const v2 = s.U / s.ratio;
+        const dP = 0.5 * s.rho * (v2 * v2 - s.U * s.U); // Pa
+        const dropPx = Math.min(48, (dP / 35000) * 44);
+
+        const col1Top = H * 0.16;
+        const col2Top = Math.min(cy - hh(xMid) - 6, col1Top + dropPx);
+
+        [[xLeft, col1Top, '#38bdf8', 'P₁'], [xMid, col2Top, '#facc15', 'P₂']].forEach(([tx, top, col, lbl]) => {
+          const base = cy - hh(tx);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.strokeRect(tx - 8, H * 0.10, 16, base - H * 0.10);
+          ctx.fillStyle = col;
+          ctx.fillRect(tx - 6, top, 12, base - top);
+          ctx.font = 'bold 10.5px Consolas, monospace';
+          ctx.fillText(lbl, tx + 12, top + 8);
+        });
+
+        document.getElementById('tel6').textContent = `ΔP = -${(dP / 1000).toFixed(1)} kPa`;
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05);
+        last = ts;
+        if (s.run) s.t += dt;
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

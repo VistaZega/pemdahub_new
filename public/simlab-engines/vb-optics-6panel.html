@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Optika &amp; Cahaya — 6 Panel Dark-Neon Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-dark">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Optika &amp; Cahaya — 6 Panel Dark-Neon</h1>
+      <p>Simulasi berkas cahaya interaktif: pembiasan, pemantulan, serat optik TIR, difraksi &amp; lensa</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Dark Neon</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Foton</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">θc TIR = 41.8°</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Sudut Datang (θ)</span>
+          <span class="vb-slider-val" id="valTheta">38°</span>
+        </div>
+        <input type="range" id="slTheta" min="10" max="75" step="1" value="38">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Indeks Bias Kaca (n)</span>
+          <span class="vb-slider-val" id="valN">1.50</span>
+        </div>
+        <input type="range" id="slN" min="1.20" max="2.00" step="0.02" value="1.50">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Lebar Celah (a)</span>
+          <span class="vb-slider-val" id="valSlit">1.8 μm</span>
+        </div>
+        <input type="range" id="slSlit" min="0.6" max="4.0" step="0.1" value="1.8">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Jarak Fokus Lensa (f)</span>
+          <span class="vb-slider-val" id="valF">70 mm</span>
+        </div>
+        <input type="range" id="slF" min="40" max="110" step="2" value="70">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Pembiasan &amp; Dispersi Prisma</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">n₁ sin θ₁ = n₂ sin θ₂</span>
+            <span class="vb-telemetry" id="tel1">θ₂ = 24.2°</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Cahaya putih terurai menjadi spektrum warna karena indeks bias tiap panjang gelombang berbeda.</span>
+          <span class="vb-unit-tag">Snellius</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Pantulan Cermin Sudut (90°)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">θ_datang = θ_pantul</span>
+            <span class="vb-telemetry" id="tel2">Sejajar 180°</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Dua cermin tegak lurus memantulkan berkas cahaya balik sejajar arah datangnya (retroreflektor).</span>
+          <span class="vb-unit-tag">Refleksi</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Pemantulan Sempurna Serat Optik (TIR)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">sin θc = n₂ / n₁</span>
+            <span class="vb-telemetry" id="tel3">TIR Aktif</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Jika sudut datang di dalam inti &gt; sudut kritis θc, sinyal cahaya terperangkap tanpa bocor.</span>
+          <span class="vb-unit-tag">Serat Optik</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Difraksi Celah Tunggal</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">a sin θ = m λ</span>
+            <span class="vb-telemetry" id="tel4">Pita Terang Pusat</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Semakin sempit celah (a), semakin lebar pola penyebaran cahaya dan puncak intensitas di layar.</span>
+          <span class="vb-unit-tag">Gelombang</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Lensa Cembung (Konvergen)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">1/f = 1/s + 1/s'</span>
+            <span class="vb-telemetry" id="tel5">P = +14.3 D</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Sinar sejajar sumbu utama dibiaskan mengumpul tepat menuju titik fokus nyata F di sisi kanan.</span>
+          <span class="vb-unit-tag">Dioptri</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Lensa Cekung (Divergen)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">f &lt; 0 · Maya Tegak</span>
+            <span class="vb-telemetry" id="tel6">P = -14.3 D</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Sinar sejajar disebarkan seolah berasal dari titik fokus maya F' (garis putus-putus).</span>
+          <span class="vb-unit-tag">Dioptri</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { theta: 38, n: 1.50, slit: 1.8, f: 70, t: 0, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slTheta = document.getElementById('slTheta');
+      const slN = document.getElementById('slN');
+      const slSlit = document.getElementById('slSlit');
+      const slF = document.getElementById('slF');
+
+      function sync() {
+        s.theta = parseFloat(slTheta.value);
+        s.n = parseFloat(slN.value);
+        s.slit = parseFloat(slSlit.value);
+        s.f = parseFloat(slF.value);
+        document.getElementById('valTheta').textContent = s.theta.toFixed(0) + '°';
+        document.getElementById('valN').textContent = s.n.toFixed(2);
+        document.getElementById('valSlit').textContent = s.slit.toFixed(1) + ' μm';
+        document.getElementById('valF').textContent = s.f.toFixed(0) + ' mm';
+      }
+
+      [slTheta, slN, slSlit, slF].forEach(el => el.addEventListener('input', sync));
+      document.getElementById('btnToggle').addEventListener('click', (e) => {
+        s.run = !s.run;
+        e.target.textContent = s.run ? '⏸ Jeda Foton' : '▶ Putar Foton';
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        slTheta.value = 38; slN.value = 1.50; slSlit.value = 1.8; slF.value = 70;
+        sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync();
+      resizeAll();
+
+      function prep(idx) {
+        const c = ids[idx], ctx = ctxs[idx];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function photonLine(ctx, x1, y1, x2, y2, color, lw, phase) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = lw || 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        const p = (phase % 1 + 1) % 1;
+        const px = x1 + (x2 - x1) * p;
+        const py = y1 + (y2 - y1) * p;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPanel1() {
+        const { ctx, W, H } = prep(0);
+        const cx = W * 0.45, cy = H * 0.54;
+        const size = Math.min(62, H * 0.34);
+        const top = { x: cx, y: cy - size };
+        const left = { x: cx - size * 0.9, y: cy + size * 0.72 };
+        const right = { x: cx + size * 0.9, y: cy + size * 0.72 };
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(top.x, top.y); ctx.lineTo(right.x, right.y); ctx.lineTo(left.x, left.y); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        const hitX = (top.x + left.x) * 0.52;
+        const hitY = (top.y + left.y) * 0.52;
+        const rad = (s.theta * Math.PI) / 180;
+        const inX = hitX - 110 * Math.cos(rad * 0.45);
+        const inY = hitY + 60 * Math.sin(rad * 0.45);
+        photonLine(ctx, inX, inY, hitX, hitY, '#f8fafc', 3, s.t * 1.2);
+
+        const colors = ['#ef4444', '#fb923c', '#facc15', '#34d399', '#38bdf8', '#a855f7'];
+        const refractBase = Math.asin(Math.min(0.95, Math.sin(rad) / s.n));
+        colors.forEach((col, i) => {
+          const disp = (s.n - 1.1) * 0.34 + i * 0.055;
+          const exitX = hitX + size * 0.85;
+          const exitY = hitY + disp * 26;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(hitX, hitY);
+          ctx.lineTo(exitX, exitY);
+          ctx.stroke();
+          photonLine(ctx, exitX, exitY, W - 16, exitY + (i - 1.5) * 9 + disp * 28, col, 2.0, s.t * 1.2 - 0.3);
+        });
+        document.getElementById('tel1').textContent = `θ₂ = ${(refractBase * 180 / Math.PI).toFixed(1)}°`;
+      }
+
+      function drawPanel2() {
+        const { ctx, W, H } = prep(1);
+        const cx = W * 0.72, cy = H * 0.76;
+        const arm = Math.min(110, H * 0.60);
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - arm, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy - arm);
+        ctx.stroke();
+
+        const ang = (s.theta * Math.PI) / 180;
+        const hit1X = cx - Math.min(arm * 0.72, 35 + s.theta * 0.7);
+        const hit1Y = cy;
+        const dx = Math.cos(ang);
+        const dy = Math.sin(ang);
+        const tToVert = (cx - hit1X) / Math.max(0.2, dx);
+        const hit2X = cx;
+        const hit2Y = Math.max(cy - arm + 8, cy - tToVert * dy);
+
+        const startX = Math.max(16, hit1X - 95 * dx);
+        const startY = hit1Y - 95 * dy;
+        const outX = Math.max(16, hit2X - 135 * dx);
+        const outY = hit2Y - 135 * dy;
+
+        photonLine(ctx, startX, startY, hit1X, hit1Y, '#38bdf8', 2.4, s.t);
+        photonLine(ctx, hit1X, hit1Y, hit2X, hit2Y, '#facc15', 2.4, s.t);
+        photonLine(ctx, hit2X, hit2Y, outX, outY, '#34d399', 2.4, s.t);
+        document.getElementById('tel2').textContent = `θᵢ = θᵣ = ${s.theta.toFixed(0)}°`;
+      }
+
+      function drawPanel3() {
+        const { ctx, W, H } = prep(2);
+        const topY = H * 0.28, botY = H * 0.72;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.fillRect(14, topY, W - 28, botY - topY);
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(14, topY); ctx.lineTo(W - 14, topY);
+        ctx.moveTo(14, botY); ctx.lineTo(W - 14, botY);
+        ctx.stroke();
+
+        const thetaCrit = Math.asin(1 / s.n) * 180 / Math.PI;
+        const incidentInternal = 90 - s.theta * 0.65;
+        const isTir = incidentInternal >= thetaCrit;
+        const rayCol = isTir ? '#facc15' : '#f87171';
+
+        const bounces = 5;
+        const stepX = (W - 44) / bounces;
+        let x0 = 22, y0 = (topY + botY) * 0.5;
+        for (let i = 0; i < bounces; i++) {
+          const x1 = x0 + stepX;
+          const y1 = i % 2 === 0 ? topY : botY;
+          photonLine(ctx, x0, y0, x1, y1, rayCol, 2.2, s.t * 1.4);
+          if (!isTir && i < 3) {
+            photonLine(ctx, x1, y1, x1 + 26, y1 + (i % 2 === 0 ? -24 : 24), 'rgba(248,113,113,0.65)', 1.5, s.t);
+          }
+          x0 = x1; y0 = y1;
+        }
+        document.getElementById('telGlobal').textContent = `θc TIR = ${thetaCrit.toFixed(1)}°`;
+        document.getElementById('tel3').textContent = isTir ? `TIR Aktif (${incidentInternal.toFixed(0)}°)` : `Bocor (<${thetaCrit.toFixed(0)}°)`;
+      }
+
+      function drawPanel4() {
+        const { ctx, W, H } = prep(3);
+        const barrierX = W * 0.30;
+        const cy = H * 0.50;
+        const slitPx = s.slit * 7.5;
+
+        // Incident wavefronts
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 5; k++) {
+          const wx = 18 + ((k * 24 + s.t * 32) % (barrierX - 24));
+          ctx.beginPath(); ctx.moveTo(wx, 24); ctx.lineTo(wx, H - 24); ctx.stroke();
+        }
+
+        // Slit barrier
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(barrierX, 16); ctx.lineTo(barrierX, cy - slitPx);
+        ctx.moveTo(barrierX, cy + slitPx); ctx.lineTo(barrierX, H - 16);
+        ctx.stroke();
+
+        // Circular diffracted arcs
+        for (let r = 14; r < W * 0.42; r += 20) {
+          const rad = r + ((s.t * 28) % 20);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0.08, 0.55 - rad / (W * 0.55))})`;
+          ctx.beginPath();
+          ctx.arc(barrierX, cy, rad, -Math.PI * 0.42, Math.PI * 0.42);
+          ctx.stroke();
+        }
+
+        // Intensity envelope on screen
+        const scrX = W * 0.86;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(scrX, 16); ctx.lineTo(scrX, H - 16); ctx.stroke();
+
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let py = 18; py <= H - 18; py += 2) {
+          const dy = (py - cy) / (H * 0.42);
+          const beta = dy * s.slit * 2.4;
+          const intensity = beta === 0 ? 1 : Math.pow(Math.sin(beta) / beta, 2);
+          const ix = scrX - intensity * 44;
+          if (py === 18) ctx.moveTo(ix, py); else ctx.lineTo(ix, py);
+        }
+        ctx.stroke();
+        document.getElementById('tel4').textContent = `Lebar a = ${s.slit.toFixed(1)} μm`;
+      }
+
+      function drawPanel5() {
+        const { ctx, W, H } = prep(4);
+        const lx = W * 0.44, cy = H * 0.50;
+        const focusX = lx + (s.f / 110) * (W * 0.42);
+
+        // Axis
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Convex lens
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(lx, cy, 13, H * 0.36, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        [-0.26, -0.13, 0.13, 0.26].forEach(r => {
+          const ry = cy + r * H;
+          photonLine(ctx, 16, ry, lx, ry, '#38bdf8', 2.0, s.t);
+          const slope = (cy - ry) / (focusX - lx);
+          const endX = W - 14;
+          const endY = cy + slope * (endX - focusX);
+          photonLine(ctx, lx, ry, endX, endY, '#facc15', 2.0, s.t - 0.35);
+        });
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(focusX, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.fillText('F', focusX - 3, cy - 10);
+        document.getElementById('tel5').textContent = `P = +${(1000 / s.f).toFixed(1)} D`;
+      }
+
+      function drawPanel6() {
+        const { ctx, W, H } = prep(5);
+        const lx = W * 0.50, cy = H * 0.50;
+        const vFocusX = lx - (s.f / 110) * (W * 0.36);
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Biconcave lens silhouette
+        const lh = H * 0.36;
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.20)';
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lx - 14, cy - lh);
+        ctx.quadraticCurveTo(lx - 3, cy, lx - 14, cy + lh);
+        ctx.lineTo(lx + 14, cy + lh);
+        ctx.quadraticCurveTo(lx + 3, cy, lx + 14, cy - lh);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        [-0.25, -0.12, 0.12, 0.25].forEach(r => {
+          const ry = cy + r * H;
+          photonLine(ctx, 16, ry, lx, ry, '#38bdf8', 2.0, s.t);
+          const slope = (ry - cy) / (lx - vFocusX);
+          const endX = W - 14;
+          const endY = ry + slope * (endX - lx);
+          photonLine(ctx, lx, ry, endX, endY, '#c084fc', 2.0, s.t - 0.35);
+
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(vFocusX, cy); ctx.lineTo(lx, ry); ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        ctx.fillStyle = '#c084fc';
+        ctx.beginPath(); ctx.arc(vFocusX, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.fillText("F'", vFocusX - 4, cy - 10);
+        document.getElementById('tel6').textContent = `P = -${(1000 / s.f).toFixed(1)} D`;
+      }
+
+      let last = performance.now();
+      function frame(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05);
+        last = ts;
+        if (s.run) s.t += dt * 0.7;
+        drawPanel1();
+        drawPanel2();
+        drawPanel3();
+        drawPanel4();
+        drawPanel5();
+        drawPanel6();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

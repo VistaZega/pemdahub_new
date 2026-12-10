@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\StudentFinalProjectMobileController;
 use App\Http\Controllers\Api\V1\StudentGrowthMobileController;
 use App\Http\Controllers\Api\V1\StudentPortfolioMobileController;
 use App\Http\Controllers\Api\V1\StudentExtrasMobileController;
+use App\Http\Controllers\Api\V1\StudentSimLabMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -124,6 +125,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/osis/vote', [StudentExtrasMobileController::class, 'osisVote']);
         Route::get('/account', [StudentExtrasMobileController::class, 'accountInfo']);
         Route::post('/account/update', [StudentExtrasMobileController::class, 'updateAccount']);
+
+        // Simulator LAB (Visual Lab Boards & 70+ Virtual Labs)
+        Route::get('/simlab', [StudentSimLabMobileController::class, 'index']);
+        Route::get('/simlab/{slug}', [StudentSimLabMobileController::class, 'show']);
+        Route::post('/simlab/{lab}/complete-challenge', [StudentSimLabMobileController::class, 'completeChallenge']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)

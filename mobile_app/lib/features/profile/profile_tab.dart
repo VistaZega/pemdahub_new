@@ -13,6 +13,7 @@ import '../lms/lms_certificates_screen.dart';
 import '../osis/osis_voting_screen.dart';
 import '../passport/skill_passport_screen.dart';
 import '../reputation/hall_of_fame_screen.dart';
+import '../simlab/simlab_gallery_screen.dart';
 import '../surveys/surveys_screen.dart';
 import 'account_settings_screen.dart';
 
@@ -233,6 +234,15 @@ class ProfileTab extends StatelessWidget {
                     ),
                   ),
                 ),
+                ListTile(
+                  leading: const Icon(Icons.science_rounded, color: Color(0xFF0284C7)),
+                  title: const Text('Simulator Lab'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => const SimLabGalleryScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.campaign_rounded, color: Color(0xFF7C3AED)),
                   title: const Text('Surat Edaran Yayasan'),

@@ -23,6 +23,7 @@ import '../osis/osis_voting_screen.dart';
 import '../passport/skill_passport_screen.dart';
 import '../pkl/pkl_screen.dart';
 import '../reputation/hall_of_fame_screen.dart';
+import '../simlab/simlab_gallery_screen.dart';
 import '../surveys/surveys_screen.dart';
 
 class DashboardTab extends StatefulWidget {
@@ -1297,6 +1298,17 @@ class _DashboardTabState extends State<DashboardTab> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
+                _servicePill(
+                  icon: Icons.science_rounded,
+                  label: 'Simulator Lab',
+                  color: const Color(0xFF0284C7),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SimLabGalleryScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 _servicePill(
                   icon: Icons.campaign_rounded,
                   label: 'Surat Edaran',

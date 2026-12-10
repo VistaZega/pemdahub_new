@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Getaran Harmonis (SHM) — 6 Panel Live Visual Board</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-light">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Getaran Harmonis Sederhana (SHM) — 6 Panel Live</h1>
+      <p>Semua hukum gerak harmonis berdenyut serempak dari satu osilator yang sama</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · 6 Panel</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="globalClock">t = 0.00 s · T = 3.14 s</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Amplitudo (A)</span>
+          <span class="vb-slider-val" id="valA">1.8 m</span>
+        </div>
+        <input type="range" id="slA" min="0.5" max="3.0" step="0.1" value="1.8">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Frekuensi Sudut (ω)</span>
+          <span class="vb-slider-val" id="valW">2.0 rad/s</span>
+        </div>
+        <input type="range" id="slW" min="0.6" max="5.0" step="0.1" value="2.0">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Fase Awal (φ)</span>
+          <span class="vb-slider-val" id="valPhi">0°</span>
+        </div>
+        <input type="range" id="slPhi" min="0" max="360" step="5" value="0">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Konstanta Pegas (k)</span>
+          <span class="vb-slider-val" id="valK">40 N/m</span>
+        </div>
+        <input type="range" id="slK" min="10" max="100" step="2" value="40">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <!-- PANEL 1 -->
+      <article class="vb-card" style="--card-accent:#0284c7">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Lingkaran Acuan &amp; Gelombang Sinus</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">x(t) = A cos(ωt + φ)</span>
+            <span class="vb-telemetry" id="tel1">x = 0.00 m</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Proyeksi vertikal gerak melingkar beraturan membentuk grafik posisi sinus terhadap waktu.</span>
+          <span class="vb-unit-tag">m</span>
+        </div>
+      </article>
+
+      <!-- PANEL 2 -->
+      <article class="vb-card" style="--card-accent:#0d9488">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Kecepatan &amp; Elips Fase (v–x)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">v = −Aω sin(ωt + φ)</span>
+            <span class="vb-telemetry" id="tel2">v = 0.00 m/s</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Laju maksimum terjadi di titik setimbang (x = 0) dan nol di titik balik (±A).</span>
+          <span class="vb-unit-tag">m/s</span>
+        </div>
+      </article>
+
+      <!-- PANEL 3 -->
+      <article class="vb-card" style="--card-accent:#dc2626">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Percepatan &amp; Gaya Pemulih</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">a = −ω²x</span>
+            <span class="vb-telemetry" id="tel3">a = 0.00 m/s²</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Arah percepatan selalu berlawanan dengan simpangan, menarik benda kembali ke pusat.</span>
+          <span class="vb-unit-tag">m/s²</span>
+        </div>
+      </article>
+
+      <!-- PANEL 4 -->
+      <article class="vb-card" style="--card-accent:#d97706">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Kekekalan Energi &amp; Sumur Potensial</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">E = ½kA² = EK + EP</span>
+            <span class="vb-telemetry" id="tel4">EK 0% · EP 100%</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Energi kinetik dan potensial bertukar secara kontinu dengan total energi mekanik tetap konstan.</span>
+          <span class="vb-unit-tag">Joule</span>
+        </div>
+      </article>
+
+      <!-- PANEL 5 -->
+      <article class="vb-card" style="--card-accent:#7c3aed">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Pegas Paralel vs Seri</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">kₚ = 2k | kₛ = k/2</span>
+            <span class="vb-telemetry" id="tel5">fₚ = 2× fₛ</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Susunan paralel memperbesar kekakuan (bergetar 2× lebih cepat daripada susunan seri identik).</span>
+          <span class="vb-unit-tag">N/m</span>
+        </div>
+      </article>
+
+      <!-- PANEL 6 -->
+      <article class="vb-card" style="--card-accent:#db2777">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Superposisi 2 SHM &amp; Vektor Fasor</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">A_res = √(A₁²+A₂²+2A₁A₂cosφ)</span>
+            <span class="vb-telemetry" id="tel6">A_res = 2.00 m</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Geser slider Fase Awal (φ) untuk melihat interferensi konstruktif (φ=0°) hingga destruktif (φ=180°).</span>
+          <span class="vb-unit-tag">m</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const state = { A: 1.8, w: 2.0, phiDeg: 0, k: 40, t: 0, running: true };
+      const canvases = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = canvases.map(c => c.getContext('2d'));
+
+      const slA = document.getElementById('slA');
+      const slW = document.getElementById('slW');
+      const slPhi = document.getElementById('slPhi');
+      const slK = document.getElementById('slK');
+      const btnToggle = document.getElementById('btnToggle');
+      const btnReset = document.getElementById('btnReset');
+
+      function syncInputs() {
+        state.A = parseFloat(slA.value);
+        state.w = parseFloat(slW.value);
+        state.phiDeg = parseFloat(slPhi.value);
+        state.k = parseFloat(slK.value);
+        document.getElementById('valA').textContent = state.A.toFixed(1) + ' m';
+        document.getElementById('valW').textContent = state.w.toFixed(1) + ' rad/s';
+        document.getElementById('valPhi').textContent = state.phiDeg.toFixed(0) + '°';
+        document.getElementById('valK').textContent = state.k.toFixed(0) + ' N/m';
+      }
+
+      [slA, slW, slPhi, slK].forEach(el => el.addEventListener('input', syncInputs));
+
+      btnToggle.addEventListener('click', () => {
+        state.running = !state.running;
+        btnToggle.textContent = state.running ? '⏸ Jeda' : '▶ Putar';
+      });
+
+      btnReset.addEventListener('click', () => {
+        state.t = 0;
+        slA.value = 1.8;
+        slW.value = 2.0;
+        slPhi.value = 0;
+        slK.value = 40;
+        syncInputs();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvases.forEach(c => {
+          const wrap = c.parentElement;
+          const w = Math.max(wrap.clientWidth, 240);
+          const h = Math.max(wrap.clientHeight, 180);
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+          c._cssW = w;
+          c._cssH = h;
+          c._dpr = dpr;
+        });
+      }
+
+      window.addEventListener('resize', resizeAll);
+      syncInputs();
+      resizeAll();
+
+      function setupCtx(idx) {
+        const c = canvases[idx];
+        const ctx = ctxs[idx];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._cssW, c._cssH);
+        return { ctx, W: c._cssW, H: c._cssH };
+      }
+
+      function drawSpring(ctx, x1, y1, x2, y2, coils, amp) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        const dx = (x2 - x1) / coils;
+        const dy = (y2 - y1) / coils;
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const nx = -(y2 - y1) / len;
+        const ny = (x2 - x1) / len;
+        for (let i = 1; i < coils; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          ctx.lineTo(x1 + dx * i + nx * amp * side, y1 + dy * i + ny * amp * side);
+        }
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, lw) {
+        const head = 7;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lw || 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        if (Math.hypot(x2 - x1, y2 - y1) > 4) {
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function renderPanel1(phi, theta, x) {
+        const { ctx, W, H } = setupCtx(0);
+        const cx = Math.min(82, W * 0.24);
+        const cy = H * 0.5;
+        const R = (state.A / 3.0) * Math.min(54, H * 0.34);
+
+        // Reference circle
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Axes
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(cx - R - 10, cy); ctx.lineTo(W - 14, cy);
+        ctx.moveTo(cx, cy - R - 10); ctx.lineTo(cx, cy + R + 10);
+        ctx.stroke();
+
+        const px = cx + R * Math.cos(theta);
+        const py = cy - R * Math.sin(theta);
+
+        // Phasor radius
+        drawArrow(ctx, cx, cy, px, py, '#0284c7', 2.2);
+
+        // Wave plot
+        const waveX0 = cx + 68;
+        const waveW = W - waveX0 - 16;
+        if (waveW > 30) {
+          const yNow = cy - (x / 3.0) * Math.min(54, H * 0.34);
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(waveX0, py);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let i = 0; i <= waveW; i += 2) {
+            const tt = state.t - (i / waveW) * 3.5;
+            const ang = state.w * tt + phi;
+            const wy = cy - (state.A * Math.sin(ang) / 3.0) * Math.min(54, H * 0.34);
+            if (i === 0) ctx.moveTo(waveX0 + i, wy);
+            else ctx.lineTo(waveX0 + i, wy);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(waveX0, py, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function renderPanel2(phi, theta, x, v) {
+        const { ctx, W, H } = setupCtx(1);
+        const ex = W * 0.62;
+        const ey = H * 0.52;
+        const rx = (state.A / 3.0) * Math.min(72, W * 0.24);
+        const vMax = Math.max(state.A * state.w, 0.5);
+        const ry = Math.min(64, H * 0.35);
+
+        // Axes for Phase Ellipse
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(ex - rx - 14, ey); ctx.lineTo(ex + rx + 14, ey);
+        ctx.moveTo(ex, ey - ry - 12); ctx.lineTo(ex, ey + ry + 12);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('+x', ex + rx + 4, ey - 4);
+        ctx.fillText('+v', ex + 6, ey - ry - 4);
+
+        // Phase ellipse
+        ctx.strokeStyle = '#0d9488';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const dotX = ex + (x / state.A) * rx;
+        const dotY = ey - (v / vMax) * ry;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Left side: moving block + velocity vector
+        const bxCenter = W * 0.20;
+        const bx = bxCenter + (x / 3.0) * 38;
+        const by = H * 0.55;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(14, by + 16, W * 0.32, 3);
+        ctx.fillStyle = '#0d9488';
+        ctx.fillRect(bx - 16, by - 14, 32, 28);
+        drawArrow(ctx, bx, by, bx + (v / vMax) * 34, by, '#dc2626', 2.4);
+      }
+
+      function renderPanel3(x, a) {
+        const { ctx, W, H } = setupCtx(2);
+        const cx = W * 0.64;
+        const cy = H * 0.52;
+        const sx = Math.min(72, W * 0.25);
+        const sy = Math.min(62, H * 0.34);
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(cx - sx - 10, cy); ctx.lineTo(cx + sx + 10, cy);
+        ctx.moveTo(cx, cy - sy - 10); ctx.lineTo(cx, cy + sy + 10);
+        ctx.stroke();
+
+        // Line a = -w^2 x (negative slope)
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - sx, cy - sy);
+        ctx.lineTo(cx + sx, cy + sy);
+        ctx.stroke();
+
+        const normX = x / state.A;
+        const px = cx + normX * sx;
+        const py = cy + normX * sy;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spring + restoring force arrow on left
+        const wallX = 18;
+        const restX = W * 0.24;
+        const massX = restX + (x / 3.0) * 36;
+        const my = H * 0.52;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(wallX - 4, my - 26, 5, 52);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        drawSpring(ctx, wallX, my, massX - 14, my, 8, 8);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(massX - 14, my - 14, 28, 28);
+        drawArrow(ctx, massX, my - 24, massX - normX * 32, my - 24, '#dc2626', 2.4);
+      }
+
+      function renderPanel4(x, ek, ep, eTot) {
+        const { ctx, W, H } = setupCtx(3);
+        const wx = W * 0.36;
+        const wyBase = H * 0.80;
+        const wellW = Math.min(95, W * 0.28);
+        const wellH = H * 0.58;
+
+        // Parabolic U(x) = 0.5 k x^2
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = -30; i <= 30; i++) {
+          const r = i / 30;
+          const px = wx + r * wellW;
+          const py = wyBase - (r * r) * wellH;
+          if (i === -30) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Total energy horizontal line
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(wx - wellW - 8, wyBase - wellH);
+        ctx.lineTo(wx + wellW + 8, wyBase - wellH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const normX = x / state.A;
+        const bx = wx + normX * wellW;
+        const by = wyBase - (normX * normX) * wellH;
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.arc(bx, by, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Energy bars on right
+        const barBase = H * 0.80;
+        const barMaxH = H * 0.56;
+        const ekRatio = eTot > 0 ? ek / eTot : 0;
+        const epRatio = eTot > 0 ? ep / eTot : 0;
+
+        const barX1 = W * 0.72;
+        const barX2 = W * 0.84;
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(barX1, barBase - barMaxH, 24, barMaxH);
+        ctx.fillRect(barX2, barBase - barMaxH, 24, barMaxH);
+
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(barX1, barBase - ekRatio * barMaxH, 24, ekRatio * barMaxH);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(barX2, barBase - epRatio * barMaxH, 24, epRatio * barMaxH);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('EK', barX1 + 5, barBase + 14);
+        ctx.fillText('EP', barX2 + 5, barBase + 14);
+      }
+
+      function renderPanel5() {
+        const { ctx, W, H } = setupCtx(4);
+        const cy1 = H * 0.30;
+        const cy2 = H * 0.72;
+        const wallX = 18;
+        const baseL = W * 0.48;
+        const ampPx = 22 * (state.A / 3.0);
+
+        const xPar = Math.cos(2.0 * state.w * state.t) * ampPx;
+        const xSer = Math.cos(0.71 * state.w * state.t) * ampPx;
+
+        // Parallel top
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(wallX - 4, cy1 - 20, 5, 40);
+        ctx.strokeStyle = '#7c3aed';
+        ctx.lineWidth = 1.8;
+        drawSpring(ctx, wallX, cy1 - 9, baseL + xPar - 12, cy1 - 9, 8, 5);
+        drawSpring(ctx, wallX, cy1 + 9, baseL + xPar - 12, cy1 + 9, 8, 5);
+        ctx.fillStyle = '#7c3aed';
+        ctx.fillRect(baseL + xPar - 12, cy1 - 14, 24, 28);
+
+        // Series bottom
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(wallX - 4, cy2 - 20, 5, 40);
+        ctx.strokeStyle = '#0284c7';
+        const midX = (wallX + baseL + xSer - 12) * 0.5;
+        drawSpring(ctx, wallX, cy2, midX, cy2, 6, 6);
+        drawSpring(ctx, midX, cy2, baseL + xSer - 12, cy2, 6, 6);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(baseL + xSer - 12, cy2 - 14, 24, 28);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10.5px Consolas, monospace';
+        ctx.fillText('PARALEL (kₚ=2k)', W * 0.68, cy1 + 4);
+        ctx.fillText('SERI (kₛ=k/2)', W * 0.68, cy2 + 4);
+      }
+
+      function renderPanel6(phi) {
+        const { ctx, W, H } = setupCtx(5);
+        const cx = Math.min(72, W * 0.22);
+        const cy = H * 0.52;
+        const r = Math.min(28, H * 0.2);
+
+        const a1x = r * Math.cos(state.w * state.t);
+        const a1y = -r * Math.sin(state.w * state.t);
+        const a2x = r * Math.cos(state.w * state.t + phi);
+        const a2y = -r * Math.sin(state.w * state.t + phi);
+
+        drawArrow(ctx, cx, cy, cx + a1x, cy + a1y, '#0284c7', 2);
+        drawArrow(ctx, cx + a1x, cy + a1y, cx + a1x + a2x, cy + a1y + a2y, '#10b981', 2);
+        drawArrow(ctx, cx, cy, cx + a1x + a2x, cy + a1y + a2y, '#db2777', 2.5);
+
+        const wx0 = cx + 62;
+        const ww = W - wx0 - 14;
+        if (ww > 24) {
+          ctx.strokeStyle = 'rgba(2,132,199,0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i <= ww; i += 2) {
+            const ang = state.w * (state.t - (i / ww) * 3.0);
+            const y = cy - Math.sin(ang) * 26;
+            if (i === 0) ctx.moveTo(wx0 + i, y); else ctx.lineTo(wx0 + i, y);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = '#db2777';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let i = 0; i <= ww; i += 2) {
+            const ang = state.w * (state.t - (i / ww) * 3.0);
+            const y = cy - (Math.sin(ang) + Math.sin(ang + phi)) * 22;
+            if (i === 0) ctx.moveTo(wx0 + i, y); else ctx.lineTo(wx0 + i, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+        if (state.running) state.t += dt;
+
+        const phi = (state.phiDeg * Math.PI) / 180;
+        const theta = state.w * state.t + phi;
+        const x = state.A * Math.cos(theta);
+        const v = -state.A * state.w * Math.sin(theta);
+        const a = -(state.w * state.w) * x;
+
+        const eTot = 0.5 * state.k * state.A * state.A;
+        const ep = 0.5 * state.k * x * x;
+        const ek = Math.max(0, eTot - ep);
+        const ekPct = eTot > 0 ? Math.round((ek / eTot) * 100) : 0;
+        const epPct = 100 - ekPct;
+        const T = (2 * Math.PI) / state.w;
+        const aRes = Math.sqrt(2 + 2 * Math.cos(phi));
+
+        document.getElementById('globalClock').textContent = `t = ${state.t.toFixed(2)} s · T = ${T.toFixed(2)} s`;
+        document.getElementById('tel1').textContent = `x = ${x.toFixed(2)} m`;
+        document.getElementById('tel2').textContent = `v = ${v.toFixed(2)} m/s`;
+        document.getElementById('tel3').textContent = `a = ${a.toFixed(2)} m/s²`;
+        document.getElementById('tel4').textContent = `EK ${ekPct}% · EP ${epPct}%`;
+        document.getElementById('tel5').textContent = `kₚ=${(state.k * 2)} vs kₛ=${(state.k / 2).toFixed(0)}`;
+        document.getElementById('tel6').textContent = `A_res = ${(aRes * (state.A / 2)).toFixed(2)} m`;
+
+        renderPanel1(phi, theta, state.A * Math.sin(theta));
+        renderPanel2(phi, theta, x, v);
+        renderPanel3(x, a);
+        renderPanel4(x, ek, ep, eTot);
+        renderPanel5();
+        renderPanel6(phi);
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

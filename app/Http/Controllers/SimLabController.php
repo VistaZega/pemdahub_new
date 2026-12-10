@@ -41,7 +41,7 @@ class SimLabController extends Controller
                 }
                 $virtualLabs = VirtualLab::with('course')
                     ->where('is_active', true)
-                    ->orderByRaw("CASE WHEN engine_type = 'ai_custom_html' THEN 0 ELSE 1 END")
+                    ->orderByRaw("CASE WHEN engine_type LIKE 'vb_%' THEN 0 WHEN engine_type = 'ai_custom_html' THEN 1 ELSE 2 END")
                     ->orderByDesc('id')
                     ->get();
             }

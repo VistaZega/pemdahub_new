@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Besaran Fisika, Gaya &amp; Energi — Visual Board + Cheat-Sheet</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-light">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Besaran Fisika, Gaya &amp; Energi — 6 Kartu Live</h1>
+      <p>Belajar cepat lewat kartu ber-kode warna: rumus kotak, satuan SI, animasi &amp; bacaan angka real-time</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Cheat-Sheet Live</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Animasi</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">g = 9.8 m/s²</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Massa Benda (m)</span>
+          <span class="vb-slider-val" id="valM">5 kg</span>
+        </div>
+        <input type="range" id="slM" min="1" max="20" step="1" value="5">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Gaya Dorong (F)</span>
+          <span class="vb-slider-val" id="valF">30 N</span>
+        </div>
+        <input type="range" id="slF" min="5" max="100" step="5" value="30">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Kecepatan (v)</span>
+          <span class="vb-slider-val" id="valV">8 m/s</span>
+        </div>
+        <input type="range" id="slV" min="1" max="20" step="1" value="8">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Ketinggian (h)</span>
+          <span class="vb-slider-val" id="valH">6 m</span>
+        </div>
+        <input type="range" id="slH" min="1" max="15" step="1" value="6">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card" style="--card-accent:#0284c7">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Kecepatan &amp; GLB</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">v = s / t  ⇒  s = v · t</span>
+            <span class="vb-telemetry" id="tel1">s = 0.0 m</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Jarak tempuh bertambah linear seiring waktu jika kecepatan konstan.</span>
+          <span class="vb-unit-tag">m/s</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#dc2626">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Percepatan &amp; Hukum II Newton</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">a = F / m</span>
+            <span class="vb-telemetry" id="tel2">a = 6.00 m/s²</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Percepatan sebanding dengan gaya dorong F dan berbanding terbalik dengan massa m.</span>
+          <span class="vb-unit-tag">m/s² · N</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#7c3aed">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Momentum &amp; Tumbukan Elastis</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">p = m · v</span>
+            <span class="vb-telemetry" id="tel3">p = 40 kg·m/s</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Jumlah momentum sebelum dan sesudah tumbukan selalu kekal pada sistem tertutup.</span>
+          <span class="vb-unit-tag">kg·m/s</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#0d9488">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Massa Jenis &amp; Tekanan</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">ρ = m/V | P = F/A</span>
+            <span class="vb-telemetry" id="tel4">P = 120 Pa</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Gaya sama di luas bidang lebih kecil menghasilkan tekanan jauh lebih besar.</span>
+          <span class="vb-unit-tag">kg/m³ · Pa</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#d97706">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Usaha &amp; Daya Mekanik</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">W = F · s | P = W / t</span>
+            <span class="vb-telemetry" id="tel5">W = 180 J</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Usaha terjadi ketika gaya menyebabkan perpindahan searah garis kerja gaya.</span>
+          <span class="vb-unit-tag">Joule · Watt</span>
+        </div>
+      </article>
+
+      <article class="vb-card" style="--card-accent:#059669">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Energi Kinetik &amp; Potensial</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">EK = ½mv² | EP = mgh</span>
+            <span class="vb-telemetry" id="tel6">EM = 454 J</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Bola jatuh bebas menukar EP gravitasi menjadi EK kecepatan tanpa mengubah total EM.</span>
+          <span class="vb-unit-tag">Joule</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { m: 5, F: 30, v: 8, h: 6, t: 0, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slM = document.getElementById('slM');
+      const slF = document.getElementById('slF');
+      const slV = document.getElementById('slV');
+      const slH = document.getElementById('slH');
+
+      function sync() {
+        s.m = parseFloat(slM.value);
+        s.F = parseFloat(slF.value);
+        s.v = parseFloat(slV.value);
+        s.h = parseFloat(slH.value);
+        document.getElementById('valM').textContent = s.m + ' kg';
+        document.getElementById('valF').textContent = s.F + ' N';
+        document.getElementById('valV').textContent = s.v + ' m/s';
+        document.getElementById('valH').textContent = s.h + ' m';
+      }
+      [slM, slF, slV, slH].forEach(el => el.addEventListener('input', sync));
+      document.getElementById('btnToggle').addEventListener('click', (e) => {
+        s.run = !s.run;
+        e.target.textContent = s.run ? '⏸ Jeda Animasi' : '▶ Putar Animasi';
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        s.t = 0; slM.value = 5; slF.value = 30; slV.value = 8; slH.value = 6; sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync(); resizeAll();
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function arrow(ctx, x1, y1, x2, y2, col) {
+        const a = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 7 * Math.cos(a - 0.5), y2 - 7 * Math.sin(a - 0.5));
+        ctx.lineTo(x2 - 7 * Math.cos(a + 0.5), y2 - 7 * Math.sin(a + 0.5));
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const y = H * 0.62;
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(W - 16, y); ctx.stroke();
+        for (let m = 0; m <= 5; m++) {
+          const rx = 20 + (m / 5) * (W - 40);
+          ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx, y + 6); ctx.stroke();
+          ctx.fillStyle = '#64748b'; ctx.font = 'bold 10px Consolas, monospace';
+          ctx.fillText((m * 10) + 'm', rx - 8, y + 18);
+        }
+        const cycle = (s.t * s.v * 0.28) % 1;
+        const cx = 24 + cycle * (W - 64);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(cx - 18, y - 24, 36, 22);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(cx - 10, y, 5, 0, Math.PI * 2); ctx.arc(cx + 10, y, 5, 0, Math.PI * 2); ctx.fill();
+        arrow(ctx, cx + 18, y - 13, cx + 22 + s.v * 1.8, y - 13, '#0284c7');
+        document.getElementById('tel1').textContent = `s = ${(cycle * 50).toFixed(1)} m`;
+      }
+
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        const y = H * 0.65;
+        const acc = s.F / s.m;
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(W - 16, y); ctx.stroke();
+
+        const tMod = (s.t * 0.7) % 2.4;
+        const distNorm = (tMod * tMod) / (2.4 * 2.4);
+        const bx = 30 + distNorm * (W - 86);
+        const sz = 22 + s.m * 0.9;
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(bx - sz / 2, y - sz, sz, sz);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText(s.m + 'kg', bx - 12, y - sz / 2 + 4);
+        arrow(ctx, bx - sz / 2 - 34, y - sz / 2, bx - sz / 2 - 2, y - sz / 2, '#0284c7');
+        ctx.fillStyle = '#0284c7';
+        ctx.fillText(`F=${s.F}N`, bx - sz / 2 - 36, y - sz / 2 - 8);
+        document.getElementById('tel2').textContent = `a = ${acc.toFixed(2)} m/s²`;
+      }
+
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const cy = H * 0.54;
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(14, cy + 20); ctx.lineTo(W - 14, cy + 20); ctx.stroke();
+
+        const ph = (s.t * 0.75) % 2; // 0..1 approach, 1..2 recoil
+        const mid = W * 0.5;
+        let x1, x2;
+        if (ph < 1) {
+          x1 = 30 + ph * (mid - 48);
+          x2 = mid + 18;
+        } else {
+          x1 = mid - 18 - (ph - 1) * 18;
+          x2 = mid + 18 + (ph - 1) * (W * 0.36);
+        }
+        ctx.fillStyle = '#7c3aed';
+        ctx.beginPath(); ctx.arc(x1, cy, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath(); ctx.arc(x2, cy, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('A', x1 - 4, cy + 3);
+        ctx.fillText('B', x2 - 4, cy + 3);
+        document.getElementById('tel3').textContent = `p = ${(s.m * s.v).toFixed(0)} kg·m/s`;
+      }
+
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const base = H * 0.78;
+        const areaM2 = Math.max(0.25, 1.0 - (s.m / 28));
+        const press = s.F / areaM2;
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(24, base, W - 48, 8);
+        const padW = 36 + areaM2 * 95;
+        const cx = W * 0.5;
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.22)';
+        ctx.strokeStyle = '#0d9488'; ctx.lineWidth = 2;
+        ctx.fillRect(cx - padW / 2, base - 46, padW, 46);
+        ctx.strokeRect(cx - padW / 2, base - 46, padW, 46);
+
+        arrow(ctx, cx, base - 82, cx, base - 48, '#dc2626');
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px Consolas, monospace';
+        ctx.fillText(`A = ${areaM2.toFixed(2)} m²`, cx - 34, base - 20);
+        document.getElementById('tel4').textContent = `P = ${press.toFixed(0)} Pa`;
+      }
+
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const groundY = H * 0.76;
+        const lift = ((s.t * 0.45) % 1);
+        const sDist = s.h;
+        const W_j = s.F * sDist;
+        const boxY = groundY - 26 - lift * (H * 0.36);
+
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(20, groundY); ctx.lineTo(W - 20, groundY); ctx.stroke();
+
+        // Crane beam
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(W * 0.5, 14); ctx.lineTo(W * 0.5, boxY); ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(W * 0.5 - 20, boxY, 40, 26);
+
+        // Power bar on right
+        const barH = H * 0.55;
+        const pct = Math.min(1, W_j / 1500);
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(W * 0.76, H * 0.20, 22, barH);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(W * 0.76, H * 0.20 + barH * (1 - pct), 22, barH * pct);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillText('DAYA', W * 0.75, H * 0.85);
+        document.getElementById('tel5').textContent = `W = ${W_j.toFixed(0)} J`;
+      }
+
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const g = 9.8;
+        const cyTop = H * 0.18, cyBot = H * 0.82;
+        const frac = 0.5 - 0.5 * Math.cos(s.t * 2.2); // 0 top -> 1 bottom
+        const curH = s.h * (1 - frac);
+        const ep = s.m * g * curH;
+        const em = s.m * g * s.h + 0.5 * s.m * s.v * s.v;
+        const ek = Math.max(0, em - ep);
+
+        // Ball drop track
+        const bx = W * 0.28;
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx, cyTop); ctx.lineTo(bx, cyBot); ctx.stroke();
+        const by = cyTop + frac * (cyBot - cyTop);
+        ctx.fillStyle = '#059669';
+        ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill();
+
+        // EK vs EP vs EM bar meters
+        const maxH = H * 0.58;
+        const base = H * 0.82;
+        const b1 = W * 0.56, b2 = W * 0.69, b3 = W * 0.82;
+        [[b1, ek / em, '#0284c7', 'EK'], [b2, ep / em, '#d97706', 'EP'], [b3, 1.0, '#059669', 'EM']].forEach(([x, r, col, lbl]) => {
+          ctx.fillStyle = '#f1f5f9'; ctx.fillRect(x, base - maxH, 22, maxH);
+          ctx.fillStyle = col; ctx.fillRect(x, base - maxH * r, 22, maxH * r);
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px Consolas, monospace';
+          ctx.fillText(lbl, x + 4, base + 14);
+        });
+        document.getElementById('tel6').textContent = `EM = ${em.toFixed(0)} J`;
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05);
+        last = ts;
+        if (s.run) s.t += dt;
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

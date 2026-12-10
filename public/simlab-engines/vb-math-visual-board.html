@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Matematika Visual (Trigonometri, Fungsi &amp; Kalkulus) — 6 Panel Live</title>
+  <link rel="stylesheet" href="visual-board.css?v=20261210a">
+</head>
+<body class="vb-dark">
+  <header class="vb-header">
+    <div class="vb-title-group">
+      <h1>Matematika Visual — 6 Panel Live (SMA / SMK)</h1>
+      <p>Lingkaran satuan trigonometri, parabola kuadrat, garis singgung turunan, integral Riemann, vektor &amp; transformasi</p>
+    </div>
+    <span class="vb-badge-mode">Visual Board · Matematika</span>
+  </header>
+
+  <div class="vb-toolbar">
+    <div class="vb-actions-row">
+      <button type="button" class="vb-btn primary" id="btnToggle">⏸ Jeda Sweep</button>
+      <button type="button" class="vb-btn" id="btnReset">↺ Reset</button>
+      <span class="vb-telemetry" id="telGlobal">θ = 45°</span>
+    </div>
+    <div class="vb-sliders">
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Sudut (θ)</span>
+          <span class="vb-slider-val" id="valTheta">45°</span>
+        </div>
+        <input type="range" id="slTheta" min="0" max="360" step="2" value="45">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Koefisien a (Parabola)</span>
+          <span class="vb-slider-val" id="valA">0.6</span>
+        </div>
+        <input type="range" id="slA" min="-1.5" max="1.5" step="0.1" value="0.6">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Titik Uji Turunan (x₀)</span>
+          <span class="vb-slider-val" id="valX0">1.0</span>
+        </div>
+        <input type="range" id="slX0" min="-2.5" max="2.5" step="0.1" value="1.0">
+      </div>
+      <div class="vb-slider-group">
+        <div class="vb-slider-top">
+          <span class="vb-slider-label">Partisi Riemann (n)</span>
+          <span class="vb-slider-val" id="valN">8</span>
+        </div>
+        <input type="range" id="slN" min="3" max="30" step="1" value="8">
+      </div>
+    </div>
+  </div>
+
+  <main class="vb-container">
+    <section class="vb-grid">
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">01</span>
+            <h2 class="vb-card-title">Lingkaran Satuan &amp; Sinus/Cosinus</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">sin²θ + cos²θ = 1</span>
+            <span class="vb-telemetry" id="tel1">sin=0.71 · cos=0.71</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c1"></canvas></div>
+        <div class="vb-caption">
+          <span>Tinggi vertikal titik pada lingkaran satuan adalah sin(θ) dan proyeksi mendatarnya cos(θ).</span>
+          <span class="vb-unit-tag">Trigonometri</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">02</span>
+            <h2 class="vb-card-title">Parabola Kuadrat &amp; Diskriminan</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">y = ax² − 2</span>
+            <span class="vb-telemetry" id="tel2">D = 4.80</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c2"></canvas></div>
+        <div class="vb-caption">
+          <span>Jika a &gt; 0 parabola terbuka ke atas; jika a &lt; 0 terbuka ke bawah; akar nyata ada saat D ≥ 0.</span>
+          <span class="vb-unit-tag">Aljabar</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">03</span>
+            <h2 class="vb-card-title">Turunan &amp; Garis Singgung</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">m = f'(x₀) = 2ax₀</span>
+            <span class="vb-telemetry" id="tel3">m = 1.20</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c3"></canvas></div>
+        <div class="vb-caption">
+          <span>Turunan f'(x₀) adalah kemiringan (gradien) garis singgung kurva tepat di titik uji x₀.</span>
+          <span class="vb-unit-tag">Kalkulus</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">04</span>
+            <h2 class="vb-card-title">Integral Tentu &amp; Jumlah Riemann</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">∫ f(x)dx ≈ Σ f(xᵢ)Δx</span>
+            <span class="vb-telemetry" id="tel4">Luas ≈ 4.18</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c4"></canvas></div>
+        <div class="vb-caption">
+          <span>Naikkan jumlah partisi (n) agar jajaran kotak Riemann mendekati luas eksak di bawah kurva.</span>
+          <span class="vb-unit-tag">Integral</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">05</span>
+            <h2 class="vb-card-title">Penjumlahan Vektor 2D &amp; Resultan</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">R = u + v</span>
+            <span class="vb-telemetry" id="tel5">|R| = 7.40</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c5"></canvas></div>
+        <div class="vb-caption">
+          <span>Metode jajar genjang menjumlahkan vektor horizontal u dan vektor berputar v(θ) menjadi R.</span>
+          <span class="vb-unit-tag">Vektor</span>
+        </div>
+      </article>
+
+      <article class="vb-card">
+        <div class="vb-card-head">
+          <div class="vb-card-title-wrap">
+            <span class="vb-num">06</span>
+            <h2 class="vb-card-title">Transformasi Geometri (Rotasi)</h2>
+          </div>
+          <div class="vb-eq-telemetry">
+            <span class="vb-eq-pill">[x',y'] = R(θ)[x,y]</span>
+            <span class="vb-telemetry" id="tel6">Rotasi 45°</span>
+          </div>
+        </div>
+        <div class="vb-canvas-wrap"><canvas id="c6"></canvas></div>
+        <div class="vb-caption">
+          <span>Matriks rotasi memutar setiap titik bangun datar sebesar sudut θ tanpa mengubah bentuk aslinya.</span>
+          <span class="vb-unit-tag">Matriks 2×2</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const s = { theta: 45, a: 0.6, x0: 1.0, n: 8, run: true };
+      const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(id => document.getElementById(id));
+      const ctxs = ids.map(c => c.getContext('2d'));
+
+      const slTheta = document.getElementById('slTheta');
+      const slA = document.getElementById('slA');
+      const slX0 = document.getElementById('slX0');
+      const slN = document.getElementById('slN');
+
+      function sync() {
+        s.theta = parseFloat(slTheta.value);
+        let rawA = parseFloat(slA.value);
+        if (Math.abs(rawA) < 0.15) rawA = rawA >= 0 ? 0.2 : -0.2;
+        s.a = rawA;
+        s.x0 = parseFloat(slX0.value);
+        s.n = parseInt(slN.value, 10);
+        document.getElementById('valTheta').textContent = Math.round(s.theta) + '°';
+        document.getElementById('valA').textContent = s.a.toFixed(1);
+        document.getElementById('valX0').textContent = s.x0.toFixed(1);
+        document.getElementById('valN').textContent = s.n;
+        document.getElementById('telGlobal').textContent = `θ = ${Math.round(s.theta)}°`;
+      }
+      [slTheta, slA, slX0, slN].forEach(el => el.addEventListener('input', sync));
+
+      document.getElementById('btnToggle').addEventListener('click', (e) => {
+        s.run = !s.run; e.target.textContent = s.run ? '⏸ Jeda Sweep' : '▶ Putar Sweep';
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        slTheta.value = 45; slA.value = 0.6; slX0.value = 1.0; slN.value = 8; sync();
+      });
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ids.forEach(c => {
+          const w = Math.max(c.parentElement.clientWidth, 240);
+          const h = Math.max(c.parentElement.clientHeight, 180);
+          c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+          c._w = w; c._h = h; c._dpr = dpr;
+        });
+      }
+      window.addEventListener('resize', resizeAll);
+      sync(); resizeAll();
+
+      function prep(i) {
+        const c = ids[i], ctx = ctxs[i];
+        ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+        ctx.clearRect(0, 0, c._w, c._h);
+        return { ctx, W: c._w, H: c._h };
+      }
+
+      function arrow(ctx, x1, y1, x2, y2, col) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 7 * Math.cos(ang - 0.5), y2 - 7 * Math.sin(ang - 0.5));
+        ctx.lineTo(x2 - 7 * Math.cos(ang + 0.5), y2 - 7 * Math.sin(ang + 0.5));
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+
+      function p1() {
+        const { ctx, W, H } = prep(0);
+        const cx = W * 0.25, cy = H * 0.52, R = Math.min(52, H * 0.34);
+        const rad = (s.theta * Math.PI) / 180;
+
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - R - 10, cy); ctx.lineTo(W - 14, cy); ctx.stroke();
+
+        const px = cx + R * Math.cos(rad), py = cy - R * Math.sin(rad);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+        arrow(ctx, cx, cy, px, py, '#e2e8f0');
+
+        const wx0 = cx + R + 24, ww = W - wx0 - 16;
+        if (ww > 24) {
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let i = 0; i <= ww; i += 2) {
+            const ang = rad - (i / ww) * Math.PI * 2;
+            const y = cy - Math.sin(ang) * R;
+            if (i === 0) ctx.moveTo(wx0 + i, y); else ctx.lineTo(wx0 + i, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(wx0, py, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        document.getElementById('tel1').textContent = `sin=${Math.sin(rad).toFixed(2)} · cos=${Math.cos(rad).toFixed(2)}`;
+      }
+
+      function p2() {
+        const { ctx, W, H } = prep(1);
+        const cx = W * 0.5, cy = H * 0.52, sx = 34, sy = 22;
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.moveTo(cx, 12); ctx.lineTo(cx, H - 12); ctx.stroke();
+
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let px = 16; px <= W - 16; px += 2) {
+          const x = (px - cx) / sx;
+          const y = s.a * x * x - 2;
+          const py = cy - y * sy;
+          if (px === 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const D = 0 - 4 * s.a * (-2);
+        if (D >= 0 && s.a > 0) {
+          const r = Math.sqrt(2 / s.a);
+          [cx - r * sx, cx + r * sx].forEach(rx => {
+            if (rx > 16 && rx < W - 16) {
+              ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(rx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+            }
+          });
+        }
+        document.getElementById('tel2').textContent = `D = ${D.toFixed(2)}`;
+      }
+
+      function p3() {
+        const { ctx, W, H } = prep(2);
+        const cx = W * 0.5, cy = H * 0.62, sx = 36, sy = 24;
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.moveTo(cx, 12); ctx.lineTo(cx, H - 12); ctx.stroke();
+
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let px = 16; px <= W - 16; px += 2) {
+          const x = (px - cx) / sx;
+          const y = s.a * x * x - 1.2;
+          const py = cy - y * sy;
+          if (px === 16) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const y0 = s.a * s.x0 * s.x0 - 1.2;
+        const slope = 2 * s.a * s.x0;
+        const xLeft = s.x0 - 1.4, xRight = s.x0 + 1.4;
+        const yLeft = y0 + slope * (xLeft - s.x0), yRight = y0 + slope * (xRight - s.x0);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx + xLeft * sx, cy - yLeft * sy);
+        ctx.lineTo(cx + xRight * sx, cy - yRight * sy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath(); ctx.arc(cx + s.x0 * sx, cy - y0 * sy, 5, 0, Math.PI * 2); ctx.fill();
+        document.getElementById('tel3').textContent = `m = ${slope.toFixed(2)}`;
+      }
+
+      function p4() {
+        const { ctx, W, H } = prep(3);
+        const padX = 28, base = H * 0.80, gW = W - 56, scaleY = 26;
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(padX, base); ctx.lineTo(W - 20, base); ctx.stroke();
+
+        function fn(x) { return 0.35 * x * x + 0.6; } // on [0..3]
+        const dx = 3 / s.n;
+        let sum = 0;
+        for (let i = 0; i < s.n; i++) {
+          const xm = (i + 0.5) * dx;
+          const hVal = fn(xm);
+          sum += hVal * dx;
+          const rx = padX + (i / s.n) * gW;
+          const rw = gW / s.n;
+          const rh = hVal * scaleY;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2;
+          ctx.fillRect(rx, base - rh, rw, rh);
+          ctx.strokeRect(rx, base - rh, rw, rh);
+        }
+
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= gW; i += 2) {
+          const x = (i / gW) * 3;
+          const y = base - fn(x) * scaleY;
+          if (i === 0) ctx.moveTo(padX + i, y); else ctx.lineTo(padX + i, y);
+        }
+        ctx.stroke();
+        document.getElementById('tel4').textContent = `Luas ≈ ${sum.toFixed(2)}`;
+      }
+
+      function p5() {
+        const { ctx, W, H } = prep(4);
+        const ox = W * 0.34, oy = H * 0.68;
+        const ux = 65, uy = 0;
+        const rad = (s.theta * Math.PI) / 180;
+        const vx = 52 * Math.cos(rad), vy = -52 * Math.sin(rad);
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.3)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ox + ux, oy + uy); ctx.lineTo(ox + ux + vx, oy + uy + vy);
+        ctx.moveTo(ox + vx, oy + vy); ctx.lineTo(ox + ux + vx, oy + uy + vy);
+        ctx.stroke(); ctx.setLineDash([]);
+
+        arrow(ctx, ox, oy, ox + ux, oy + uy, '#38bdf8');
+        arrow(ctx, ox, oy, ox + vx, oy + vy, '#34d399');
+        arrow(ctx, ox, oy, ox + ux + vx, oy + uy + vy, '#facc15');
+        const mag = Math.hypot(4 + 3.2 * Math.cos(rad), 3.2 * Math.sin(rad));
+        document.getElementById('tel5').textContent = `|R| = ${mag.toFixed(2)}`;
+      }
+
+      function p6() {
+        const { ctx, W, H } = prep(5);
+        const cx = W * 0.5, cy = H * 0.52;
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.moveTo(cx, 14); ctx.lineTo(cx, H - 14); ctx.stroke();
+
+        const pts = [[-30, -20], [34, -20], [34, 20], [-30, 20]];
+        ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        pts.forEach(([x, y], idx) => idx ? ctx.lineTo(cx + x, cy + y) : ctx.moveTo(cx + x, cy + y));
+        ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+
+        const rad = (s.theta * Math.PI) / 180;
+        const c = Math.cos(rad), sn = Math.sin(rad);
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.22)';
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        pts.forEach(([x, y], idx) => {
+          const rx = x * c - y * sn, ry = x * sn + y * c;
+          idx ? ctx.lineTo(cx + rx, cy + ry) : ctx.moveTo(cx + rx, cy + ry);
+        });
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        document.getElementById('tel6').textContent = `Rotasi ${Math.round(s.theta)}°`;
+      }
+
+      let last = performance.now();
+      function loop(ts) {
+        const dt = Math.min((ts - last) / 1000, 0.05);
+        last = ts;
+        if (s.run) {
+          s.theta = (s.theta + dt * 28) % 360;
+          slTheta.value = Math.round(s.theta);
+          document.getElementById('valTheta').textContent = Math.round(s.theta) + '°';
+          document.getElementById('telGlobal').textContent = `θ = ${Math.round(s.theta)}°`;
+        }
+        p1(); p2(); p3(); p4(); p5(); p6();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
