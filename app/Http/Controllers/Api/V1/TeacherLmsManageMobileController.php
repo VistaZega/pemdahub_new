@@ -15,10 +15,12 @@ use App\Models\LmsModule;
 use App\Models\LmsQuiz;
 use App\Models\LmsQuizQuestion;
 use App\Models\ReputationLog;
+use App\Models\Schedule;
 use App\Models\School;
 use App\Models\Semester;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use App\Services\LmsEnrollmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -127,43 +129,135 @@ class TeacherLmsManageMobileController extends Controller
         $user = $request->user();
         $isExecutive = $user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan();
 
-        // Sesuai aturan AGENTS.md: selalu filter 3 unit sekolah aktif (tidak menyertakan Yayasan)
-        $schools = School::schoolsOnly()
-            ->where('is_active', true)
-            ->when(!$isExecutive && $teacher->school_id, fn ($q) => $q->where('id', $teacher->school_id))
-            ->orderBy('name')
-            ->get(['id', 'name', 'type']);
+        $tIds = method_exists($user, 'teacherIds') ? $user->teacherIds() : [];
+        if (empty($tIds) && method_exists($teacher, 'allTeacherIds')) {
+            $tIds = $teacher->allTeacherIds();
+        }
+        if (empty($tIds) && $teacher->id) {
+            $tIds = [(int) $teacher->id];
+        }
+        $tIds = array_values(array_unique(array_filter(array_map('intval', $tIds))));
 
+        $activeYear = AcademicYear::where('is_active', true)->first();
+
+        // Ambil penugasan mengajar aktif (TeachingAssignment + Schedule + Wali Kelas) seperti Web
+        $teachingSubjectIds = !empty($tIds)
+            ? TeachingAssignment::whereIn('teacher_id', $tIds)
+                ->where('is_active', true)
+                ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
+                ->pluck('subject_id')
+                ->unique()
+                ->filter()
+            : collect();
+
+        if ($teachingSubjectIds->isEmpty() && !empty($tIds)) {
+            $teachingSubjectIds = TeachingAssignment::whereIn('teacher_id', $tIds)
+                ->where('is_active', true)
+                ->pluck('subject_id')
+                ->unique()
+                ->filter();
+        }
+
+        $assignedClassroomIds = collect();
+        if (!empty($tIds)) {
+            $taClassIds = TeachingAssignment::whereIn('teacher_id', $tIds)
+                ->where('is_active', true)
+                ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
+                ->pluck('classroom_id');
+            $assignedClassroomIds = $assignedClassroomIds->merge($taClassIds);
+
+            if ($assignedClassroomIds->isEmpty()) {
+                $assignedClassroomIds = $assignedClassroomIds->merge(
+                    TeachingAssignment::whereIn('teacher_id', $tIds)
+                        ->where('is_active', true)
+                        ->pluck('classroom_id')
+                );
+            }
+
+            $schedClassIds = Schedule::whereIn('teacher_id', $tIds)
+                ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
+                ->pluck('classroom_id');
+            $assignedClassroomIds = $assignedClassroomIds->merge($schedClassIds);
+
+            $homeroomClassIds = Classroom::whereIn('homeroom_teacher_id', $tIds)
+                ->where('is_active', true)
+                ->pluck('id');
+            $assignedClassroomIds = $assignedClassroomIds->merge($homeroomClassIds);
+        }
+        $assignedClassroomIds = $assignedClassroomIds->unique()->filter()->values();
+
+        // Sesuai aturan AGENTS.md: selalu filter 3 unit sekolah aktif (tidak menyertakan Yayasan)
+        $schoolsQuery = School::schoolsOnly()->where('is_active', true);
+        if (!$isExecutive && $teacher->school_id) {
+            $schoolsQuery->where('id', $teacher->school_id);
+        } elseif ($assignedClassroomIds->isNotEmpty()) {
+            $assignedSchoolIds = Classroom::whereIn('id', $assignedClassroomIds)->pluck('school_id')->unique()->filter();
+            if ($assignedSchoolIds->isNotEmpty()) {
+                $schoolsQuery->whereIn('id', $assignedSchoolIds);
+            }
+        }
+        $schools = $schoolsQuery->orderBy('name')->get(['id', 'name', 'type']);
         $schoolIds = $schools->pluck('id')->all();
 
         $semesters = Semester::with('academicYear')
+            ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
             ->orderByDesc('is_active')
             ->orderByDesc('id')
             ->get();
 
-        $subjects = Subject::query()
-            ->when(!empty($schoolIds), fn ($q) => $q->whereIn('school_id', $schoolIds)->orWhereNull('school_id'))
-            ->orderBy('subject_name')
-            ->get()
-            ->map(fn ($s) => [
-                'id'        => (int) $s->id,
-                'name'      => (string) ($s->subject_name ?: $s->name ?: 'Mata Pelajaran'),
-                'school_id' => $s->school_id ? (int) $s->school_id : null,
-            ])
-            ->values()
-            ->all();
+        if ($teachingSubjectIds->isNotEmpty()) {
+            $subjects = Subject::whereIn('id', $teachingSubjectIds)
+                ->where('is_active', true)
+                ->orderBy('subject_name')
+                ->get()
+                ->map(fn ($s) => [
+                    'id'        => (int) $s->id,
+                    'name'      => (string) ($s->subject_name ?: $s->name ?: 'Mata Pelajaran'),
+                    'school_id' => $s->school_id ? (int) $s->school_id : null,
+                ])
+                ->values()
+                ->all();
+        } else {
+            $subjects = Subject::query()
+                ->where('is_active', true)
+                ->when(!empty($schoolIds), fn ($q) => $q->whereIn('school_id', $schoolIds)->orWhereNull('school_id'))
+                ->orderBy('subject_name')
+                ->get()
+                ->map(fn ($s) => [
+                    'id'        => (int) $s->id,
+                    'name'      => (string) ($s->subject_name ?: $s->name ?: 'Mata Pelajaran'),
+                    'school_id' => $s->school_id ? (int) $s->school_id : null,
+                ])
+                ->values()
+                ->all();
+        }
 
-        $classrooms = Classroom::where('is_active', true)
-            ->whereIn('school_id', $schoolIds)
-            ->orderBy('class_name')
-            ->get()
-            ->map(fn ($c) => [
-                'id'        => (int) $c->id,
-                'name'      => (string) ($c->class_name ?: $c->name ?: 'Kelas'),
-                'school_id' => (int) $c->school_id,
-            ])
-            ->values()
-            ->all();
+        if ($assignedClassroomIds->isNotEmpty()) {
+            $classrooms = Classroom::whereIn('id', $assignedClassroomIds)
+                ->where('is_active', true)
+                ->orderBy('class_name')
+                ->get()
+                ->map(fn ($c) => [
+                    'id'        => (int) $c->id,
+                    'name'      => (string) ($c->class_name ?: $c->name ?: 'Kelas'),
+                    'school_id' => (int) $c->school_id,
+                ])
+                ->values()
+                ->all();
+        } else {
+            $classrooms = Classroom::where('is_active', true)
+                ->whereIn('school_id', $schoolIds)
+                ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
+                ->orderBy('class_name')
+                ->get()
+                ->map(fn ($c) => [
+                    'id'        => (int) $c->id,
+                    'name'      => (string) ($c->class_name ?: $c->name ?: 'Kelas'),
+                    'school_id' => (int) $c->school_id,
+                ])
+                ->values()
+                ->all();
+        }
 
         return response()->json([
             'success' => true,
