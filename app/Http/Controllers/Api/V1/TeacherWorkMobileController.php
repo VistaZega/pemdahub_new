@@ -35,7 +35,32 @@ class TeacherWorkMobileController extends Controller
         }
         if ($user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan()) {
             $teacher = Teacher::where('user_id', $user->id)->first();
-            return $teacher ?? Teacher::when($user->school_id, fn ($q) => $q->where('school_id', $user->school_id))->first() ?? Teacher::first();
+            if ($teacher) {
+                return $teacher;
+            }
+            $emp = \App\Models\Employee::where('user_id', $user->id)->first();
+            if ($emp) {
+                $teacher = Teacher::where('employee_id', $emp->id)->first();
+                if ($teacher) {
+                    return $teacher;
+                }
+            }
+            $byName = Teacher::where('full_name', trim((string) $user->name))->first();
+            if ($byName) {
+                return $byName;
+            }
+            $virtual = new Teacher([
+                'school_id'    => $emp?->school_id ?? $user->school_id,
+                'employee_id'  => $emp?->id,
+                'user_id'      => $user->id,
+                'teacher_code' => $emp?->employee_code ?? ('YYS-' . $user->id),
+                'full_name'    => (string) ($emp?->full_name ?: $user->name),
+                'is_active'    => true,
+            ]);
+            if ($user->school) {
+                $virtual->setRelation('school', $user->school);
+            }
+            return $virtual;
         }
         if ($user->role === 'pegawai' || ($user->employee && !$user->employee->isTeacher())) {
             return null;
@@ -90,8 +115,16 @@ class TeacherWorkMobileController extends Controller
         }
 
         $tIds = $this->teacherIdsFor($request, $teacher);
+        $user = $request->user();
+        $isExecutive = $user && ($user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan());
         $courses = LmsCourse::with(['subject', 'lmsClasses.classroom'])
-            ->whereIn('teacher_id', $tIds)
+            ->when(
+                !empty($tIds),
+                fn ($q) => $q->whereIn('teacher_id', $tIds),
+                fn ($q) => $isExecutive
+                    ? $q->whereHas('school', fn ($sq) => $sq->where('type', '!=', 'YAYASAN')->where('is_active', true))->take(40)
+                    : $q->whereRaw('1 = 0')
+            )
             ->orderByDesc('meeting_active')
             ->orderByDesc('id')
             ->get();
@@ -337,8 +370,16 @@ class TeacherWorkMobileController extends Controller
         }
 
         $tIds = $this->teacherIdsFor($request, $teacher);
+        $user = $request->user();
+        $isExecutive = $user && ($user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan());
         $assignments = LmsAssignment::with(['course.subject'])
-            ->whereHas('course', fn ($q) => $q->whereIn('teacher_id', $tIds))
+            ->when(
+                !empty($tIds),
+                fn ($q) => $q->whereHas('course', fn ($cq) => $cq->whereIn('teacher_id', $tIds)),
+                fn ($q) => $isExecutive
+                    ? $q->whereHas('course.school', fn ($sq) => $sq->where('type', '!=', 'YAYASAN')->where('is_active', true))
+                    : $q->whereRaw('1 = 0')
+            )
             ->withCount([
                 'submissions as total_submissions',
                 'submissions as ungraded_count' => fn ($q) => $q->whereIn('status', ['submitted', 'late']),

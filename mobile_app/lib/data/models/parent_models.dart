@@ -458,24 +458,61 @@ class ParentAchievementItem {
 
 class ParentDevelopmentData {
   final String? dnaArchetype;
+  final String? dnaTagline;
   final String? dnaSummary;
   final List<ParentCounselingItem> counseling;
   final List<ParentAchievementItem> achievements;
 
   const ParentDevelopmentData({
     this.dnaArchetype,
+    this.dnaTagline,
     this.dnaSummary,
     required this.counseling,
     required this.achievements,
   });
 
+  static String? _cleanText(dynamic value) {
+    if (value == null) return null;
+    if (value is Map) {
+      final inner = value['title'] ?? value['short'] ?? value['label'] ?? value['name'];
+      return _cleanText(inner);
+    }
+    var s = value.toString();
+    s = s.replaceAll(RegExp(r'<[^>]*>'), ' ');
+    s = s
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#039;', "'")
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>');
+    s = s.replaceAll(RegExp(r'\*{1,3}'), '');
+    s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return s.isEmpty ? null : s;
+  }
+
   factory ParentDevelopmentData.fromJson(Map<String, dynamic> json) {
     final dna = json['dna'] as Map<String, dynamic>?;
     final rawBk = (json['counseling'] as List<dynamic>?) ?? const [];
     final rawAch = (json['achievements'] as List<dynamic>?) ?? const [];
+
+    final archRaw = dna?['archetype'];
+    String? archTitle = _cleanText(archRaw);
+    String? tagline = _cleanText(dna?['tagline']);
+    if (tagline == null && archRaw is Map) {
+      tagline = _cleanText(archRaw['tagline']);
+    }
+
+    String? guidance = _cleanText(dna?['parent_guidance']) ?? _cleanText(dna?['summary']);
+    if (guidance == null && dna != null && dna['recommendations'] is Map) {
+      final rec = dna['recommendations'] as Map;
+      guidance = _cleanText(rec['parent_guidance']) ?? _cleanText(rec['learning_strategy']);
+    }
+
     return ParentDevelopmentData(
-      dnaArchetype: dna?['archetype']?.toString(),
-      dnaSummary: (dna?['parent_guidance'] ?? dna?['summary'])?.toString(),
+      dnaArchetype: archTitle,
+      dnaTagline: tagline,
+      dnaSummary: guidance,
       counseling: rawBk
           .map((e) => ParentCounselingItem.fromJson(e as Map<String, dynamic>))
           .toList(),

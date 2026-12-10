@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
-use App\Models\Announcement;
 use App\Models\Attendance;
 use App\Models\Classroom;
 use App\Models\EducationalCalendar;
@@ -13,6 +12,7 @@ use App\Models\EmployeeAttendance;
 use App\Models\FinalProject;
 use App\Models\LmsCourse;
 use App\Models\LmsSubmission;
+use App\Models\News;
 use App\Models\Notification;
 use App\Models\PklPlacement;
 use App\Models\PklLog;
@@ -46,8 +46,33 @@ class TeacherMobileController extends Controller
             if ($teacher) {
                 return $teacher;
             }
-            return Teacher::when($user->school_id, fn ($q) => $q->where('school_id', $user->school_id))
-                ->first() ?? Teacher::first();
+            $emp = Employee::where('user_id', $user->id)->first();
+            if ($emp) {
+                $teacher = Teacher::where('employee_id', $emp->id)->first();
+                if ($teacher) {
+                    return $teacher;
+                }
+            }
+            $byName = Teacher::where('full_name', trim((string) $user->name))->first();
+            if ($byName) {
+                return $byName;
+            }
+            $virtual = new Teacher([
+                'school_id'    => $emp?->school_id ?? $user->school_id,
+                'employee_id'  => $emp?->id,
+                'user_id'      => $user->id,
+                'teacher_code' => $emp?->employee_code ?? ('YYS-' . $user->id),
+                'full_name'    => (string) ($emp?->full_name ?: $user->name),
+                'gender'       => $emp?->gender ?? 'L',
+                'is_active'    => true,
+            ]);
+            if ($user->school) {
+                $virtual->setRelation('school', $user->school);
+            }
+            if ($emp) {
+                $virtual->setRelation('employee', $emp);
+            }
+            return $virtual;
         }
 
         if ($user->role === 'pegawai' || ($user->employee && !$user->employee->isTeacher())) {
@@ -103,8 +128,13 @@ class TeacherMobileController extends Controller
             return $this->formatTeacherForbidden();
         }
 
-        $teacher->loadMissing(['school', 'employee']);
+        if ($teacher && $teacher->exists) {
+            $teacher->loadMissing(['school', 'employee']);
+        }
         $tIds = $this->teacherIdsFor($request, $teacher);
+        if (empty($tIds) && $teacher && $teacher->id) {
+            $tIds = [(int) $teacher->id];
+        }
         $activeYear = AcademicYear::where('is_active', true)->first();
 
         $avatarUrl = null;
@@ -205,28 +235,30 @@ class TeacherMobileController extends Controller
 
         $unreadNotificationsCount = Notification::where('user_id', $user->id)->where('is_read', false)->count();
 
-        $recentAnnouncements = Announcement::where('is_active', true)
-            ->where(function ($q) use ($teacher) {
-                $q->whereNull('school_id')
-                    ->orWhere('school_id', $teacher->school_id);
-            })
-            ->latest()
-            ->take(3)
-            ->get()
-            ->map(fn ($a) => [
-                'id'         => (int) $a->id,
-                'title'      => (string) $a->title,
-                'content'    => (string) strip_tags((string) ($a->content ?? '')),
-                'created_at' => $a->created_at?->format('d M Y') ?? '',
-            ])
-            ->values()
-            ->all();
+        $recentAnnouncements = [];
+        try {
+            $recentAnnouncements = News::published()
+                ->latest('published_at')
+                ->latest('id')
+                ->take(3)
+                ->get()
+                ->map(fn ($a) => [
+                    'id'         => (int) $a->id,
+                    'title'      => (string) $a->title,
+                    'content'    => (string) strip_tags((string) ($a->excerpt ?: $a->content ?: '')),
+                    'created_at' => ($a->published_at ?? $a->created_at)?->format('d M Y') ?? '',
+                ])
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            $recentAnnouncements = [];
+        }
 
         return response()->json([
             'success' => true,
             'data'    => [
                 'teacher' => [
-                    'id'           => (int) $teacher->id,
+                    'id'           => (int) ($teacher->id ?? 0),
                     'full_name'    => (string) ($teacher->full_name ?: $user->name),
                     'nip'          => (string) ($teacher->nip ?? ''),
                     'teacher_code' => (string) ($teacher->teacher_code ?? ''),
@@ -546,7 +578,9 @@ class TeacherMobileController extends Controller
         }
 
         $dayName = strtolower(now()->format('l'));
-        $hasSchedule = Schedule::where('teacher_id', $teacher->id)->where('day_of_week', $dayName)->exists();
+        $hasSchedule = $teacher->id
+            ? Schedule::where('teacher_id', $teacher->id)->where('day_of_week', $dayName)->exists()
+            : false;
         $notes = $isPjjTeacher ? 'pjj_wfh' : ((!$hasSchedule || date('m-d') === '08-17') ? 'tugas_khusus' : null);
 
         $att = EmployeeAttendance::firstOrCreate(
@@ -602,25 +636,35 @@ class TeacherMobileController extends Controller
         }
 
         $tIds = $this->teacherIdsFor($request, $teacher);
+        $user = $request->user();
+        $isExecutive = $user && ($user->isOwnerOrSuperAdmin() || $user->isKetuaYayasan());
         $activeYear = AcademicYear::where('is_active', true)->first();
         $date = (string) $request->query('date', now()->toDateString());
 
         $classrooms = Classroom::where('is_active', true)
-            ->where(function ($q) use ($tIds, $activeYear) {
-                $q->whereHas('schedules', function ($sq) use ($tIds, $activeYear) {
-                    $sq->whereIn('teacher_id', $tIds);
-                    if ($activeYear) {
-                        $sq->where('academic_year_id', $activeYear->id);
-                    }
-                })
-                ->orWhereHas('teachingAssignments', function ($tq) use ($tIds, $activeYear) {
-                    $tq->whereIn('teacher_id', $tIds);
-                    if ($activeYear) {
-                        $tq->where('academic_year_id', $activeYear->id);
-                    }
-                })
-                ->orWhereIn('homeroom_teacher_id', $tIds);
-            })
+            ->when(
+                !empty($tIds),
+                function ($q) use ($tIds, $activeYear) {
+                    $q->where(function ($sub) use ($tIds, $activeYear) {
+                        $sub->whereHas('schedules', function ($sq) use ($tIds, $activeYear) {
+                            $sq->whereIn('teacher_id', $tIds);
+                            if ($activeYear) {
+                                $sq->where('academic_year_id', $activeYear->id);
+                            }
+                        })
+                        ->orWhereHas('teachingAssignments', function ($tq) use ($tIds, $activeYear) {
+                            $tq->whereIn('teacher_id', $tIds);
+                            if ($activeYear) {
+                                $tq->where('academic_year_id', $activeYear->id);
+                            }
+                        })
+                        ->orWhereIn('homeroom_teacher_id', $tIds);
+                    });
+                },
+                fn ($q) => $isExecutive
+                    ? $q->whereHas('school', fn ($sq) => $sq->where('type', '!=', 'YAYASAN')->where('is_active', true))
+                    : $q->whereRaw('1 = 0')
+            )
             ->orderBy('class_name')
             ->get();
 

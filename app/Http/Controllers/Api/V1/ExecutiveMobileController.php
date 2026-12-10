@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
+use App\Models\CbtExam;
+use App\Models\Classroom;
 use App\Models\Employee;
 use App\Models\EmployeeAttendance;
 use App\Models\FoundationLetter;
@@ -13,6 +15,8 @@ use App\Models\School;
 use App\Models\StudentBill;
 use App\Models\StudentClass;
 use App\Models\Teacher;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -48,6 +52,7 @@ class ExecutiveMobileController extends Controller
 
         $totalTeachers = Teacher::whereIn('school_id', $schoolIds)->where('is_active', true)->count();
         $totalEmployees = Employee::whereIn('school_id', $schoolIds)->where('is_active', true)->count();
+        $totalClasses = Classroom::whereIn('school_id', $schoolIds)->where('is_active', true)->count();
 
         $totalBilled = (float) StudentBill::whereHas('student', fn ($q) => $q->whereIn('school_id', $schoolIds))
             ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
@@ -57,7 +62,18 @@ class ExecutiveMobileController extends Controller
             ->sum('paid_amount');
         $realizationRate = $totalBilled > 0 ? round(($totalPaid / $totalBilled) * 100, 1) : 0.0;
 
-        $schoolSummaries = $schools->map(function (School $school) use ($activeYear, $today) {
+        $totalLmsCourses = LmsCourse::whereIn('school_id', $schoolIds)->count();
+        $totalActiveCbt = 0;
+        if (Schema::hasTable('cbt_exams')) {
+            $totalActiveCbt = CbtExam::whereIn('school_id', $schoolIds)
+                ->whereIn('status', ['active', 'published', 'ongoing'])
+                ->count();
+        }
+
+        $totalStuPresent = 0;
+        $totalEmpPresent = 0;
+
+        $schoolSummaries = $schools->map(function (School $school) use ($activeYear, $today, &$totalStuPresent, &$totalEmpPresent) {
             $stuCount = StudentClass::whereHas('student', fn ($q) => $q->where('school_id', $school->id)->where('status', 'aktif'))
                 ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
                 ->distinct('student_id')
@@ -65,6 +81,7 @@ class ExecutiveMobileController extends Controller
 
             $teacherCount = Teacher::where('school_id', $school->id)->where('is_active', true)->count();
             $empCount = Employee::where('school_id', $school->id)->where('is_active', true)->count();
+            $clsCount = Classroom::where('school_id', $school->id)->where('is_active', true)->count();
 
             $stuPresentToday = Attendance::whereHas('student', fn ($q) => $q->where('school_id', $school->id))
                 ->whereDate('date', $today)
@@ -78,12 +95,21 @@ class ExecutiveMobileController extends Controller
                 ->distinct('employee_id')
                 ->count('employee_id');
 
+            $totalStuPresent += $stuPresentToday;
+            $totalEmpPresent += $empPresentToday;
+
             $billed = (float) StudentBill::whereHas('student', fn ($q) => $q->where('school_id', $school->id))
                 ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
                 ->sum('amount');
             $paid = (float) StudentBill::whereHas('student', fn ($q) => $q->where('school_id', $school->id))
                 ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
                 ->sum('paid_amount');
+
+            $lmsCount = LmsCourse::where('school_id', $school->id)->count();
+            $liveCount = LmsCourse::where('school_id', $school->id)->where('meeting_active', true)->count();
+            $cbtCount = Schema::hasTable('cbt_exams')
+                ? CbtExam::where('school_id', $school->id)->whereIn('status', ['active', 'published', 'ongoing'])->count()
+                : 0;
 
             return [
                 'id'                       => (int) $school->id,
@@ -92,13 +118,18 @@ class ExecutiveMobileController extends Controller
                 'students_count'           => $stuCount,
                 'teachers_count'           => $teacherCount,
                 'employees_count'          => $empCount,
+                'classes_count'            => $clsCount,
                 'today_student_present'    => $stuPresentToday,
                 'today_student_pct'        => $stuCount > 0 ? round(($stuPresentToday / $stuCount) * 100, 1) : 0.0,
                 'today_employee_present'   => $empPresentToday,
                 'today_employee_pct'       => $empCount > 0 ? round(($empPresentToday / $empCount) * 100, 1) : 0.0,
                 'billed'                   => $billed,
                 'paid'                     => $paid,
+                'unpaid'                   => max(0.0, $billed - $paid),
                 'realization_rate'         => $billed > 0 ? round(($paid / $billed) * 100, 1) : 0.0,
+                'lms_courses_count'        => $lmsCount,
+                'live_meetings_count'      => $liveCount,
+                'active_cbt_count'         => $cbtCount,
             ];
         })->values()->all();
 
@@ -127,6 +158,22 @@ class ExecutiveMobileController extends Controller
                 ])->values()->all();
         }
 
+        $totalUsers = User::where('is_active', true)->count();
+        $activeUsersToday = 0;
+        $recentLogins = [];
+        if (Schema::hasColumn('users', 'last_login_at')) {
+            $activeUsersToday = User::whereDate('last_login_at', $today)->count();
+            $recentLogins = User::whereNotNull('last_login_at')
+                ->orderByDesc('last_login_at')
+                ->take(6)
+                ->get(['id', 'name', 'role', 'last_login_at'])
+                ->map(fn (User $u) => [
+                    'name'       => (string) $u->name,
+                    'role'       => strtoupper((string) $u->role),
+                    'time_label' => $u->last_login_at ? Carbon::parse($u->last_login_at)->format('d M H:i') : '',
+                ])->values()->all();
+        }
+
         return response()->json([
             'success' => true,
             'data'    => [
@@ -135,19 +182,29 @@ class ExecutiveMobileController extends Controller
                 'academic_year' => $activeYear?->name,
                 'today_label'   => now()->translatedFormat('d M Y'),
                 'totals'        => [
-                    'schools_count'       => count($schoolSummaries),
-                    'students_count'      => $totalStudents,
-                    'teachers_count'      => $totalTeachers,
-                    'employees_count'     => $totalEmployees,
-                    'total_billed'        => $totalBilled,
-                    'total_paid'          => $totalPaid,
-                    'total_unpaid'        => max(0, $totalBilled - $totalPaid),
-                    'realization_rate'    => $realizationRate,
-                    'live_meetings_count' => count($liveCourses),
+                    'schools_count'              => count($schoolSummaries),
+                    'classes_count'              => $totalClasses,
+                    'students_count'             => $totalStudents,
+                    'teachers_count'             => $totalTeachers,
+                    'employees_count'            => $totalEmployees,
+                    'today_student_present'      => $totalStuPresent,
+                    'today_student_pct'          => $totalStudents > 0 ? round(($totalStuPresent / $totalStudents) * 100, 1) : 0.0,
+                    'today_employee_present'     => $totalEmpPresent,
+                    'today_employee_pct'         => $totalEmployees > 0 ? round(($totalEmpPresent / $totalEmployees) * 100, 1) : 0.0,
+                    'total_billed'               => $totalBilled,
+                    'total_paid'                 => $totalPaid,
+                    'total_unpaid'               => max(0, $totalBilled - $totalPaid),
+                    'realization_rate'           => $realizationRate,
+                    'live_meetings_count'        => count($liveCourses),
+                    'lms_courses_count'          => $totalLmsCourses,
+                    'active_cbt_count'           => $totalActiveCbt,
+                    'users_count'                => $totalUsers,
+                    'active_users_today'         => $activeUsersToday,
                 ],
-                'schools'       => $schoolSummaries,
-                'live_meetings' => $liveCourses,
-                'recent_letters'=> $letters,
+                'schools'        => $schoolSummaries,
+                'live_meetings'  => $liveCourses,
+                'recent_letters' => $letters,
+                'recent_logins'  => $recentLogins,
             ],
         ]);
     }

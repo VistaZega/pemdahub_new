@@ -190,6 +190,17 @@ class _ParentProfileTabState extends State<ParentProfileTab> {
                                     ),
                                   ],
                                 ),
+                                if (dev.dnaTagline != null && dev.dnaTagline!.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    dev.dnaTagline!,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                  ),
+                                ],
                                 if (dev.dnaSummary != null && dev.dnaSummary!.isNotEmpty) ...[
                                   const SizedBox(height: 6),
                                   Text(

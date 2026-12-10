@@ -471,11 +471,35 @@ class ParentMobileController extends Controller
             return response()->json(['success' => false, 'message' => 'Data anak tidak ditemukan.'], 404);
         }
 
-        $dna = null;
+        $cleanText = static function ($value): string {
+            $str = html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $str = preg_replace('/\*{1,3}([^*]+)\*{1,3}/', '$1', $str) ?? $str;
+            $str = preg_replace('/\s+/u', ' ', $str) ?? $str;
+            return trim($str);
+        };
+
+        $dnaSummary = null;
         try {
-            $dna = app(StudentDnaService::class)->analyze($student);
+            $rawDna = app(StudentDnaService::class)->analyze($student);
+            if (is_array($rawDna)) {
+                $arch = is_array($rawDna['archetype'] ?? null) ? $rawDna['archetype'] : [];
+                $recs = is_array($rawDna['recommendations'] ?? null) ? $rawDna['recommendations'] : [];
+                $aiRep = is_array($rawDna['ai_report'] ?? null) ? $rawDna['ai_report'] : [];
+
+                $archetypeTitle = $cleanText($arch['title'] ?? ($arch['short'] ?? (is_string($rawDna['archetype'] ?? null) ? $rawDna['archetype'] : '')));
+                $tagline = $cleanText($arch['tagline'] ?? '');
+                $summaryText = $cleanText($aiRep['executive_summary'] ?? ($arch['description'] ?? ''));
+                $guidance = $cleanText($aiRep['parent_guidance'] ?? ($recs['parent_guidance'] ?? ($recs['learning_strategy'] ?? '')));
+
+                $dnaSummary = [
+                    'archetype'       => $archetypeTitle,
+                    'tagline'         => $tagline,
+                    'summary'         => $summaryText,
+                    'parent_guidance' => $guidance,
+                ];
+            }
         } catch (\Throwable $e) {
-            $dna = null;
+            $dnaSummary = null;
         }
 
         $counseling = $student->counselingRecords()
@@ -486,10 +510,10 @@ class ParentMobileController extends Controller
             ->get()
             ->map(fn ($c) => [
                 'id'             => (int) $c->id,
-                'category'       => (string) ($c->category ?? $c->record_type ?? 'Catatan'),
-                'title'          => (string) ($c->title ?? $c->description ?? ''),
-                'action_taken'   => (string) ($c->follow_up ?? $c->action_taken ?? ''),
-                'counselor_name' => (string) ($c->counselor?->name ?? 'Guru BK'),
+                'category'       => $cleanText($c->category ?? $c->record_type ?? 'Catatan'),
+                'title'          => $cleanText($c->title ?? $c->description ?? ''),
+                'action_taken'   => $cleanText($c->follow_up ?? $c->action_taken ?? ''),
+                'counselor_name' => $cleanText($c->counselor?->name ?? 'Guru BK'),
                 'date'           => $c->incident_date ? Carbon::parse($c->incident_date)->format('d M Y') : '',
             ])
             ->values()
@@ -500,9 +524,9 @@ class ParentMobileController extends Controller
             ->take(20)
             ->get()
             ->map(fn ($a) => [
-                'title' => (string) ($a->title ?? $a->achievement_name ?? 'Prestasi'),
-                'level' => (string) ($a->level ?? ''),
-                'rank'  => (string) ($a->rank ?? ''),
+                'title' => $cleanText($a->title ?? $a->achievement_name ?? 'Prestasi'),
+                'level' => $cleanText($a->level ?? ''),
+                'rank'  => $cleanText($a->rank ?? ''),
                 'date'  => $a->achievement_date ? Carbon::parse($a->achievement_date)->format('d M Y') : '',
             ])
             ->values()
@@ -511,7 +535,7 @@ class ParentMobileController extends Controller
         return response()->json([
             'success' => true,
             'data'    => [
-                'dna'          => $dna,
+                'dna'          => $dnaSummary,
                 'counseling'   => $counseling,
                 'achievements' => $achievements,
             ],
