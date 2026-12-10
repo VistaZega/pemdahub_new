@@ -3,6 +3,10 @@ class UserProfile {
   final String name;
   final String username;
   final String role;
+  final bool isTeacher;
+  final bool isStudent;
+  final String? nip;
+  final String? teacherCode;
   final String? avatarUrl;
   final String? schoolName;
   final String? classroomName;
@@ -12,17 +16,34 @@ class UserProfile {
     required this.name,
     required this.username,
     required this.role,
+    this.isTeacher = false,
+    this.isStudent = true,
+    this.nip,
+    this.teacherCode,
     this.avatarUrl,
     this.schoolName,
     this.classroomName,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
+    final role = (json['role'] as String?) ?? 'siswa';
+    final inferredTeacher = role == 'guru' || role == 'walas' || role == 'kepala_sekolah';
+    final isTeacher = json['is_teacher'] is bool
+        ? (json['is_teacher'] as bool)
+        : inferredTeacher;
+    final isStudent = json['is_student'] is bool
+        ? (json['is_student'] as bool)
+        : !isTeacher;
+
     return UserProfile(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: (json['name'] as String?) ?? '',
       username: (json['username'] as String?) ?? '',
-      role: (json['role'] as String?) ?? 'siswa',
+      role: role,
+      isTeacher: isTeacher,
+      isStudent: isStudent,
+      nip: json['nip'] as String?,
+      teacherCode: json['teacher_code'] as String?,
       avatarUrl: json['avatar_url'] as String?,
       schoolName: json['school_name'] as String?,
       classroomName: json['classroom_name'] as String?,

@@ -57,9 +57,13 @@ class LmsService {
     return LmsQuizResult.fromJson(data, message);
   }
 
-  static Future<LmsMeetingJoinData> joinMeeting(int courseId) async {
+  static Future<LmsMeetingJoinData> joinMeeting(
+    int courseId, {
+    bool isHost = false,
+  }) async {
+    final prefix = isHost ? '/teacher' : '/student';
     final response =
-        await ApiClient.post('/student/lms/courses/$courseId/meeting/join');
+        await ApiClient.post('$prefix/lms/courses/$courseId/meeting/join');
     final data = (response['data'] as Map<String, dynamic>?) ?? {};
     return LmsMeetingJoinData.fromJson(data);
   }
@@ -70,15 +74,23 @@ class LmsService {
     return (response['data'] as Map<String, dynamic>?) ?? {};
   }
 
+  static Future<Map<String, dynamic>> stopMeeting(int courseId) async {
+    final response =
+        await ApiClient.post('/teacher/lms/courses/$courseId/meeting/stop');
+    return (response['data'] as Map<String, dynamic>?) ?? {};
+  }
+
   static Future<LmsMeetingSyncState> syncMeeting(
     int courseId, {
+    bool isHost = false,
     bool? raiseHand,
     String? mood,
     String? action,
     String? text,
   }) async {
+    final prefix = isHost ? '/teacher' : '/student';
     final response = await ApiClient.post(
-      '/student/lms/courses/$courseId/meeting/sync',
+      '$prefix/lms/courses/$courseId/meeting/sync',
       body: {
         if (raiseHand != null) 'raise_hand': raiseHand,
         if (mood != null) 'mood': mood,

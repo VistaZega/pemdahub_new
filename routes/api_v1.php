@@ -17,6 +17,8 @@ use App\Http\Controllers\Api\V1\StudentGrowthMobileController;
 use App\Http\Controllers\Api\V1\StudentPortfolioMobileController;
 use App\Http\Controllers\Api\V1\StudentExtrasMobileController;
 use App\Http\Controllers\Api\V1\StudentSimLabMobileController;
+use App\Http\Controllers\Api\V1\TeacherMobileController;
+use App\Http\Controllers\Api\V1\TeacherWorkMobileController;
 use App\Http\Controllers\Api\V1\CircleMobileController;
 
 // Public routes
@@ -130,6 +132,33 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/simlab', [StudentSimLabMobileController::class, 'index']);
         Route::get('/simlab/{slug}', [StudentSimLabMobileController::class, 'show']);
         Route::post('/simlab/{lab}/complete-challenge', [StudentSimLabMobileController::class, 'completeChallenge']);
+    });
+
+    // Teacher Mobile App (Mode Guru)
+    Route::prefix('teacher')->group(function () {
+        Route::get('/dashboard', [TeacherMobileController::class, 'dashboard']);
+        Route::get('/schedules', [TeacherMobileController::class, 'schedules']);
+        Route::get('/attendance/self', [TeacherMobileController::class, 'selfAttendance']);
+        Route::post('/attendance/gps-scan', [TeacherMobileController::class, 'gpsScan']);
+        Route::get('/kbm-attendance', [TeacherMobileController::class, 'kbmAttendanceIndex']);
+        Route::post('/kbm-attendance', [TeacherMobileController::class, 'kbmAttendanceStore']);
+
+        // LMS, PembdaTEMU Host & Penilaian Tugas
+        Route::get('/lms/courses', [TeacherWorkMobileController::class, 'courses']);
+        Route::post('/lms/courses/{course}/meeting/start', [TeacherWorkMobileController::class, 'startMeeting']);
+        Route::post('/lms/courses/{course}/meeting/join', [TeacherWorkMobileController::class, 'joinMeeting']);
+        Route::post('/lms/courses/{course}/meeting/stop', [TeacherWorkMobileController::class, 'stopMeeting']);
+        Route::post('/lms/courses/{course}/meeting/sync', [TeacherWorkMobileController::class, 'syncMeeting']);
+        Route::get('/lms/assignments', [TeacherWorkMobileController::class, 'assignments']);
+        Route::get('/lms/assignments/{assignment}/submissions', [TeacherWorkMobileController::class, 'assignmentSubmissions']);
+        Route::post('/lms/submissions/{submission}/grade', [TeacherWorkMobileController::class, 'gradeSubmission']);
+
+        // Bimbingan PKL (SMK) & Tugas Akhir (SMA/SMK)
+        Route::get('/mentoring', [TeacherWorkMobileController::class, 'mentoringOverview']);
+        Route::get('/pkl/{placement}', [TeacherWorkMobileController::class, 'pklDetail']);
+        Route::post('/pkl/{placement}/logs/{log}/review', [TeacherWorkMobileController::class, 'reviewPklLog']);
+        Route::get('/final-projects/{project}', [TeacherWorkMobileController::class, 'finalProjectDetail']);
+        Route::post('/final-projects/{project}/logs/{log}/review', [TeacherWorkMobileController::class, 'reviewFinalProjectLog']);
     });
 
     // PembdaCIRCLE Mobile (Portal Sosial & Talenta)

@@ -113,11 +113,21 @@ class AuthController extends Controller
             $avatarUrl = str_starts_with($user->photo, 'http') ? $user->photo : asset('storage/' . $user->photo);
         }
 
+        $isStudent = (bool) $user->student || in_array($user->role, ['siswa', 'student'], true);
+        $isTeacher = !$isStudent && (
+            in_array($user->role, ['guru', 'walas', 'kepala_sekolah'], true)
+            || (bool) $user->teacher
+        );
+
         return [
             'id' => (int) $user->id,
             'name' => (string) $user->name,
             'username' => (string) ($user->username ?? $user->email),
             'role' => (string) $user->role,
+            'is_teacher' => $isTeacher,
+            'is_student' => $isStudent,
+            'nip' => $user->teacher?->nip ? (string) $user->teacher->nip : null,
+            'teacher_code' => $user->teacher?->teacher_code ? (string) $user->teacher->teacher_code : null,
             'avatar_url' => $avatarUrl,
             'school_name' => $user->school ? (string) $user->school->name : null,
             'classroom_name' => ($user->student && $user->student->classroom) ? (string) $user->student->classroom->name : null,

@@ -11,11 +11,13 @@ import '../../data/services/lms_service.dart';
 class LmsMeetingScreen extends StatefulWidget {
   final int courseId;
   final String courseTitle;
+  final bool isHost;
 
   const LmsMeetingScreen({
     super.key,
     required this.courseId,
     required this.courseTitle,
+    this.isHost = false,
   });
 
   @override
@@ -31,6 +33,7 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
   bool _loading = true;
   String? _error;
   bool _isAudioMuted = false;
+  bool _isCameraOff = false;
   bool _raiseHand = false;
   String _selectedMood = 'semangat';
   Timer? _syncTimer;
@@ -76,7 +79,8 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
     try {
       await [Permission.microphone, Permission.camera].request();
 
-      final joinData = await LmsService.joinMeeting(widget.courseId);
+      final joinData =
+          await LmsService.joinMeeting(widget.courseId, isHost: widget.isHost);
       if (joinData.agoraAppId.isEmpty) {
         throw Exception('Agora App ID belum dikonfigurasi di server.');
       }
@@ -117,13 +121,27 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
         ),
       );
 
-      await engine.setClientRole(role: ClientRoleType.clientRoleAudience);
-      await engine.enableVideo();
+      if (widget.isHost) {
+        await engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+        await engine.enableVideo();
+        await engine.enableAudio();
+        await engine.startPreview();
+      } else {
+        await engine.setClientRole(role: ClientRoleType.clientRoleAudience);
+        await engine.enableVideo();
+      }
+
       await engine.joinChannel(
         token: joinData.agoraToken,
         channelId: joinData.agoraChannel,
         uid: joinData.agoraUid,
-        options: const ChannelMediaOptions(),
+        options: ChannelMediaOptions(
+          publishCameraTrack: widget.isHost,
+          publishMicrophoneTrack: widget.isHost,
+          clientRoleType: widget.isHost
+              ? ClientRoleType.clientRoleBroadcaster
+              : ClientRoleType.clientRoleAudience,
+        ),
       );
 
       if (!mounted) return;
@@ -156,6 +174,7 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
     try {
       final next = await LmsService.syncMeeting(
         widget.courseId,
+        isHost: widget.isHost,
         raiseHand: raiseHand,
         mood: mood,
         action: action,
@@ -168,9 +187,21 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
 
   Future<void> _toggleAudioMute() async {
     final next = !_isAudioMuted;
-    await _engine?.muteAllRemoteAudioStreams(next);
+    if (widget.isHost) {
+      await _engine?.muteLocalAudioStream(next);
+    } else {
+      await _engine?.muteAllRemoteAudioStreams(next);
+    }
     if (!mounted) return;
     setState(() => _isAudioMuted = next);
+  }
+
+  Future<void> _toggleCamera() async {
+    if (!widget.isHost) return;
+    final next = !_isCameraOff;
+    await _engine?.muteLocalVideoStream(next);
+    if (!mounted) return;
+    setState(() => _isCameraOff = next);
   }
 
   Future<void> _toggleRaiseHand() async {
@@ -186,6 +217,61 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
 
   Future<void> _leaveMeeting() async {
     if (_leaving) return;
+
+    if (widget.isHost) {
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Keluar dari PembdaTEMU Host'),
+          content: const Text(
+            'Apakah Anda ingin mengakhiri sesi LIVE untuk seluruh siswa atau hanya keluar sementara?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop('cancel'),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop('leave'),
+              child: const Text('Keluar Sementara'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.danger),
+              onPressed: () => Navigator.of(ctx).pop('stop'),
+              child: const Text('Akhiri Sesi LIVE'),
+            ),
+          ],
+        ),
+      );
+
+      if (choice == null || choice == 'cancel') return;
+      setState(() => _leaving = true);
+      _syncTimer?.cancel();
+      await _cleanupAgora();
+
+      if (choice == 'stop') {
+        try {
+          final res = await LmsService.stopMeeting(widget.courseId);
+          final pts = (res['points_awarded'] as num?)?.toInt() ?? 0;
+          final dur = (res['duration_minutes'] as num?)?.toInt() ?? 0;
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  pts > 0
+                      ? 'Sesi LIVE diakhiri ($dur mnt). +$pts Poin Reputasi!'
+                      : 'Sesi PembdaTEMU LIVE telah diakhiri.',
+                ),
+              ),
+            );
+          }
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      return;
+    }
+
     setState(() => _leaving = true);
     _syncTimer?.cancel();
     await _cleanupAgora();
@@ -356,6 +442,87 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
     );
   }
 
+  void _openAttendeesSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) {
+        final attendees = _syncState?.attendees ?? [];
+        return SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.55,
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.cardBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  'Peserta Hadir (${attendees.length})',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: attendees.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Belum ada peserta aktif di sesi ini.',
+                          style: TextStyle(color: AppTheme.textSecondary),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: attendees.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final a = attendees[i];
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: a.role == 'guru'
+                                  ? AppTheme.primary.withValues(alpha: 0.14)
+                                  : AppTheme.accent.withValues(alpha: 0.14),
+                              child: Text(a.moodIcon),
+                            ),
+                            title: Text(
+                              a.name,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              a.role == 'guru'
+                                  ? 'Guru / Host'
+                                  : 'Suasana: ${a.moodLabel}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            trailing: a.raiseHand
+                                ? const Chip(
+                                    label: Text('✋ Angkat Tangan'),
+                                    backgroundColor: Color(0xFFFEF3C7),
+                                  )
+                                : null,
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final attendeesCount = _syncState?.attendees.length ?? 0;
@@ -427,42 +594,74 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
                         child: Stack(
                           children: [
                             Positioned.fill(
-                              child: (_engine != null &&
-                                      _focusedRemoteUid != null &&
-                                      _joinData != null)
-                                  ? AgoraVideoView(
-                                      controller: VideoViewController.remote(
-                                        rtcEngine: _engine!,
-                                        canvas: VideoCanvas(uid: _focusedRemoteUid),
-                                        connection: RtcConnection(
-                                          channelId: _joinData!.agoraChannel,
+                              child: widget.isHost
+                                  ? (_engine != null && !_isCameraOff)
+                                      ? AgoraVideoView(
+                                          controller: VideoViewController(
+                                            rtcEngine: _engine!,
+                                            canvas: const VideoCanvas(uid: 0),
+                                          ),
+                                        )
+                                      : const Center(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              CircleAvatar(
+                                                radius: 36,
+                                                backgroundColor: Color(0xFF1E293B),
+                                                child: Icon(
+                                                  Icons.videocam_off_rounded,
+                                                  size: 36,
+                                                  color: Colors.white70,
+                                                ),
+                                              ),
+                                              SizedBox(height: 12),
+                                              Text(
+                                                'Kamera Anda sedang nonaktif',
+                                                style: TextStyle(
+                                                  color: Colors.white70,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                  : (_engine != null &&
+                                          _focusedRemoteUid != null &&
+                                          _joinData != null)
+                                      ? AgoraVideoView(
+                                          controller: VideoViewController.remote(
+                                            rtcEngine: _engine!,
+                                            canvas: VideoCanvas(uid: _focusedRemoteUid),
+                                            connection: RtcConnection(
+                                              channelId: _joinData!.agoraChannel,
+                                            ),
+                                          ),
+                                        )
+                                      : Center(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const CircleAvatar(
+                                                radius: 36,
+                                                backgroundColor: Color(0xFF1E293B),
+                                                child: Icon(
+                                                  Icons.person_rounded,
+                                                  size: 40,
+                                                  color: Colors.white70,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 12),
+                                              Text(
+                                                'Menunggu kamera ${_joinData?.teacherName ?? "Guru"}...',
+                                                style: const TextStyle(
+                                                  color: Colors.white70,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                    )
-                                  : Center(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const CircleAvatar(
-                                            radius: 36,
-                                            backgroundColor: Color(0xFF1E293B),
-                                            child: Icon(
-                                              Icons.person_rounded,
-                                              size: 40,
-                                              color: Colors.white70,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            'Menunggu kamera ${_joinData?.teacherName ?? "Guru"}...',
-                                            style: const TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 14,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
                             ),
                             Positioned(
                               top: 12,
@@ -500,76 +699,115 @@ class _LmsMeetingScreenState extends State<LmsMeetingScreen> {
                           ],
                         ),
                       ),
-                      // Mood Bar
-                      Container(
-                        color: const Color(0xFF1E293B),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: _moodOptions.map((m) {
-                              final selected = _selectedMood == m['key'];
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: ChoiceChip(
-                                  label: Text('${m['icon']} ${m['label']}'),
-                                  selected: selected,
-                                  onSelected: (_) => _selectMood(m['key']!),
-                                  selectedColor: AppTheme.primary,
-                                  backgroundColor: const Color(0xFF334155),
-                                  labelStyle: TextStyle(
-                                    color: selected ? Colors.white : Colors.white70,
-                                    fontSize: 11.5,
+                      // Mood Bar (khusus siswa)
+                      if (!widget.isHost)
+                        Container(
+                          color: const Color(0xFF1E293B),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: _moodOptions.map((m) {
+                                final selected = _selectedMood == m['key'];
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ChoiceChip(
+                                    label: Text('${m['icon']} ${m['label']}'),
+                                    selected: selected,
+                                    onSelected: (_) => _selectMood(m['key']!),
+                                    selectedColor: AppTheme.primary,
+                                    backgroundColor: const Color(0xFF334155),
+                                    labelStyle: TextStyle(
+                                      color: selected ? Colors.white : Colors.white70,
+                                      fontSize: 11.5,
+                                    ),
                                   ),
-                                ),
-                              );
-                            }).toList(),
+                                );
+                              }).toList(),
+                            ),
                           ),
                         ),
-                      ),
                       // Bottom Controls
                       SafeArea(
                         top: false,
                         child: Container(
                           color: const Color(0xFF0F172A),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 12,
                             vertical: 12,
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              _controlBtn(
-                                icon: _isAudioMuted
-                                    ? Icons.volume_off_rounded
-                                    : Icons.volume_up_rounded,
-                                label: _isAudioMuted ? 'Bisukan' : 'Suara',
-                                active: _isAudioMuted,
-                                onTap: _toggleAudioMute,
-                              ),
-                              _controlBtn(
-                                icon: Icons.back_hand_rounded,
-                                label: _raiseHand ? 'Turun' : 'Angkat Tangan',
-                                active: _raiseHand,
-                                activeColor: AppTheme.warning,
-                                onTap: _toggleRaiseHand,
-                              ),
-                              _controlBtn(
-                                icon: Icons.chat_bubble_rounded,
-                                label: 'Chat',
-                                onTap: _openChatSheet,
-                              ),
-                              _controlBtn(
-                                icon: Icons.call_end_rounded,
-                                label: 'Keluar',
-                                active: true,
-                                activeColor: AppTheme.danger,
-                                onTap: _leaveMeeting,
-                              ),
-                            ],
+                            children: widget.isHost
+                                ? [
+                                    _controlBtn(
+                                      icon: _isAudioMuted
+                                          ? Icons.mic_off_rounded
+                                          : Icons.mic_rounded,
+                                      label: _isAudioMuted ? 'Mic Mati' : 'Mic On',
+                                      active: _isAudioMuted,
+                                      activeColor: AppTheme.warning,
+                                      onTap: _toggleAudioMute,
+                                    ),
+                                    _controlBtn(
+                                      icon: _isCameraOff
+                                          ? Icons.videocam_off_rounded
+                                          : Icons.videocam_rounded,
+                                      label: _isCameraOff ? 'Cam Mati' : 'Kamera',
+                                      active: _isCameraOff,
+                                      activeColor: AppTheme.warning,
+                                      onTap: _toggleCamera,
+                                    ),
+                                    _controlBtn(
+                                      icon: Icons.groups_rounded,
+                                      label: 'Peserta ($attendeesCount)',
+                                      onTap: _openAttendeesSheet,
+                                    ),
+                                    _controlBtn(
+                                      icon: Icons.chat_bubble_rounded,
+                                      label: 'Chat',
+                                      onTap: _openChatSheet,
+                                    ),
+                                    _controlBtn(
+                                      icon: Icons.call_end_rounded,
+                                      label: 'Akhiri',
+                                      active: true,
+                                      activeColor: AppTheme.danger,
+                                      onTap: _leaveMeeting,
+                                    ),
+                                  ]
+                                : [
+                                    _controlBtn(
+                                      icon: _isAudioMuted
+                                          ? Icons.volume_off_rounded
+                                          : Icons.volume_up_rounded,
+                                      label: _isAudioMuted ? 'Bisukan' : 'Suara',
+                                      active: _isAudioMuted,
+                                      onTap: _toggleAudioMute,
+                                    ),
+                                    _controlBtn(
+                                      icon: Icons.back_hand_rounded,
+                                      label: _raiseHand ? 'Turun' : 'Angkat Tangan',
+                                      active: _raiseHand,
+                                      activeColor: AppTheme.warning,
+                                      onTap: _toggleRaiseHand,
+                                    ),
+                                    _controlBtn(
+                                      icon: Icons.chat_bubble_rounded,
+                                      label: 'Chat',
+                                      onTap: _openChatSheet,
+                                    ),
+                                    _controlBtn(
+                                      icon: Icons.call_end_rounded,
+                                      label: 'Keluar',
+                                      active: true,
+                                      activeColor: AppTheme.danger,
+                                      onTap: _leaveMeeting,
+                                    ),
+                                  ],
                           ),
                         ),
                       ),

@@ -4,6 +4,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/services/auth_service.dart';
 import '../home/main_shell.dart';
+import '../teacher/teacher_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -38,8 +39,11 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
       if (!mounted) return;
+      final Widget target = (user.isTeacher && !user.isStudent)
+          ? TeacherShell(user: user)
+          : MainShell(user: user);
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => MainShell(user: user)),
+        MaterialPageRoute<void>(builder: (_) => target),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -93,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Masuk menggunakan NIS, NISN, Username, atau Email Anda.',
+                    'Masuk menggunakan NIS, NISN, NIP, Username, atau Email Anda.',
                     style: TextStyle(
                       fontSize: 14,
                       color: AppTheme.textSecondary,
@@ -104,12 +108,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _usernameController,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                      labelText: 'NIS / NISN / Username / Email',
+                      labelText: 'NIS / NISN / NIP / Username / Email',
                       prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Masukkan NIS, NISN, username, atau email';
+                        return 'Masukkan NIS, NISN, NIP, username, atau email';
                       }
                       return null;
                     },

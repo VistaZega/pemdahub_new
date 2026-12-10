@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/services/auth_service.dart';
 import '../auth/login_screen.dart';
 import '../home/main_shell.dart';
+import '../teacher/teacher_shell.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -25,8 +26,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (user != null) {
+      final Widget target = (user.isTeacher && !user.isStudent)
+          ? TeacherShell(user: user)
+          : MainShell(user: user);
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => MainShell(user: user)),
+        MaterialPageRoute<void>(builder: (_) => target),
       );
     } else {
       Navigator.of(context).pushReplacement(
