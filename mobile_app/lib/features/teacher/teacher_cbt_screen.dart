@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/teacher_models.dart';
 import '../../data/services/teacher_service.dart';
+import 'teacher_cbt_bank_results_screen.dart';
 
 class TeacherCbtScreen extends StatefulWidget {
   const TeacherCbtScreen({super.key});
@@ -41,81 +42,106 @@ class _TeacherCbtScreenState extends State<TeacherCbtScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.surface,
-      appBar: AppBar(title: const Text('Kelola Ujian CBT & Bank Soal')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openCreateExam,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Buat Ujian CBT'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _reload,
-        child: FutureBuilder<List<Map<String, dynamic>>>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: ElevatedButton(onPressed: _reload, child: const Text('Coba Lagi')),
-              );
-            }
-            final exams = snapshot.data ?? const [];
-            if (exams.isEmpty) {
-              return ListView(
-                padding: const EdgeInsets.all(24),
-                children: const [
-                  SizedBox(height: 80),
-                  Icon(Icons.computer_rounded, size: 52, color: AppTheme.textSecondary),
-                  SizedBox(height: 12),
-                  Text(
-                    'Belum ada ujian CBT. Ketuk "Buat Ujian CBT" untuk membuat ujian baru.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              );
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-              itemCount: exams.length,
-              itemBuilder: (_, idx) {
-                final e = exams[idx];
-                final isPaused = e['is_paused'] == true;
-                final status = (e['status'] ?? 'draft').toString();
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFE0E7FF),
-                      child: Icon(Icons.computer_rounded, color: AppTheme.primary),
-                    ),
-                    title: Text(
-                      (e['title'] ?? 'Ujian CBT').toString(),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: Text(
-                      '${e['exam_type']} • ${e['subject_name']}\n'
-                      '${e['questions_count']} Soal • ${e['duration_minutes']} mnt • ${isPaused ? 'DIJEDA' : status.toUpperCase()}',
-                    ),
-                    isThreeLine: true,
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () async {
-                      await Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => TeacherCbtDetailScreen(
-                            examId: (e['id'] as num).toInt(),
-                          ),
-                        ),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: AppTheme.surface,
+        appBar: AppBar(
+          title: const Text('Kelola CBT & Bank Soal'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Ujian CBT'),
+              Tab(text: 'Bank Soal'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            Stack(
+              children: [
+                RefreshIndicator(
+                  onRefresh: _reload,
+                  child: FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _future,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return Center(
+                          child: ElevatedButton(onPressed: _reload, child: const Text('Coba Lagi')),
+                        );
+                      }
+                      final exams = snapshot.data ?? const [];
+                      if (exams.isEmpty) {
+                        return ListView(
+                          padding: const EdgeInsets.all(24),
+                          children: const [
+                            SizedBox(height: 80),
+                            Icon(Icons.computer_rounded, size: 52, color: AppTheme.textSecondary),
+                            SizedBox(height: 12),
+                            Text(
+                              'Belum ada ujian CBT. Ketuk "Buat Ujian CBT" untuk membuat ujian baru.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        );
+                      }
+                      return ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+                        itemCount: exams.length,
+                        itemBuilder: (_, idx) {
+                          final e = exams[idx];
+                          final isPaused = e['is_paused'] == true;
+                          final status = (e['status'] ?? 'draft').toString();
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              leading: const CircleAvatar(
+                                backgroundColor: Color(0xFFE0E7FF),
+                                child: Icon(Icons.computer_rounded, color: AppTheme.primary),
+                              ),
+                              title: Text(
+                                (e['title'] ?? 'Ujian CBT').toString(),
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              subtitle: Text(
+                                '${e['exam_type']} • ${e['subject_name']}\n'
+                                '${e['questions_count']} Soal • ${e['duration_minutes']} mnt • ${isPaused ? 'DIJEDA' : status.toUpperCase()}',
+                              ),
+                              isThreeLine: true,
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () async {
+                                await Navigator.of(context).push<void>(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => TeacherCbtDetailScreen(
+                                      examId: (e['id'] as num).toInt(),
+                                    ),
+                                  ),
+                                );
+                                _reload();
+                              },
+                            ),
+                          );
+                        },
                       );
-                      _reload();
                     },
                   ),
-                );
-              },
-            );
-          },
+                ),
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: FloatingActionButton.extended(
+                    heroTag: 'addExamBtn',
+                    onPressed: _openCreateExam,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Buat Ujian CBT'),
+                  ),
+                ),
+              ],
+            ),
+            const TeacherCbtBanksTab(),
+          ],
         ),
       ),
     );
@@ -436,6 +462,91 @@ class _TeacherCbtDetailScreenState extends State<TeacherCbtDetailScreen> {
     if (ok == true) _reload();
   }
 
+  Future<void> _importFromBank() async {
+    List<Map<String, dynamic>> banks;
+    try {
+      banks = await TeacherService.getCbtBanks();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
+    if (!mounted || banks.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Belum ada Bank Soal.')));
+      return;
+    }
+
+    int bankId = (banks.first['id'] as num).toInt();
+    final limitCtrl = TextEditingController();
+    bool importing = false;
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, MediaQuery.of(ctx).viewInsets.bottom + 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Impor Soal dari Bank Soal', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: bankId,
+                decoration: const InputDecoration(labelText: 'Pilih Bank Soal'),
+                isExpanded: true,
+                items: banks
+                    .map((b) => DropdownMenuItem(
+                          value: (b['id'] as num).toInt(),
+                          child: Text('${b['bank_name']} (${b['questions_count']} soal)', overflow: TextOverflow.ellipsis),
+                        ))
+                    .toList(),
+                onChanged: (v) => setS(() => bankId = v ?? bankId),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: limitCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Batas Jumlah Soal (Kosongkan = Semua)'),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: importing
+                      ? null
+                      : () async {
+                          setS(() => importing = true);
+                          try {
+                            final msg = await TeacherService.importBankToExam(
+                              examId: widget.examId,
+                              bankId: bankId,
+                              limit: int.tryParse(limitCtrl.text.trim()),
+                            );
+                            if (ctx.mounted) {
+                              Navigator.of(ctx).pop(true);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(msg), backgroundColor: AppTheme.accent),
+                              );
+                            }
+                          } catch (e) {
+                            setS(() => importing = false);
+                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.toString())));
+                          }
+                        },
+                  child: Text(importing ? 'Mengimpor...' : 'Impor ke Ujian CBT'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok == true) _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -482,7 +593,32 @@ class _TeacherCbtDetailScreenState extends State<TeacherCbtDetailScreen> {
                         const SizedBox(height: 10),
                         Wrap(
                           spacing: 8,
+                          runSpacing: 6,
                           children: [
+                            ElevatedButton.icon(
+                              onPressed: () => Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => TeacherCbtResultsScreen(examId: widget.examId),
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
+                              icon: const Icon(Icons.assessment_rounded, size: 17),
+                              label: const Text('Hasil & Esai'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _importFromBank,
+                              icon: const Icon(Icons.download_rounded, size: 17),
+                              label: const Text('Impor Bank Soal'),
+                            ),
+                            OutlinedButton(
+                              onPressed: () async {
+                                final msg = await TeacherService.batchStartCbtExam(widget.examId);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+                                }
+                              },
+                              child: const Text('Batch Start'),
+                            ),
                             OutlinedButton(
                               onPressed: () async {
                                 final msg = await TeacherService.toggleTeacherCbtStatus(
@@ -508,6 +644,19 @@ class _TeacherCbtDetailScreenState extends State<TeacherCbtDetailScreen> {
                                 _reload();
                               },
                               child: const Text('Aktifkan'),
+                            ),
+                            OutlinedButton(
+                              onPressed: () async {
+                                final msg = await TeacherService.toggleTeacherCbtStatus(
+                                  widget.examId,
+                                  'finish',
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+                                }
+                                _reload();
+                              },
+                              child: const Text('Selesai'),
                             ),
                           ],
                         ),

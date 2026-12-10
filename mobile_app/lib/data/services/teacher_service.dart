@@ -533,4 +533,145 @@ class TeacherService {
     );
     return (res['message'] as String?) ?? 'Catatan perkembangan disimpan.';
   }
+
+  static Future<List<Map<String, dynamic>>> getCbtBanks() async {
+    final res = await ApiClient.get('/teacher/cbt/banks');
+    return ((res['data'] as List?) ?? const [])
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
+  }
+
+  static Future<int> createCbtBank({
+    int? schoolId,
+    required int subjectId,
+    required String bankName,
+    String? gradeLevel,
+    bool isShared = false,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/cbt/banks',
+      body: {
+        if (schoolId != null) 'school_id': schoolId,
+        'subject_id': subjectId,
+        'bank_name': bankName.trim(),
+        if (gradeLevel != null && gradeLevel.trim().isNotEmpty)
+          'grade_level': gradeLevel.trim(),
+        'is_shared': isShared,
+      },
+    );
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return (data['id'] as num?)?.toInt() ?? 0;
+  }
+
+  static Future<Map<String, dynamic>> getCbtBankDetail(int bankId) async {
+    final res = await ApiClient.get('/teacher/cbt/banks/$bankId');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<void> createCbtBankQuestion({
+    required int bankId,
+    required String questionText,
+    required String questionType,
+    required int points,
+    String? correctLabel,
+    String? explanation,
+    List<Map<String, String>>? options,
+  }) async {
+    await ApiClient.post(
+      '/teacher/cbt/banks/$bankId/questions',
+      body: {
+        'question_text': questionText.trim(),
+        'question_type': questionType,
+        'points': points,
+        if (correctLabel != null) 'correct_label': correctLabel,
+        if (explanation != null && explanation.trim().isNotEmpty)
+          'explanation': explanation.trim(),
+        if (options != null) 'options': options,
+      },
+    );
+  }
+
+  static Future<void> deleteCbtBankQuestion(int questionId) async {
+    await ApiClient.delete('/teacher/cbt/questions/$questionId');
+  }
+
+  static Future<String> aiGenerateCbtQuestions({
+    required int bankId,
+    required String topicText,
+    required int numQuestions,
+    required String difficulty,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/cbt/banks/$bankId/ai-generate',
+      body: {
+        'topic_text': topicText.trim(),
+        'num_questions': numQuestions,
+        'difficulty': difficulty,
+      },
+    );
+    return (res['message'] as String?) ?? 'Soal AI berhasil dibuat.';
+  }
+
+  static Future<String> importBankToExam({
+    required int examId,
+    required int bankId,
+    int? limit,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/cbt/exams/$examId/import-bank',
+      body: {
+        'bank_id': bankId,
+        if (limit != null && limit > 0) 'limit': limit,
+      },
+    );
+    return (res['message'] as String?) ?? 'Soal diimpor ke ujian CBT.';
+  }
+
+  static Future<String> assignBankToLms({
+    required int bankId,
+    required int courseId,
+    required String title,
+    int timeLimit = 30,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/cbt/banks/$bankId/assign-to-lms',
+      body: {
+        'course_id': courseId,
+        'title': title.trim(),
+        'time_limit': timeLimit,
+      },
+    );
+    return (res['message'] as String?) ?? 'Bank Soal ditautkan ke Quiz LMS.';
+  }
+
+  static Future<String> batchStartCbtExam(int examId) async {
+    final res = await ApiClient.post('/teacher/cbt/exams/$examId/batch-start');
+    return (res['message'] as String?) ?? 'Batch Start selesai.';
+  }
+
+  static Future<Map<String, dynamic>> getCbtExamResults(int examId) async {
+    final res = await ApiClient.get('/teacher/cbt/exams/$examId/results');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> syncCbtExamGrades(int examId) async {
+    final res = await ApiClient.post('/teacher/cbt/exams/$examId/sync-grades');
+    return (res['message'] as String?) ?? 'Nilai ujian disinkronkan.';
+  }
+
+  static Future<String> gradeCbtEssay({
+    required int answerId,
+    required double manualScore,
+    String? feedback,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/cbt/answers/$answerId/grade',
+      body: {
+        'manual_score': manualScore,
+        if (feedback != null && feedback.trim().isNotEmpty)
+          'teacher_feedback': feedback.trim(),
+      },
+    );
+    return (res['message'] as String?) ?? 'Nilai esai disimpan.';
+  }
 }
