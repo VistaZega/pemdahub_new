@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../data/services/teacher_service.dart';
+import 'teacher_additional_report_screen.dart';
 
 class TeacherHomeroomScreen extends StatefulWidget {
   const TeacherHomeroomScreen({super.key, this.initialTab = 0});
@@ -20,9 +21,9 @@ class _TeacherHomeroomScreenState extends State<TeacherHomeroomScreen>
   void initState() {
     super.initState();
     _tabCtrl = TabController(
-      length: 4,
+      length: 5,
       vsync: this,
-      initialIndex: widget.initialTab.clamp(0, 3),
+      initialIndex: widget.initialTab.clamp(0, 4),
     );
   }
 
@@ -45,6 +46,7 @@ class _TeacherHomeroomScreenState extends State<TeacherHomeroomScreen>
           labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           tabs: const [
             Tab(text: 'Rapor Siswa'),
+            Tab(text: 'Mapel Tambahan'),
             Tab(text: 'Dispensasi CBT'),
             Tab(text: 'LMS Kelas'),
             Tab(text: 'Tagihan Kelas'),
@@ -55,6 +57,7 @@ class _TeacherHomeroomScreenState extends State<TeacherHomeroomScreen>
         controller: _tabCtrl,
         children: const [
           _HomeroomReportCardTab(),
+          TeacherAdditionalReportTab(),
           _HomeroomDispensationTab(),
           _HomeroomLmsTab(),
           _HomeroomBillingTab(),

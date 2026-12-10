@@ -1036,4 +1036,140 @@ class TeacherService {
     );
     return (res['message'] as String?) ?? 'Nilai berhasil disimpan.';
   }
+
+  // ===========================================================================
+  // FASE 4: TA SIAP SIDANG/PENGUJI, MONITORING DUDI PKL, RAPOR TAMBAHAN
+  // ===========================================================================
+
+  static Future<String> markFinalProjectReady(int projectId) async {
+    final res = await ApiClient.post('/teacher/final-projects/$projectId/ready');
+    return (res['message'] as String?) ?? 'Tugas Akhir dinyatakan layak sidang.';
+  }
+
+  static Future<List<Map<String, dynamic>>> getExaminerProjects() async {
+    final res = await ApiClient.get('/teacher/final-projects/exams');
+    final data = (res['data'] as Map<String, dynamic>?) ?? const {};
+    return ((data['projects'] as List?) ?? const [])
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
+  }
+
+  static Future<String> gradeFinalProject({
+    required int projectId,
+    required double grade,
+    String? notes,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/final-projects/$projectId/grade',
+      body: {
+        'grade': grade,
+        if (notes != null && notes.trim().isNotEmpty) 'grade_notes': notes.trim(),
+      },
+    );
+    return (res['message'] as String?) ?? 'Nilai sidang disimpan.';
+  }
+
+  static Future<Map<String, dynamic>> getPklMonitorings() async {
+    final res = await ApiClient.get('/teacher/pkl-monitorings');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<Map<String, dynamic>> getPklMonitoringDetail(
+    int dudiId, {
+    String? shift,
+  }) async {
+    final q = (shift != null && shift.isNotEmpty) ? '?shift=$shift' : '';
+    final res = await ApiClient.get('/teacher/pkl-monitorings/$dudiId$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> submitPklMonitoring({
+    required int dudiId,
+    String? shift,
+    required String monitoringDate,
+    required String evaluationStudent,
+    required String feedbackDudi,
+    required String guidanceAction,
+    String? photoPath,
+  }) async {
+    final res = await ApiClient.postMultipart(
+      '/teacher/pkl-monitorings/$dudiId',
+      fields: {
+        if (shift != null && shift.isNotEmpty) 'shift': shift,
+        'monitoring_date': monitoringDate,
+        'evaluation_student': evaluationStudent.trim(),
+        'feedback_dudi': feedbackDudi.trim(),
+        'guidance_action': guidanceAction.trim(),
+      },
+      filePath: photoPath,
+      fileField: 'photo',
+    );
+    return (res['message'] as String?) ?? 'Laporan monitoring DUDI tersimpan.';
+  }
+
+  static Future<Map<String, dynamic>> getAdditionalReports({
+    int? classroomId,
+    int? semesterId,
+  }) async {
+    final params = <String>[];
+    if (classroomId != null) params.add('classroom_id=$classroomId');
+    if (semesterId != null) params.add('semester_id=$semesterId');
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    final res = await ApiClient.get('/teacher/homeroom/additional-reports$q');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> addAdditionalReportSubject({
+    required int periodId,
+    required String subjectName,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/additional-reports/subjects',
+      body: {
+        'period_id': periodId,
+        'subject_name': subjectName.trim(),
+      },
+    );
+    return (res['message'] as String?) ?? 'Mapel tambahan ditambahkan.';
+  }
+
+  static Future<Map<String, dynamic>> getAdditionalReportScores(
+    int periodId,
+    int subjectId,
+  ) async {
+    final res = await ApiClient.get(
+      '/teacher/homeroom/additional-reports/$periodId/subjects/$subjectId/scores',
+    );
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  static Future<String> saveAdditionalReportScores({
+    required int periodId,
+    required int subjectId,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/additional-reports/$periodId/subjects/$subjectId/scores',
+      body: {'rows': rows},
+    );
+    return (res['message'] as String?) ?? 'Nilai tersimpan.';
+  }
+
+  static Future<String> finalizeAdditionalReport(int periodId) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/additional-reports/$periodId/finalize',
+    );
+    return (res['message'] as String?) ?? 'Rapor mapel tambahan difinalisasi.';
+  }
+
+  static Future<String> reopenAdditionalReport(
+    int periodId,
+    String reason,
+  ) async {
+    final res = await ApiClient.post(
+      '/teacher/homeroom/additional-reports/$periodId/reopen',
+      body: {'reason': reason.trim()},
+    );
+    return (res['message'] as String?) ?? 'Periode dibuka kembali.';
+  }
 }

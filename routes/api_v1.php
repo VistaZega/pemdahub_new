@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\StudentExtrasMobileController;
 use App\Http\Controllers\Api\V1\StudentSimLabMobileController;
 use App\Http\Controllers\Api\V1\TeacherAcademicManageMobileController;
 use App\Http\Controllers\Api\V1\TeacherCbtManageMobileController;
+use App\Http\Controllers\Api\V1\TeacherFinalExtrasMobileController;
 use App\Http\Controllers\Api\V1\TeacherHomeroomAdvisorMobileController;
 use App\Http\Controllers\Api\V1\TeacherLmsAdvancedMobileController;
 use App\Http\Controllers\Api\V1\TeacherLmsManageMobileController;
@@ -258,6 +259,22 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/extracurriculars/members/{member}', [TeacherHomeroomAdvisorMobileController::class, 'removeExtracurricularMember']);
         Route::post('/extracurriculars/{extracurricular}/activities', [TeacherHomeroomAdvisorMobileController::class, 'addExtracurricularActivity']);
         Route::post('/extracurriculars/members/{member}/grade', [TeacherHomeroomAdvisorMobileController::class, 'gradeExtracurricularMember']);
+
+        // Fase 4: Tugas Akhir Siap Sidang & Nilai Penguji, Monitoring Kunjungan DUDI PKL, & Rapor Mapel Tambahan
+        Route::post('/final-projects/{project}/ready', [TeacherFinalExtrasMobileController::class, 'markReadyForExam']);
+        Route::get('/final-projects/exams', [TeacherFinalExtrasMobileController::class, 'examProjectsIndex']);
+        Route::post('/final-projects/{project}/grade', [TeacherFinalExtrasMobileController::class, 'gradeProject']);
+
+        Route::get('/pkl-monitorings', [TeacherFinalExtrasMobileController::class, 'pklMonitoringsIndex']);
+        Route::get('/pkl-monitorings/{dudi}', [TeacherFinalExtrasMobileController::class, 'pklMonitoringShow']);
+        Route::post('/pkl-monitorings/{dudi}', [TeacherFinalExtrasMobileController::class, 'pklMonitoringStore']);
+
+        Route::get('/homeroom/additional-reports', [TeacherFinalExtrasMobileController::class, 'additionalReportIndex']);
+        Route::post('/homeroom/additional-reports/subjects', [TeacherFinalExtrasMobileController::class, 'additionalReportStoreSubject']);
+        Route::get('/homeroom/additional-reports/{period}/subjects/{subject}/scores', [TeacherFinalExtrasMobileController::class, 'additionalReportScores']);
+        Route::post('/homeroom/additional-reports/{period}/subjects/{subject}/scores', [TeacherFinalExtrasMobileController::class, 'additionalReportSaveScores']);
+        Route::post('/homeroom/additional-reports/{period}/finalize', [TeacherFinalExtrasMobileController::class, 'additionalReportFinalize']);
+        Route::post('/homeroom/additional-reports/{period}/reopen', [TeacherFinalExtrasMobileController::class, 'additionalReportReopen']);
     });
 
     // Parent Mobile App (Mode Orang Tua / Wali)
