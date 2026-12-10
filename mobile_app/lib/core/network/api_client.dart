@@ -27,6 +27,17 @@ class ApiClient {
     return _send('POST', path, body: body);
   }
 
+  static Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    return _send('PUT', path, body: body);
+  }
+
+  static Future<Map<String, dynamic>> delete(String path) async {
+    return _send('DELETE', path);
+  }
+
   static Future<Map<String, dynamic>> postMultipart(
     String path, {
     Map<String, String>? fields,
@@ -90,6 +101,14 @@ class ApiClient {
       if (method == 'POST') {
         response = await http
             .post(uri, headers: headers, body: jsonEncode(body ?? {}))
+            .timeout(AppConfig.requestTimeout);
+      } else if (method == 'PUT') {
+        response = await http
+            .put(uri, headers: headers, body: jsonEncode(body ?? {}))
+            .timeout(AppConfig.requestTimeout);
+      } else if (method == 'DELETE') {
+        response = await http
+            .delete(uri, headers: headers)
             .timeout(AppConfig.requestTimeout);
       } else {
         response = await http

@@ -98,6 +98,11 @@ class TeacherService {
     );
   }
 
+  static Future<Map<String, dynamic>> stopMeeting(int courseId) async {
+    final res = await ApiClient.post('/teacher/lms/courses/$courseId/meeting/stop');
+    return (res['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
   static Future<List<TeacherAssignmentItem>> getAssignments() async {
     final res = await ApiClient.get('/teacher/lms/assignments');
     final raw = (res['data'] as List<dynamic>?) ?? const [];
