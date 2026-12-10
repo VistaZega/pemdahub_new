@@ -513,3 +513,367 @@ class StudentCbtOverviewData {
     );
   }
 }
+
+class CbtSessionResultData {
+  final int id;
+  final int sessionId;
+  final int totalQuestions;
+  final int answeredQuestions;
+  final int correctAnswers;
+  final int wrongAnswers;
+  final int unanswered;
+  final double finalScore;
+  final double passingScore;
+  final bool isPassed;
+  final String predicate;
+  final String predicateLabel;
+  final int timeSpentSeconds;
+  final int pendingEssaysCount;
+  final String createdAt;
+
+  const CbtSessionResultData({
+    required this.id,
+    required this.sessionId,
+    required this.totalQuestions,
+    required this.answeredQuestions,
+    required this.correctAnswers,
+    required this.wrongAnswers,
+    required this.unanswered,
+    required this.finalScore,
+    required this.passingScore,
+    required this.isPassed,
+    required this.predicate,
+    required this.predicateLabel,
+    required this.timeSpentSeconds,
+    required this.pendingEssaysCount,
+    required this.createdAt,
+  });
+
+  factory CbtSessionResultData.fromJson(Map<String, dynamic> json) {
+    return CbtSessionResultData(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      sessionId: (json['session_id'] as num?)?.toInt() ?? 0,
+      totalQuestions: (json['total_questions'] as num?)?.toInt() ?? 0,
+      answeredQuestions: (json['answered_questions'] as num?)?.toInt() ?? 0,
+      correctAnswers: (json['correct_answers'] as num?)?.toInt() ?? 0,
+      wrongAnswers: (json['wrong_answers'] as num?)?.toInt() ?? 0,
+      unanswered: (json['unanswered'] as num?)?.toInt() ?? 0,
+      finalScore: (json['final_score'] as num?)?.toDouble() ?? 0.0,
+      passingScore: (json['passing_score'] as num?)?.toDouble() ?? 75.0,
+      isPassed: json['is_passed'] == true,
+      predicate: (json['predicate'] ?? '-').toString(),
+      predicateLabel: (json['predicate_label'] ?? '-').toString(),
+      timeSpentSeconds: (json['time_spent_seconds'] as num?)?.toInt() ?? 0,
+      pendingEssaysCount: (json['pending_essays_count'] as num?)?.toInt() ?? 0,
+      createdAt: (json['created_at'] ?? '-').toString(),
+    );
+  }
+}
+
+class CbtExamDetailData {
+  final int id;
+  final String title;
+  final String description;
+  final String examType;
+  final String subjectName;
+  final String teacherName;
+  final String startTime;
+  final String endTime;
+  final int durationMinutes;
+  final double passingScore;
+  final int maxAttempts;
+  final int attemptsUsed;
+  final bool hasActiveSession;
+  final int? activeSessionId;
+  final bool requiresAccessCode;
+  final bool preventTabSwitch;
+  final bool showResult;
+  final bool allowReview;
+  final bool isAccessible;
+  final bool isPaused;
+  final String status;
+  final bool complianceAllowed;
+  final String? complianceMessage;
+  final CbtSessionResultData? lastResult;
+  final int? lastSessionId;
+
+  const CbtExamDetailData({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.examType,
+    required this.subjectName,
+    required this.teacherName,
+    required this.startTime,
+    required this.endTime,
+    required this.durationMinutes,
+    required this.passingScore,
+    required this.maxAttempts,
+    required this.attemptsUsed,
+    required this.hasActiveSession,
+    this.activeSessionId,
+    required this.requiresAccessCode,
+    required this.preventTabSwitch,
+    required this.showResult,
+    required this.allowReview,
+    required this.isAccessible,
+    required this.isPaused,
+    required this.status,
+    required this.complianceAllowed,
+    this.complianceMessage,
+    this.lastResult,
+    this.lastSessionId,
+  });
+
+  factory CbtExamDetailData.fromJson(Map<String, dynamic> json) {
+    final comp = (json['compliance'] as Map<String, dynamic>?) ?? const {};
+    return CbtExamDetailData(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] ?? 'Ujian CBT').toString(),
+      description: (json['description'] ?? '').toString(),
+      examType: (json['exam_type'] ?? 'CBT').toString(),
+      subjectName: (json['subject_name'] ?? '-').toString(),
+      teacherName: (json['teacher_name'] ?? '-').toString(),
+      startTime: (json['start_time'] ?? '-').toString(),
+      endTime: (json['end_time'] ?? '-').toString(),
+      durationMinutes: (json['duration_minutes'] as num?)?.toInt() ?? 0,
+      passingScore: (json['passing_score'] as num?)?.toDouble() ?? 75.0,
+      maxAttempts: (json['max_attempts'] as num?)?.toInt() ?? 1,
+      attemptsUsed: (json['attempts_used'] as num?)?.toInt() ?? 0,
+      hasActiveSession: json['has_active_session'] == true,
+      activeSessionId: (json['active_session_id'] as num?)?.toInt(),
+      requiresAccessCode: json['requires_access_code'] == true,
+      preventTabSwitch: json['prevent_tab_switch'] == true,
+      showResult: json['show_result'] != false,
+      allowReview: json['allow_review'] == true,
+      isAccessible: json['is_accessible'] == true,
+      isPaused: json['is_paused'] == true,
+      status: (json['status'] ?? '').toString(),
+      complianceAllowed: comp['allowed'] != false,
+      complianceMessage: comp['message'] as String?,
+      lastResult: json['last_result'] is Map<String, dynamic>
+          ? CbtSessionResultData.fromJson(json['last_result'] as Map<String, dynamic>)
+          : null,
+      lastSessionId: (json['last_session_id'] as num?)?.toInt(),
+    );
+  }
+}
+
+class CbtQuestionOptionItem {
+  final String label;
+  final String text;
+  final String? imageUrl;
+  final bool isCorrect;
+
+  const CbtQuestionOptionItem({
+    required this.label,
+    required this.text,
+    this.imageUrl,
+    this.isCorrect = false,
+  });
+
+  factory CbtQuestionOptionItem.fromJson(Map<String, dynamic> json) {
+    return CbtQuestionOptionItem(
+      label: (json['label'] ?? '').toString(),
+      text: (json['text'] ?? '').toString(),
+      imageUrl: json['image_url'] as String?,
+      isCorrect: json['is_correct'] == true,
+    );
+  }
+}
+
+class CbtQuestionItem {
+  final int id;
+  final String questionType;
+  final String questionText;
+  final String? questionImage;
+  final String? questionAudio;
+  final int points;
+  String? selectedOption;
+  String? textAnswer;
+  bool isFlagged;
+  final List<CbtQuestionOptionItem> options;
+
+  CbtQuestionItem({
+    required this.id,
+    required this.questionType,
+    required this.questionText,
+    this.questionImage,
+    this.questionAudio,
+    required this.points,
+    this.selectedOption,
+    this.textAnswer,
+    this.isFlagged = false,
+    required this.options,
+  });
+
+  bool get isAnswered {
+    if (questionType == 'essay' || questionType == 'fill_blank') {
+      return textAnswer != null && textAnswer!.trim().isNotEmpty;
+    }
+    return selectedOption != null && selectedOption!.trim().isNotEmpty;
+  }
+
+  factory CbtQuestionItem.fromJson(Map<String, dynamic> json) {
+    final rawOpts = (json['options'] as List?) ?? const [];
+    return CbtQuestionItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      questionType: (json['question_type'] ?? 'multiple_choice').toString(),
+      questionText: (json['question_text'] ?? '').toString(),
+      questionImage: json['question_image'] as String?,
+      questionAudio: json['question_audio'] as String?,
+      points: (json['points'] as num?)?.toInt() ?? 1,
+      selectedOption: json['selected_option']?.toString(),
+      textAnswer: json['text_answer']?.toString(),
+      isFlagged: json['is_flagged'] == true,
+      options: rawOpts
+          .map((e) => CbtQuestionOptionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class CbtStartSessionData {
+  final bool autoSubmitted;
+  final String? message;
+  final int examId;
+  final String examTitle;
+  final String subjectName;
+  final bool preventTabSwitch;
+  final bool showResult;
+  final bool allowReview;
+  final int sessionId;
+  final int attemptNumber;
+  final int remainingSeconds;
+  final bool isPaused;
+  final int tabSwitchCount;
+  final int maxTabSwitches;
+  final List<CbtQuestionItem> questions;
+  final CbtSessionResultData? result;
+
+  const CbtStartSessionData({
+    required this.autoSubmitted,
+    this.message,
+    required this.examId,
+    required this.examTitle,
+    required this.subjectName,
+    required this.preventTabSwitch,
+    required this.showResult,
+    required this.allowReview,
+    required this.sessionId,
+    required this.attemptNumber,
+    required this.remainingSeconds,
+    required this.isPaused,
+    required this.tabSwitchCount,
+    required this.maxTabSwitches,
+    required this.questions,
+    this.result,
+  });
+
+  factory CbtStartSessionData.fromJson(Map<String, dynamic> json) {
+    final exam = (json['exam'] as Map<String, dynamic>?) ?? const {};
+    final sess = (json['session'] as Map<String, dynamic>?) ?? const {};
+    final rawQ = (json['questions'] as List?) ?? const [];
+    return CbtStartSessionData(
+      autoSubmitted: json['auto_submitted'] == true,
+      message: json['message'] as String?,
+      examId: (exam['id'] as num?)?.toInt() ?? 0,
+      examTitle: (exam['title'] ?? 'Ujian CBT').toString(),
+      subjectName: (exam['subject_name'] ?? '-').toString(),
+      preventTabSwitch: exam['prevent_tab_switch'] == true,
+      showResult: json['show_result'] != false && exam['show_result'] != false,
+      allowReview: json['allow_review'] == true || exam['allow_review'] == true,
+      sessionId: (sess['id'] as num?)?.toInt() ?? (json['session_id'] as num?)?.toInt() ?? 0,
+      attemptNumber: (sess['attempt_number'] as num?)?.toInt() ?? 1,
+      remainingSeconds: (sess['remaining_seconds'] as num?)?.toInt() ?? 0,
+      isPaused: sess['is_paused'] == true,
+      tabSwitchCount: (sess['tab_switch_count'] as num?)?.toInt() ?? 0,
+      maxTabSwitches: (sess['max_tab_switches'] as num?)?.toInt() ?? 5,
+      questions: rawQ
+          .map((e) => CbtQuestionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      result: json['result'] is Map<String, dynamic>
+          ? CbtSessionResultData.fromJson(json['result'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+class CbtReviewItem {
+  final int id;
+  final String questionType;
+  final String questionText;
+  final String? questionImage;
+  final String? selectedOption;
+  final String? textAnswer;
+  final bool? isCorrect;
+  final double scoreObtained;
+  final String? teacherFeedback;
+  final String? correctOption;
+  final String? answerKey;
+  final String? explanation;
+  final List<CbtQuestionOptionItem> options;
+
+  const CbtReviewItem({
+    required this.id,
+    required this.questionType,
+    required this.questionText,
+    this.questionImage,
+    this.selectedOption,
+    this.textAnswer,
+    this.isCorrect,
+    required this.scoreObtained,
+    this.teacherFeedback,
+    this.correctOption,
+    this.answerKey,
+    this.explanation,
+    required this.options,
+  });
+
+  factory CbtReviewItem.fromJson(Map<String, dynamic> json) {
+    final rawOpts = (json['options'] as List?) ?? const [];
+    return CbtReviewItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      questionType: (json['question_type'] ?? 'multiple_choice').toString(),
+      questionText: (json['question_text'] ?? '').toString(),
+      questionImage: json['question_image'] as String?,
+      selectedOption: json['selected_option']?.toString(),
+      textAnswer: json['text_answer']?.toString(),
+      isCorrect: json['is_correct'] as bool?,
+      scoreObtained: (json['score_obtained'] as num?)?.toDouble() ?? 0.0,
+      teacherFeedback: json['teacher_feedback'] as String?,
+      correctOption: json['correct_option'] as String?,
+      answerKey: json['answer_key'] as String?,
+      explanation: json['explanation'] as String?,
+      options: rawOpts
+          .map((e) => CbtQuestionOptionItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class CbtReviewData {
+  final String examTitle;
+  final String subjectName;
+  final bool showAnswerKey;
+  final List<CbtReviewItem> items;
+
+  const CbtReviewData({
+    required this.examTitle,
+    required this.subjectName,
+    required this.showAnswerKey,
+    required this.items,
+  });
+
+  factory CbtReviewData.fromJson(Map<String, dynamic> json) {
+    final raw = (json['items'] as List?) ?? const [];
+    return CbtReviewData(
+      examTitle: (json['exam_title'] ?? 'Review Ujian CBT').toString(),
+      subjectName: (json['subject_name'] ?? '-').toString(),
+      showAnswerKey: json['show_answer_key'] == true,
+      items: raw
+          .map((e) => CbtReviewItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

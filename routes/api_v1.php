@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\StudentMobileController;
 use App\Http\Controllers\Api\V1\StudentLmsMobileController;
 use App\Http\Controllers\Api\V1\StudentAiMobileController;
 use App\Http\Controllers\Api\V1\StudentAcademicMobileController;
+use App\Http\Controllers\Api\V1\StudentCbtMobileController;
 use App\Http\Controllers\Api\V1\StudentPklMobileController;
 use App\Http\Controllers\Api\V1\StudentUtilityMobileController;
 use App\Http\Controllers\Api\V1\StudentCounselingMobileController;
@@ -82,9 +83,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/ai/conversations', [StudentAiMobileController::class, 'newConversation']);
         Route::post('/ai/send', [StudentAiMobileController::class, 'sendMessage']);
 
-        // Nilai, Rapor & Riwayat CBT (Fase 4)
+        // Nilai, Rapor & Riwayat CBT (Fase 4) + Pemutar Ujian CBT Native
         Route::get('/grades', [StudentAcademicMobileController::class, 'grades']);
         Route::get('/cbt/history', [StudentAcademicMobileController::class, 'cbtHistory']);
+        Route::get('/cbt/exams/{exam}', [StudentCbtMobileController::class, 'show']);
+        Route::post('/cbt/exams/{exam}/start', [StudentCbtMobileController::class, 'start']);
+        Route::post('/cbt/sessions/{session}/save-answer', [StudentCbtMobileController::class, 'saveAnswer']);
+        Route::post('/cbt/sessions/{session}/tab-switch', [StudentCbtMobileController::class, 'tabSwitch']);
+        Route::get('/cbt/sessions/{session}/heartbeat', [StudentCbtMobileController::class, 'heartbeat']);
+        Route::post('/cbt/sessions/{session}/submit', [StudentCbtMobileController::class, 'submit']);
+        Route::get('/cbt/sessions/{session}/review', [StudentCbtMobileController::class, 'review']);
 
         // Absensi GPS & PKL (SMK)
         Route::post('/attendance/gps-scan', [AttendanceController::class, 'handleGpsScan']);

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/subject_icon_bank.dart';
 import '../../data/models/academic_models.dart';
 import '../../data/services/academic_service.dart';
+import 'cbt_exam_detail_screen.dart';
 
 class CbtExamListScreen extends StatefulWidget {
   const CbtExamListScreen({super.key});
@@ -31,14 +30,13 @@ class _CbtExamListScreenState extends State<CbtExamListScreen> {
   }
 
   Future<void> _openCbtPortal(int examId) async {
-    final baseOrigin = AppConfig.baseUrl.replaceFirst('/api/v1', '');
-    final uri = Uri.tryParse('$baseOrigin/siswa/cbt/$examId');
-    if (uri == null) return;
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak dapat membuka portal Ujian CBT.')),
-      );
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => CbtExamDetailScreen(examId: examId),
+      ),
+    );
+    if (mounted) {
+      await _reload();
     }
   }
 
