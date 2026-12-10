@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_ui_kit.dart';
 import '../../core/widgets/role_switcher.dart';
 import '../../data/models/student_models.dart';
 import '../../data/models/teacher_models.dart';
@@ -56,16 +57,191 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
     await _future;
   }
 
+  void _push(Widget screen) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+  }
+
+  void _openAllMenus(TeacherDashboardData data) {
+    final s = data.stats;
+    final mentoringCount = s.pendingPklLogsCount + s.pendingFinalProjectLogsCount;
+    final mentoringBadge = mentoringCount > 0 ? '$mentoringCount' : null;
+
+    showHubAllMenuSheet(
+      context,
+      title: 'Semua Layanan Guru',
+      subtitle: 'Seluruh fitur mengajar, perwalian, pembinaan, & AI dalam satu tempat',
+      categories: [
+        HubMenuCategory(
+          title: 'Mengajar & LMS',
+          icon: Icons.cast_for_education_rounded,
+          color: AppTheme.primary,
+          items: [
+            HubMenuItem(
+              icon: Icons.videocam_rounded,
+              label: 'PembdaTEMU',
+              color: AppTheme.danger,
+              badge: s.liveMeetingsCount > 0 ? 'LIVE ${s.liveMeetingsCount}' : null,
+              onTap: widget.onOpenLmsHub,
+            ),
+            HubMenuItem(
+              icon: Icons.fact_check_rounded,
+              label: 'Absen KBM',
+              color: AppTheme.accent,
+              onTap: () => widget.onOpenKbmAttendance(null),
+            ),
+            HubMenuItem(
+              icon: Icons.calendar_month_rounded,
+              label: 'Jadwal',
+              color: AppTheme.info,
+              onTap: widget.onOpenSchedule,
+            ),
+            HubMenuItem(
+              icon: Icons.add_box_rounded,
+              label: 'Buat Course',
+              color: AppTheme.primary,
+              onTap: () => _push(const TeacherCreateCourseScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.assignment_turned_in_rounded,
+              label: 'Nilai Tugas',
+              color: AppTheme.primaryLight,
+              badge: s.pendingSubmissionsCount > 0 ? '${s.pendingSubmissionsCount}' : null,
+              onTap: widget.onOpenLmsHub,
+            ),
+            HubMenuItem(
+              icon: Icons.science_rounded,
+              label: 'Simulator Lab',
+              color: AppTheme.info,
+              onTap: () => _push(const SimLabGalleryScreen()),
+            ),
+          ],
+        ),
+        HubMenuCategory(
+          title: 'Evaluasi, CBT & Rapor',
+          icon: Icons.grading_rounded,
+          color: AppTheme.indigo,
+          items: [
+            HubMenuItem(
+              icon: Icons.computer_rounded,
+              label: 'CBT & Soal',
+              color: AppTheme.indigo,
+              onTap: () => _push(const TeacherCbtScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.grade_rounded,
+              label: 'Input Nilai',
+              color: AppTheme.accent,
+              onTap: () => _push(const TeacherGradesScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.school_rounded,
+              label: 'Wali Kelas',
+              color: AppTheme.primary,
+              onTap: () => _push(const TeacherHomeroomScreen()),
+            ),
+          ],
+        ),
+        HubMenuCategory(
+          title: 'Bimbingan & Pembinaan',
+          icon: Icons.supervisor_account_rounded,
+          color: const Color(0xFF0D9488),
+          items: [
+            HubMenuItem(
+              icon: Icons.supervisor_account_rounded,
+              label: 'PKL & TA',
+              color: const Color(0xFF0D9488),
+              badge: mentoringBadge,
+              onTap: () => _push(const TeacherMentoringScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.sports_soccer_rounded,
+              label: 'Pembina Ekskul',
+              color: AppTheme.accent,
+              onTap: () => _push(const TeacherExtracurricularScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.support_agent_rounded,
+              label: 'Catatan BK',
+              color: const Color(0xFF0D9488),
+              onTap: () => _push(const TeacherCounselingScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.emoji_events_rounded,
+              label: 'Prestasi Siswa',
+              color: AppTheme.warning,
+              onTap: () => _push(const TeacherAchievementsScreen()),
+            ),
+          ],
+        ),
+        HubMenuCategory(
+          title: 'AI, Kepegawaian & Komunitas',
+          icon: Icons.auto_awesome_rounded,
+          color: AppTheme.purple,
+          items: [
+            HubMenuItem(
+              icon: Icons.hub_rounded,
+              label: 'DNA 360°',
+              color: AppTheme.indigo,
+              onTap: () => _push(const TeacherStudentDnaScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.auto_awesome_rounded,
+              label: 'AI RPP',
+              color: AppTheme.purple,
+              onTap: () => _push(const TeacherAiLessonPlanScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.event_available_rounded,
+              label: 'Cuti / Izin',
+              color: const Color(0xFF0F766E),
+              onTap: () => _push(const TeacherLeavesScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.groups_rounded,
+              label: 'PembdaCIRCLE',
+              color: AppTheme.purple,
+              onTap: () => _push(const CircleFeedScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.campaign_rounded,
+              label: 'Surat Edaran',
+              color: AppTheme.primaryLight,
+              onTap: () => _push(const FoundationLettersScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.leaderboard_rounded,
+              label: 'Hall of Fame',
+              color: AppTheme.warning,
+              onTap: () => _push(const HallOfFameScreen()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
+        backgroundColor: AppTheme.primaryDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
         title: const Row(
           children: [
-            Icon(Icons.school_rounded, color: AppTheme.primary, size: 22),
+            Icon(Icons.school_rounded, color: Color(0xFF60A5FA), size: 22),
             SizedBox(width: 8),
-            Text('PembdaHUB Guru'),
+            Text(
+              'PembdaHUB Guru',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -73,14 +249,8 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
             RoleRouter.buildSwitchAction(context, widget.user, 'guru'),
           IconButton(
             tooltip: 'Notifikasi',
-            icon: const Icon(Icons.notifications_none_rounded),
-            onPressed: () {
-              Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const NotificationsScreen(),
-                ),
-              );
-            },
+            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+            onPressed: () => _push(const NotificationsScreen()),
           ),
         ],
       ),
@@ -123,14 +293,9 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
               children: [
                 _buildHero(data),
                 _buildAttendanceStrip(data),
-                const SizedBox(height: 10),
                 _buildQuickModules(data),
-                const SizedBox(height: 10),
                 _buildTodaySchedules(data),
-                if (data.announcements.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  _buildAnnouncements(data.announcements),
-                ],
+                if (data.announcements.isNotEmpty) _buildAnnouncements(data.announcements),
               ],
             );
           },
@@ -141,22 +306,21 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
 
   Widget _buildHero(TeacherDashboardData data) {
     final t = data.teacher;
+    final s = data.stats;
     final firstName = t.fullName.isNotEmpty
         ? t.fullName.split(' ').first
         : widget.user.name.split(' ').first;
     final dateText = data.todayLabel.isNotEmpty
         ? data.todayLabel
         : DateFormat('dd MMM yyyy').format(DateTime.now());
+    final mentoringPending = s.pendingPklLogsCount + s.pendingFinalProjectLogsCount;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppTheme.heroGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,6 +341,7 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.9),
                   fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -184,20 +349,30 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
           const SizedBox(height: 14),
           Row(
             children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                backgroundImage: t.avatarUrl != null ? NetworkImage(t.avatarUrl!) : null,
-                child: t.avatarUrl == null
-                    ? Text(
-                        firstName.isNotEmpty ? firstName[0].toUpperCase() : 'G',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      )
-                    : null,
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.45),
+                    width: 2,
+                  ),
+                ),
+                child: CircleAvatar(
+                  radius: 25,
+                  backgroundColor: Colors.white.withValues(alpha: 0.2),
+                  backgroundImage: t.avatarUrl != null ? NetworkImage(t.avatarUrl!) : null,
+                  child: t.avatarUrl == null
+                      ? Text(
+                          firstName.isNotEmpty ? firstName[0].toUpperCase() : 'G',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      : null,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -210,7 +385,7 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 18,
+                        fontSize: 17.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -231,7 +406,7 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                           if (t.teacherCode.isNotEmpty) 'Kode ${t.teacherCode}',
                         ].join(' • '),
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
+                          color: Colors.white.withValues(alpha: 0.74),
                           fontSize: 11,
                         ),
                       ),
@@ -240,7 +415,86 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _heroStat(
+                'Jadwal Hari Ini',
+                '${data.todaySchedules.length}',
+                Icons.schedule_rounded,
+                onTap: widget.onOpenSchedule,
+              ),
+              const SizedBox(width: 8),
+              _heroStat(
+                'Tugas Pending',
+                '${s.pendingSubmissionsCount}',
+                Icons.assignment_late_outlined,
+                onTap: widget.onOpenLmsHub,
+              ),
+              const SizedBox(width: 8),
+              _heroStat(
+                s.liveMeetingsCount > 0 ? 'Live Meet' : 'Bimbingan',
+                s.liveMeetingsCount > 0 ? '${s.liveMeetingsCount}' : '$mentoringPending',
+                s.liveMeetingsCount > 0 ? Icons.videocam_rounded : Icons.supervisor_account_rounded,
+                onTap: s.liveMeetingsCount > 0
+                    ? widget.onOpenLmsHub
+                    : () => _push(const TeacherMentoringScreen()),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _heroStat(
+    String label,
+    String value,
+    IconData icon, {
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: const Color(0xFF93C5FD), size: 17),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -270,35 +524,48 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
     final color = hasIn ? AppTheme.accent : AppTheme.warning;
     final title = hasIn
         ? (hasOut
-            ? 'Sudah Check-In & Pulang (${att.timeIn} - ${att.timeOut})'
-            : 'Sudah Check-In (${att.timeIn} WIB)')
+            ? 'Check-In ${att.timeIn} • Pulang ${att.timeOut}'
+            : 'Sudah Check-In pukul ${att.timeIn} WIB')
         : 'Belum Presensi GPS Hari Ini';
 
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(Icons.my_location_rounded, color: color, size: 20),
+            child: Icon(Icons.my_location_rounded, color: color, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'PRESENSI GPS GURU',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.textSecondary,
+                    color: color,
+                    letterSpacing: 0.4,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -315,14 +582,17 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              minimumSize: const Size(86, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(84, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               backgroundColor: color,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: widget.onOpenAttendanceSelf,
             child: Text(
               hasIn ? (hasOut ? 'Rekap' : 'Pulang') : 'Absen',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -336,362 +606,113 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
         ? '${s.pendingPklLogsCount + s.pendingFinalProjectLogsCount}'
         : null;
 
+    final primaryItems = [
+      HubMenuItem(
+        icon: Icons.videocam_rounded,
+        label: 'PembdaTEMU',
+        color: AppTheme.danger,
+        badge: s.liveMeetingsCount > 0 ? 'LIVE ${s.liveMeetingsCount}' : null,
+        onTap: widget.onOpenLmsHub,
+      ),
+      HubMenuItem(
+        icon: Icons.fact_check_rounded,
+        label: 'Absen KBM',
+        color: AppTheme.accent,
+        onTap: () => widget.onOpenKbmAttendance(null),
+      ),
+      HubMenuItem(
+        icon: Icons.assignment_turned_in_rounded,
+        label: 'Nilai Tugas',
+        color: AppTheme.primaryLight,
+        badge: s.pendingSubmissionsCount > 0 ? '${s.pendingSubmissionsCount}' : null,
+        onTap: widget.onOpenLmsHub,
+      ),
+      HubMenuItem(
+        icon: Icons.computer_rounded,
+        label: 'CBT & Soal',
+        color: AppTheme.indigo,
+        onTap: () => _push(const TeacherCbtScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.grade_rounded,
+        label: 'Input Nilai',
+        color: AppTheme.accent,
+        onTap: () => _push(const TeacherGradesScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.school_rounded,
+        label: 'Wali Kelas',
+        color: AppTheme.primary,
+        onTap: () => _push(const TeacherHomeroomScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.supervisor_account_rounded,
+        label: 'Bimbingan',
+        color: const Color(0xFF0D9488),
+        badge: mentoringBadge,
+        onTap: () => _push(const TeacherMentoringScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.grid_view_rounded,
+        label: 'Semua Menu',
+        color: AppTheme.purple,
+        onTap: () => _openAllMenus(data),
+      ),
+    ];
+
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'Menu Cepat Guru',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.textPrimary,
-              ),
-            ),
+          HubSectionHeader(
+            title: 'Layanan Utama Guru',
+            subtitle: 'Akses cepat aktivitas mengajar, CBT & perwalian',
+            actionLabel: 'Semua (19)',
+            onAction: () => _openAllMenus(data),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _shortcut(
-                icon: Icons.videocam_rounded,
-                label: 'PembdaTEMU Host',
-                color: AppTheme.danger,
-                badge: s.liveMeetingsCount > 0 ? 'LIVE ${s.liveMeetingsCount}' : null,
-                onTap: widget.onOpenLmsHub,
-              ),
-              _shortcut(
-                icon: Icons.fact_check_rounded,
-                label: 'Absen KBM',
-                color: AppTheme.accent,
-                onTap: () => widget.onOpenKbmAttendance(null),
-              ),
-              _shortcut(
-                icon: Icons.assignment_turned_in_rounded,
-                label: 'Nilai Tugas',
-                color: AppTheme.primaryLight,
-                badge: s.pendingSubmissionsCount > 0 ? '${s.pendingSubmissionsCount}' : null,
-                onTap: widget.onOpenLmsHub,
-              ),
-              _shortcut(
-                icon: Icons.supervisor_account_rounded,
-                label: 'Bimbingan',
-                color: const Color(0xFF0D9488),
-                badge: mentoringBadge,
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const TeacherMentoringScreen(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 36,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _pill(
-                  icon: Icons.add_box_rounded,
-                  label: 'Buat Course',
-                  color: AppTheme.primary,
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherCreateCourseScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.computer_rounded,
-                  label: 'Buat CBT & Soal',
-                  color: const Color(0xFF4338CA),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherCbtScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.grade_rounded,
-                  label: 'Input Nilai',
-                  color: AppTheme.accent,
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherGradesScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.support_agent_rounded,
-                  label: 'Catatan BK',
-                  color: const Color(0xFF0D9488),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherCounselingScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.school_rounded,
-                  label: 'Wali Kelas',
-                  color: const Color(0xFF1D4ED8),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherHomeroomScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.sports_soccer_rounded,
-                  label: 'Pembina Ekskul',
-                  color: const Color(0xFF059669),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherExtracurricularScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.hub_rounded,
-                  label: 'DNA 360°',
-                  color: const Color(0xFF4F46E5),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherStudentDnaScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.auto_awesome_rounded,
-                  label: 'AI RPP',
-                  color: const Color(0xFF7C3AED),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherAiLessonPlanScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.emoji_events_rounded,
-                  label: 'Prestasi',
-                  color: const Color(0xFFD97706),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherAchievementsScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.event_available_rounded,
-                  label: 'Cuti / Izin',
-                  color: const Color(0xFF0F766E),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeacherLeavesScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.science_rounded,
-                  label: 'Simulator Lab',
-                  color: const Color(0xFF0284C7),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SimLabGalleryScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.auto_awesome_rounded,
-                  label: 'PembdaCIRCLE',
-                  color: const Color(0xFF8B5CF6),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CircleFeedScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.campaign_rounded,
-                  label: 'Surat Edaran',
-                  color: const Color(0xFF7C3AED),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const FoundationLettersScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _pill(
-                  icon: Icons.leaderboard_rounded,
-                  label: 'Hall of Fame',
-                  color: const Color(0xFFD97706),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const HallOfFameScreen(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(height: 14),
+          HubIconGrid(items: primaryItems),
         ],
-      ),
-    );
-  }
-
-  Widget _shortcut({
-    required IconData icon,
-    required String label,
-    required Color color,
-    String? badge,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: color, size: 23),
-                  ),
-                  if (badge != null)
-                    Positioned(
-                      top: -5,
-                      right: -7,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          badge,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _pill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.09),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.25)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 
   Widget _buildTodaySchedules(TeacherDashboardData data) {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Text(
-                'Jadwal Mengajar Hari Ini',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: widget.onOpenSchedule,
-                child: const Text('Lihat Semua'),
-              ),
-            ],
+          HubSectionHeader(
+            title: 'Jadwal Mengajar Hari Ini',
+            actionLabel: 'Lihat Semua',
+            onAction: widget.onOpenSchedule,
           ),
+          const SizedBox(height: 10),
           if (data.todaySchedules.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text(
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
                 'Tidak ada jadwal mengajar tatap muka hari ini.',
+                textAlign: TextAlign.center,
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
               ),
             )
@@ -705,7 +726,7 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                   color: isLive
                       ? AppTheme.accent.withValues(alpha: 0.07)
                       : AppTheme.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isLive
                         ? AppTheme.accent.withValues(alpha: 0.4)
@@ -714,31 +735,60 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                 ),
                 child: Row(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${sch.startTime} - ${sch.endTime}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: isLive ? AppTheme.accent : AppTheme.primary,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: (isLive ? AppTheme.accent : AppTheme.primary)
+                            .withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(
+                            '${sch.startTime}\n${sch.endTime}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.25,
+                              fontWeight: FontWeight.w800,
+                              color: isLive ? AppTheme.accent : AppTheme.primary,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${sch.durationSlots} JP',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: AppTheme.textSecondary,
+                          const SizedBox(height: 2),
+                          Text(
+                            '${sch.durationSlots} JP',
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textSecondary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (isLive)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppTheme.accent,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'SEDANG BERLANGSUNG',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
                           Text(
                             sch.subjectName,
                             maxLines: 1,
@@ -762,7 +812,10 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
                     TextButton(
                       onPressed: () =>
                           widget.onOpenKbmAttendance(sch.classroomId),
-                      child: const Text('Absen'),
+                      child: const Text(
+                        'Absen',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),
@@ -775,20 +828,18 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
 
   Widget _buildAnnouncements(List<TeacherAnnouncementItem> items) {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Pengumuman Terbaru',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
+          const HubSectionHeader(title: 'Pengumuman Terbaru'),
+          const SizedBox(height: 10),
           ...items.map((a) {
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
