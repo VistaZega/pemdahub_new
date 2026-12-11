@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_ui_kit.dart';
 import '../../core/widgets/role_switcher.dart';
 import '../../data/models/parent_models.dart';
 import '../../data/models/student_models.dart';
@@ -74,11 +75,21 @@ class _ParentDashboardTabState extends State<ParentDashboardTab> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
+        backgroundColor: AppTheme.primaryDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
         title: const Row(
           children: [
-            Icon(Icons.family_restroom_rounded, color: AppTheme.primary, size: 22),
+            Icon(Icons.family_restroom_rounded, color: Color(0xFF60A5FA), size: 22),
             SizedBox(width: 8),
-            Text('Portal Orang Tua'),
+            Text(
+              'Portal Orang Tua',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -86,7 +97,7 @@ class _ParentDashboardTabState extends State<ParentDashboardTab> {
             RoleRouter.buildSwitchAction(context, widget.user, 'orang_tua'),
           IconButton(
             tooltip: 'Notifikasi',
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
             ),
@@ -156,73 +167,81 @@ class _ParentDashboardTabState extends State<ParentDashboardTab> {
             }
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              padding: const EdgeInsets.only(bottom: 28),
               children: [
-                if (data.children.length > 1) ...[
-                  const Text(
-                    'Pilih Putra/Putri',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: data.children.map((c) {
-                        final selected = c.id == child.id;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text('${c.fullName} (${c.classroomName})'),
-                            selected: selected,
-                            selectedColor: AppTheme.primary.withValues(alpha: 0.14),
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: selected ? AppTheme.primary : AppTheme.textPrimary,
-                            ),
-                            onSelected: (_) => widget.onSelectChild(c.id),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
                 Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppTheme.primary, AppTheme.primaryLight],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(18),
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  decoration: const BoxDecoration(
+                    gradient: AppTheme.heroGradient,
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (data.children.length > 1) ...[
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: data.children.map((c) {
+                              final selected = c.id == child.id;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () => widget.onSelectChild(c.id),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      '${c.fullName.split(' ').first} (${c.classroomName})',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: selected ? AppTheme.primary : Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 26,
-                            backgroundColor: Colors.white.withValues(alpha: 0.2),
-                            backgroundImage: (child.avatarUrl != null && child.avatarUrl!.isNotEmpty)
-                                ? NetworkImage(child.avatarUrl!)
-                                : null,
-                            child: (child.avatarUrl == null || child.avatarUrl!.isEmpty)
-                                ? Text(
-                                    child.fullName.isNotEmpty ? child.fullName[0].toUpperCase() : 'S',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  )
-                                : null,
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                width: 2,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              radius: 26,
+                              backgroundColor: Colors.white.withValues(alpha: 0.2),
+                              backgroundImage: (child.avatarUrl != null && child.avatarUrl!.isNotEmpty)
+                                  ? NetworkImage(child.avatarUrl!)
+                                  : null,
+                              child: (child.avatarUrl == null || child.avatarUrl!.isEmpty)
+                                  ? Text(
+                                      child.fullName.isNotEmpty ? child.fullName[0].toUpperCase() : 'S',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    )
+                                  : null,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -264,6 +283,7 @@ class _ParentDashboardTabState extends State<ParentDashboardTab> {
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
                         ),
                         child: Row(
                           children: [
@@ -288,8 +308,58 @@ class _ParentDashboardTabState extends State<ParentDashboardTab> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                GridView.count(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppTheme.cardBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const HubSectionHeader(
+                          title: 'Menu Cepat Orang Tua',
+                          subtitle: 'Pantau nilai, absen, tagihan, dan perkembangan anak',
+                        ),
+                        const SizedBox(height: 12),
+                        HubIconGrid(
+                          items: [
+                            HubMenuItem(
+                              icon: Icons.bar_chart_rounded,
+                              label: 'Nilai & Rapor',
+                              color: AppTheme.primary,
+                              onTap: () => widget.onSwitchTab(1),
+                            ),
+                            HubMenuItem(
+                              icon: Icons.calendar_month_rounded,
+                              label: 'Jadwal & Absen',
+                              color: AppTheme.accent,
+                              onTap: () => widget.onSwitchTab(2),
+                            ),
+                            HubMenuItem(
+                              icon: Icons.receipt_long_rounded,
+                              label: 'Tagihan SPP',
+                              color: child.outstandingAmount > 0 ? AppTheme.danger : AppTheme.accent,
+                              onTap: () => widget.onSwitchTab(3),
+                            ),
+                            HubMenuItem(
+                              icon: Icons.psychology_rounded,
+                              label: 'BK & DNA',
+                              color: AppTheme.purple,
+                              onTap: () => widget.onSwitchTab(4),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -331,73 +401,70 @@ class _ParentDashboardTabState extends State<ParentDashboardTab> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Jadwal Pelajaran Hari Ini',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => widget.onSwitchTab(2),
-                      child: const Text('Lihat Semua'),
-                    ),
-                  ],
                 ),
-                if (child.todaySchedules.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: const [
-                          Icon(Icons.event_available_rounded, color: AppTheme.textSecondary),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Tidak ada jadwal KBM reguler untuk hari ini.',
-                              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      HubSectionHeader(
+                        title: 'Jadwal Pelajaran Hari Ini',
+                        actionLabel: 'Lihat Semua',
+                        onAction: () => widget.onSwitchTab(2),
+                      ),
+                      const SizedBox(height: 8),
+                      if (child.todaySchedules.isEmpty)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: const [
+                                Icon(Icons.event_available_rounded, color: AppTheme.textSecondary),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Tidak ada jadwal KBM reguler untuk hari ini.',
+                                    style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  ...child.todaySchedules.map(
-                    (s) => Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primary.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            s.startTime,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.primary,
+                        )
+                      else
+                        ...child.todaySchedules.map(
+                          (s) => Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primary.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  s.startTime,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                s.subjectName,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: Text(
+                                '${s.teacherName} • ${s.startTime} - ${s.endTime}',
+                                style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                              ),
                             ),
                           ),
                         ),
-                        title: Text(
-                          s.subjectName,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          '${s.teacherName} • ${s.startTime} - ${s.endTime}',
-                          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                        ),
-                      ),
-                    ),
+                    ],
                   ),
+                ),
               ],
             );
           },

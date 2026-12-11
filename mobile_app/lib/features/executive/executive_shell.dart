@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_ui_kit.dart';
 import '../../core/widgets/role_switcher.dart';
 import '../../data/models/executive_models.dart';
 import '../../data/models/student_models.dart';
@@ -119,13 +120,16 @@ class _ExecutiveShellState extends State<ExecutiveShell> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
+        backgroundColor: AppTheme.primaryDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
         title: Row(
           children: [
             Icon(
               isSuper
                   ? Icons.admin_panel_settings_rounded
                   : Icons.account_balance_rounded,
-              color: accent,
+              color: const Color(0xFF60A5FA),
               size: 22,
             ),
             const SizedBox(width: 8),
@@ -133,6 +137,11 @@ class _ExecutiveShellState extends State<ExecutiveShell> {
               child: Text(
                 isSuper ? 'Kokpit Super Admin' : 'Kokpit Ketua Yayasan',
                 overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -142,12 +151,12 @@ class _ExecutiveShellState extends State<ExecutiveShell> {
             RoleRouter.buildSwitchAction(context, widget.user, widget.mode),
           IconButton(
             tooltip: 'Muat Ulang',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
             onPressed: _refresh,
           ),
           IconButton(
             tooltip: 'Notifikasi',
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
             ),
@@ -454,46 +463,55 @@ class _ExecutiveShellState extends State<ExecutiveShell> {
         ),
         const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppTheme.cardBorder),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _QuickActionTile(
-                icon: Icons.campaign_rounded,
-                color: const Color(0xFF7C3AED),
-                label: 'Surat Edaran',
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(builder: (_) => const FoundationLettersScreen()),
-                ),
+              const HubSectionHeader(
+                title: 'Akses Cepat Yayasan',
+                subtitle: 'Informasi resmi, laboratorium, komunitas & prestasi',
               ),
-              _QuickActionTile(
-                icon: Icons.science_rounded,
-                color: const Color(0xFF0284C7),
-                label: 'SimLab 12',
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(builder: (_) => const SimLabGalleryScreen()),
-                ),
-              ),
-              _QuickActionTile(
-                icon: Icons.auto_awesome_rounded,
-                color: const Color(0xFF8B5CF6),
-                label: 'PembdaCIRCLE',
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(builder: (_) => const CircleFeedScreen()),
-                ),
-              ),
-              _QuickActionTile(
-                icon: Icons.leaderboard_rounded,
-                color: const Color(0xFFD97706),
-                label: 'Hall of Fame',
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(builder: (_) => const HallOfFameScreen()),
-                ),
+              const SizedBox(height: 12),
+              HubIconGrid(
+                items: [
+                  HubMenuItem(
+                    icon: Icons.campaign_rounded,
+                    label: 'Surat Edaran',
+                    color: AppTheme.purple,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(builder: (_) => const FoundationLettersScreen()),
+                    ),
+                  ),
+                  HubMenuItem(
+                    icon: Icons.science_rounded,
+                    label: 'SimLab 12',
+                    color: AppTheme.info,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(builder: (_) => const SimLabGalleryScreen()),
+                    ),
+                  ),
+                  HubMenuItem(
+                    icon: Icons.auto_awesome_rounded,
+                    label: 'PembdaCIRCLE',
+                    color: AppTheme.purple,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(builder: (_) => const CircleFeedScreen()),
+                    ),
+                  ),
+                  HubMenuItem(
+                    icon: Icons.leaderboard_rounded,
+                    label: 'Hall of Fame',
+                    color: AppTheme.warning,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(builder: (_) => const HallOfFameScreen()),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -955,48 +973,6 @@ class _ExecStatCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickActionTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-
-  const _QuickActionTile({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 21),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
             ),
           ],
         ),
