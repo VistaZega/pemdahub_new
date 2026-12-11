@@ -290,14 +290,29 @@ class TeacherAcademicManageMobileController extends Controller
         }
 
         $validated = $request->validate([
-            'question_text' => 'required|string',
-            'question_type' => 'required|in:multiple_choice,true_false,essay',
-            'points'        => 'required|integer|min:1|max:100',
-            'correct_label' => 'nullable|string',
-            'options'       => 'nullable|array',
+            'question_text'   => 'required|string',
+            'question_type'   => 'required|in:multiple_choice,true_false,essay',
+            'points'          => 'required|integer|min:1|max:100',
+            'difficulty'      => 'nullable|in:easy,medium,hard,Easy,Medium,Hard',
+            'correct_label'   => 'nullable|string',
+            'question_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'options_json'    => 'nullable|string',
+            'options'         => 'nullable|array',
             'options.*.label' => 'required_with:options|string',
             'options.*.text'  => 'required_with:options|string',
         ]);
+
+        $options = $validated['options'] ?? null;
+        if (empty($options) && !empty($validated['options_json'])) {
+            $decoded = json_decode($validated['options_json'], true);
+            if (is_array($decoded)) {
+                $options = $decoded;
+            }
+        }
+        $imagePath = $request->hasFile('question_image')
+            ? $request->file('question_image')->store('cbt/questions', 'public')
+            : null;
+        $difficulty = strtolower((string) ($validated['difficulty'] ?? 'medium'));
 
         $bank = CbtQuestionBank::firstOrCreate(
             [
@@ -313,18 +328,20 @@ class TeacherAcademicManageMobileController extends Controller
             ]
         );
 
-        DB::transaction(function () use ($exam, $bank, $validated) {
+        DB::transaction(function () use ($exam, $bank, $validated, $options, $imagePath, $difficulty) {
             $q = CbtQuestion::create([
                 'question_bank_id' => $bank->id,
                 'question_type'    => $validated['question_type'],
                 'question_text'    => trim($validated['question_text']),
+                'question_image'   => $imagePath,
+                'difficulty'       => $difficulty,
                 'points'           => (int) $validated['points'],
                 'is_active'        => true,
             ]);
 
-            if ($validated['question_type'] === 'multiple_choice' && !empty($validated['options'])) {
+            if ($validated['question_type'] === 'multiple_choice' && !empty($options)) {
                 $correctLabel = strtoupper(trim((string) ($validated['correct_label'] ?? 'A')));
-                foreach ($validated['options'] as $idx => $opt) {
+                foreach ($options as $idx => $opt) {
                     $lbl = strtoupper(trim((string) $opt['label']));
                     CbtQuestionOption::create([
                         'question_id'  => $q->id,

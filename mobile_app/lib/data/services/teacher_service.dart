@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../core/network/api_client.dart';
 import '../models/lms_models.dart';
 import '../models/teacher_models.dart';
@@ -449,15 +451,35 @@ class TeacherService {
     required String questionText,
     required String questionType,
     required int points,
+    String difficulty = 'medium',
     String? correctLabel,
     List<Map<String, String>>? options,
+    String? imagePath,
   }) async {
+    if (imagePath != null && imagePath.isNotEmpty) {
+      await ApiClient.postMultipart(
+        '/teacher/cbt/exams/$examId/questions',
+        fields: {
+          'question_text': questionText.trim(),
+          'question_type': questionType,
+          'points': '$points',
+          'difficulty': difficulty,
+          if (correctLabel != null) 'correct_label': correctLabel,
+          if (options != null) 'options_json': jsonEncode(options),
+        },
+        filePath: imagePath,
+        fileField: 'question_image',
+      );
+      return;
+    }
+
     await ApiClient.post(
       '/teacher/cbt/exams/$examId/questions',
       body: {
         'question_text': questionText.trim(),
         'question_type': questionType,
         'points': points,
+        'difficulty': difficulty,
         if (correctLabel != null) 'correct_label': correctLabel,
         if (options != null) 'options': options,
       },
@@ -573,16 +595,38 @@ class TeacherService {
     required String questionText,
     required String questionType,
     required int points,
+    String difficulty = 'medium',
     String? correctLabel,
     String? explanation,
     List<Map<String, String>>? options,
+    String? imagePath,
   }) async {
+    if (imagePath != null && imagePath.isNotEmpty) {
+      await ApiClient.postMultipart(
+        '/teacher/cbt/banks/$bankId/questions',
+        fields: {
+          'question_text': questionText.trim(),
+          'question_type': questionType,
+          'points': '$points',
+          'difficulty': difficulty,
+          if (correctLabel != null) 'correct_label': correctLabel,
+          if (explanation != null && explanation.trim().isNotEmpty)
+            'explanation': explanation.trim(),
+          if (options != null) 'options_json': jsonEncode(options),
+        },
+        filePath: imagePath,
+        fileField: 'question_image',
+      );
+      return;
+    }
+
     await ApiClient.post(
       '/teacher/cbt/banks/$bankId/questions',
       body: {
         'question_text': questionText.trim(),
         'question_type': questionType,
         'points': points,
+        'difficulty': difficulty,
         if (correctLabel != null) 'correct_label': correctLabel,
         if (explanation != null && explanation.trim().isNotEmpty)
           'explanation': explanation.trim(),

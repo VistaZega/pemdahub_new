@@ -1,6 +1,8 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/math_symbol_toolbar.dart';
 import '../../data/models/teacher_models.dart';
 import '../../data/services/teacher_service.dart';
 
@@ -353,7 +355,9 @@ class _TeacherCbtBankDetailScreenState extends State<TeacherCbtBankDetailScreen>
     final optC = TextEditingController();
     final optD = TextEditingController();
     String qType = 'multiple_choice';
+    String difficulty = 'medium';
     String correct = 'A';
+    String? imagePath;
     bool saving = false;
 
     final ok = await showModalBottomSheet<bool>(
@@ -371,21 +375,64 @@ class _TeacherCbtBankDetailScreenState extends State<TeacherCbtBankDetailScreen>
               children: [
                 const Text('Tambah Soal ke Bank Soal', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: qType,
-                  decoration: const InputDecoration(labelText: 'Tipe Soal'),
-                  items: const [
-                    DropdownMenuItem(value: 'multiple_choice', child: Text('Pilihan Ganda')),
-                    DropdownMenuItem(value: 'true_false', child: Text('Benar / Salah')),
-                    DropdownMenuItem(value: 'essay', child: Text('Esai')),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: qType,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Tipe Soal'),
+                        items: const [
+                          DropdownMenuItem(value: 'multiple_choice', child: Text('Pilihan Ganda')),
+                          DropdownMenuItem(value: 'true_false', child: Text('Benar / Salah')),
+                          DropdownMenuItem(value: 'essay', child: Text('Esai')),
+                        ],
+                        onChanged: (v) => setS(() {
+                          qType = v ?? 'multiple_choice';
+                          correct = 'A';
+                        }),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: difficulty,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Kesulitan'),
+                        items: const [
+                          DropdownMenuItem(value: 'easy', child: Text('Mudah')),
+                          DropdownMenuItem(value: 'medium', child: Text('Sedang')),
+                          DropdownMenuItem(value: 'hard', child: Text('Sulit')),
+                        ],
+                        onChanged: (v) => setS(() => difficulty = v ?? 'medium'),
+                      ),
+                    ),
                   ],
-                  onChanged: (v) => setS(() {
-                    qType = v ?? 'multiple_choice';
-                    correct = 'A';
-                  }),
                 ),
                 const SizedBox(height: 8),
-                TextField(controller: qCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Pertanyaan')),
+                MathSymbolToolbar(controller: qCtrl, onInserted: () => setS(() {})),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: qCtrl,
+                  maxLines: 3,
+                  onChanged: (_) => setS(() {}),
+                  decoration: const InputDecoration(labelText: 'Pertanyaan (dukung rumus LaTeX \$...\$)'),
+                ),
+                if (qCtrl.text.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  MathLivePreviewBox(content: qCtrl.text),
+                ],
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+                    if (picked != null && picked.files.single.path != null) {
+                      setS(() => imagePath = picked.files.single.path);
+                    }
+                  },
+                  icon: const Icon(Icons.image_outlined),
+                  label: Text(imagePath == null ? 'Unggah Gambar / Diagram (Opsional)' : 'Gambar soal dipilih'),
+                ),
                 const SizedBox(height: 8),
                 if (qType == 'multiple_choice') ...[
                   TextField(controller: optA, decoration: const InputDecoration(labelText: 'Opsi A')),
@@ -439,8 +486,10 @@ class _TeacherCbtBankDetailScreenState extends State<TeacherCbtBankDetailScreen>
                                 questionText: qCtrl.text,
                                 questionType: qType,
                                 points: int.tryParse(ptsCtrl.text) ?? 10,
+                                difficulty: difficulty,
                                 correctLabel: qType == 'essay' ? null : correct,
                                 options: opts,
+                                imagePath: imagePath,
                               );
                               if (ctx.mounted) Navigator.of(ctx).pop(true);
                             } catch (e) {
