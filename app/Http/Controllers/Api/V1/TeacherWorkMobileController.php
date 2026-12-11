@@ -109,6 +109,7 @@ class TeacherWorkMobileController extends Controller
      */
     public function courses(Request $request): JsonResponse
     {
+        \App\Services\LmsMeetingCleanupService::cleanupIfNeeded();
         $teacher = $this->resolveTeacher($request);
         if (!$teacher) {
             return response()->json(['success' => false, 'message' => 'Akses khusus akun Guru.'], 403);

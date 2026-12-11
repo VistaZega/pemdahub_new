@@ -45,6 +45,7 @@ class StudentMobileController extends Controller
      */
     public function dashboard(Request $request): JsonResponse
     {
+        \App\Services\LmsMeetingCleanupService::cleanupIfNeeded();
         $student = $this->resolveStudent($request);
         if (!$student) {
             return $this->studentNotFoundResponse();

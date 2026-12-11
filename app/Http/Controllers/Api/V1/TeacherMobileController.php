@@ -122,6 +122,7 @@ class TeacherMobileController extends Controller
      */
     public function dashboard(Request $request): JsonResponse
     {
+        \App\Services\LmsMeetingCleanupService::cleanupIfNeeded();
         $user = $request->user();
         $teacher = $this->resolveTeacher($request);
         if (!$teacher) {

@@ -29,6 +29,7 @@ class ExecutiveMobileController extends Controller
      */
     public function overview(Request $request): JsonResponse
     {
+        \App\Services\LmsMeetingCleanupService::cleanupIfNeeded();
         $user = $request->user();
         if (!$user || (!$user->isOwnerOrSuperAdmin() && !$user->isKetuaYayasan())) {
             return response()->json([
