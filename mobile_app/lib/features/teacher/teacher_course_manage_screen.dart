@@ -7,6 +7,7 @@ import '../../data/models/teacher_models.dart';
 import '../../data/services/teacher_service.dart';
 import '../lms/lms_material_reader_screen.dart';
 import 'teacher_lms_advanced_screens.dart';
+import 'teacher_lms_hub_tab.dart';
 
 class TeacherCreateCourseScreen extends StatefulWidget {
   const TeacherCreateCourseScreen({super.key});
@@ -838,6 +839,28 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
     if (ok == true) _reload();
   }
 
+  Future<bool> _confirmDelete(String label) async {
+    final res = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Item?'),
+        content: Text('Yakin ingin menghapus "$label"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.danger),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    return res == true;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -952,6 +975,7 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
                             trailing: IconButton(
                               icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
                               onPressed: () async {
+                                if (!await _confirmDelete(m.title)) return;
                                 await TeacherService.deleteModule(m.id);
                                 _reload();
                               },
@@ -1011,6 +1035,7 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
                                 icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
                                 tooltip: 'Hapus Materi',
                                 onPressed: () async {
+                                  if (!await _confirmDelete(m.title)) return;
                                   await TeacherService.deleteMaterial(m.id);
                                   _reload();
                                 },
@@ -1028,34 +1053,64 @@ class _TeacherCourseManageScreenState extends State<TeacherCourseManageScreen>
                 onAdd: () => _openAddAssignment(data.modules),
                 emptyText: 'Belum ada tugas di course ini.',
                 items: data.assignments
-                    .map((a) => Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: const Icon(Icons.assignment_rounded, color: AppTheme.accent),
-                            title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            subtitle: Text(
-                              'Skor maks ${a.maxScore.toStringAsFixed(0)} • ${a.totalSubmissions} dikumpulkan (${a.ungradedCount} belum dinilai)',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
-                                  tooltip: 'Edit Tugas',
-                                  onPressed: () => _openEditAssignment(a),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
-                                  tooltip: 'Hapus Tugas',
-                                  onPressed: () async {
-                                    await TeacherService.deleteAssignment(a.id);
-                                    _reload();
-                                  },
-                                ),
-                              ],
+                    .map((a) {
+                      Future<void> openSubmissions() async {
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => TeacherAssignmentSubmissionsScreen(
+                              assignment: TeacherAssignmentItem(
+                                id: a.id,
+                                title: a.title,
+                                courseName: data.courseName,
+                                subjectName: data.subjectName,
+                                dueDate: a.deadline,
+                                maxScore: a.maxScore,
+                                totalSubmissions: a.totalSubmissions,
+                                ungradedCount: a.ungradedCount,
+                                gradedCount: (a.totalSubmissions - a.ungradedCount).clamp(0, a.totalSubmissions),
+                              ),
                             ),
                           ),
-                        ))
+                        );
+                        _reload();
+                      }
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          onTap: openSubmissions,
+                          leading: const Icon(Icons.assignment_rounded, color: AppTheme.accent),
+                          title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                            'Skor maks ${a.maxScore.toStringAsFixed(0)} • ${a.totalSubmissions} dikumpulkan (${a.ungradedCount} belum dinilai)',
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.grading_rounded, color: AppTheme.accent),
+                                tooltip: 'Nilai Pengumpulan',
+                                onPressed: openSubmissions,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
+                                tooltip: 'Edit Tugas',
+                                onPressed: () => _openEditAssignment(a),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
+                                tooltip: 'Hapus Tugas',
+                                onPressed: () async {
+                                  if (!await _confirmDelete(a.title)) return;
+                                  await TeacherService.deleteAssignment(a.id);
+                                  _reload();
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    })
                     .toList(),
               ),
               _buildListTab(

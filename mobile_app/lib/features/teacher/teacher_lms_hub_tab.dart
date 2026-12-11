@@ -456,7 +456,7 @@ class _TeacherLmsHubTabState extends State<TeacherLmsHubTab>
                   onTap: () async {
                     await Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
-                        builder: (_) => _AssignmentSubmissionsScreen(assignment: a),
+                        builder: (_) => TeacherAssignmentSubmissionsScreen(assignment: a),
                       ),
                     );
                     _reloadAssignments();
@@ -471,18 +471,18 @@ class _TeacherLmsHubTabState extends State<TeacherLmsHubTab>
   }
 }
 
-class _AssignmentSubmissionsScreen extends StatefulWidget {
+class TeacherAssignmentSubmissionsScreen extends StatefulWidget {
   final TeacherAssignmentItem assignment;
 
-  const _AssignmentSubmissionsScreen({required this.assignment});
+  const TeacherAssignmentSubmissionsScreen({required this.assignment});
 
   @override
-  State<_AssignmentSubmissionsScreen> createState() =>
-      _AssignmentSubmissionsScreenState();
+  State<TeacherAssignmentSubmissionsScreen> createState() =>
+      TeacherAssignmentSubmissionsScreenState();
 }
 
-class _AssignmentSubmissionsScreenState
-    extends State<_AssignmentSubmissionsScreen> {
+class TeacherAssignmentSubmissionsScreenState
+    extends State<TeacherAssignmentSubmissionsScreen> {
   late Future<List<TeacherSubmissionItem>> _future;
 
   @override
