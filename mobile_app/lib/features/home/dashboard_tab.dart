@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_ui_kit.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/student_service.dart';
 import '../academic/cbt_exam_list_screen.dart';
@@ -71,26 +72,215 @@ class _DashboardTabState extends State<DashboardTab> {
     await _future;
   }
 
+  void _push(Widget screen) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+  }
+
+  void _openAllMenus(StudentDashboardData data) {
+    final meeting = data.meetingSummary;
+    final String? temuBadge = meeting.liveCount > 0
+        ? (meeting.liveCount > 1 ? 'LIVE ${meeting.liveCount}' : 'LIVE')
+        : (meeting.scheduledCount > 0 ? 'JADWAL' : null);
+
+    showHubAllMenuSheet(
+      context,
+      title: 'Semua Layanan Siswa',
+      subtitle: 'Seluruh fitur belajar, ujian, karier, AI & komunitas dalam satu tempat',
+      categories: [
+        HubMenuCategory(
+          title: 'Belajar & Ujian',
+          icon: Icons.menu_book_rounded,
+          color: AppTheme.primary,
+          items: [
+            HubMenuItem(
+              icon: Icons.calendar_month_rounded,
+              label: 'Jadwal',
+              color: AppTheme.primaryLight,
+              onTap: widget.onOpenSchedule,
+            ),
+            HubMenuItem(
+              icon: Icons.fact_check_rounded,
+              label: 'Absensi',
+              color: AppTheme.accent,
+              onTap: widget.onOpenAttendance,
+            ),
+            HubMenuItem(
+              icon: Icons.menu_book_rounded,
+              label: 'LMS',
+              color: AppTheme.purple,
+              onTap: widget.onOpenLms,
+            ),
+            HubMenuItem(
+              icon: Icons.quiz_rounded,
+              label: 'Ujian CBT',
+              color: const Color(0xFFEC4899),
+              onTap: () => _push(const CbtExamListScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.videocam_rounded,
+              label: 'PembdaTEMU',
+              color: AppTheme.danger,
+              badge: temuBadge,
+              onTap: () => _push(const LmsMeetingHubScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.fact_check_outlined,
+              label: 'Nilai',
+              color: AppTheme.info,
+              onTap: () => _push(const GradesCbtScreen(initialTab: 0)),
+            ),
+            HubMenuItem(
+              icon: Icons.assessment_rounded,
+              label: 'Rapor',
+              color: AppTheme.accent,
+              onTap: () => _push(const GradesCbtScreen(initialTab: 1)),
+            ),
+            HubMenuItem(
+              icon: Icons.science_rounded,
+              label: 'Simulator Lab',
+              color: AppTheme.info,
+              onTap: () => _push(const SimLabGalleryScreen()),
+            ),
+          ],
+        ),
+        HubMenuCategory(
+          title: 'Karier, PKL & Karya',
+          icon: Icons.workspace_premium_rounded,
+          color: AppTheme.indigo,
+          items: [
+            HubMenuItem(
+              icon: Icons.work_outline_rounded,
+              label: 'PKL / Prakerin',
+              color: const Color(0xFF0D9488),
+              onTap: () => _push(const PklScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.science_outlined,
+              label: 'Tugas Akhir',
+              color: AppTheme.indigo,
+              onTap: () => _push(const FinalProjectScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.workspace_premium_rounded,
+              label: 'Sertifikat',
+              color: AppTheme.warning,
+              onTap: () => _push(const LmsCertificatesScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.qr_code_2_rounded,
+              label: 'Skill Passport',
+              color: AppTheme.primaryDark,
+              onTap: () => _push(const SkillPassportScreen()),
+            ),
+          ],
+        ),
+        HubMenuCategory(
+          title: 'Asisten AI & Keuangan',
+          icon: Icons.smart_toy_rounded,
+          color: AppTheme.warning,
+          items: [
+            HubMenuItem(
+              icon: Icons.smart_toy_rounded,
+              label: 'Pembda AI',
+              color: AppTheme.warning,
+              onTap: () => _push(const AiTutorScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.psychology_rounded,
+              label: 'DNA 360°',
+              color: AppTheme.indigo,
+              onTap: () => _push(const StudentDnaScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.stars_rounded,
+              label: 'BK & Prestasi',
+              color: AppTheme.accent,
+              onTap: () => _push(const CounselingAchievementsScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.account_balance_wallet_rounded,
+              label: 'Tagihan SPP',
+              color: AppTheme.primary,
+              onTap: () => _push(const BillingScreen()),
+            ),
+          ],
+        ),
+        HubMenuCategory(
+          title: 'Komunitas & Layanan',
+          icon: Icons.groups_rounded,
+          color: AppTheme.purple,
+          items: [
+            HubMenuItem(
+              icon: Icons.auto_awesome_rounded,
+              label: 'PembdaCIRCLE',
+              color: AppTheme.purple,
+              onTap: () => _push(const CircleFeedScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.sports_soccer_rounded,
+              label: 'Ekskul',
+              color: const Color(0xFF0D9488),
+              onTap: () => _push(const ExtracurricularScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.how_to_vote_rounded,
+              label: 'Pemilihan OSIS',
+              color: const Color(0xFF0D9488),
+              onTap: () => _push(const OsisVotingScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.campaign_rounded,
+              label: 'Surat Edaran',
+              color: AppTheme.purple,
+              onTap: () => _push(const FoundationLettersScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.leaderboard_rounded,
+              label: 'Hall of Fame',
+              color: AppTheme.warning,
+              onTap: () => _push(const HallOfFameScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.poll_rounded,
+              label: 'Survey',
+              color: AppTheme.primary,
+              onTap: () => _push(const SurveysScreen()),
+            ),
+            HubMenuItem(
+              icon: Icons.event_note_rounded,
+              label: 'Kalender',
+              color: AppTheme.info,
+              onTap: () => _push(const CalendarScreen()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppTheme.primaryDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
         title: Row(
           children: [
             Container(
-              width: 34,
-              height: 34,
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
-                color: AppTheme.primary.withValues(alpha: 0.1),
+                color: Colors.white.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
                 Icons.school_rounded,
-                color: AppTheme.primary,
-                size: 20,
+                color: Color(0xFF60A5FA),
+                size: 19,
               ),
             ),
             const SizedBox(width: 10),
@@ -100,17 +290,17 @@ class _DashboardTabState extends State<DashboardTab> {
                 Text(
                   AppConfig.appName,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
+                    color: Colors.white,
                   ),
                 ),
                 Text(
                   'PORTAL SISWA',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
+                    color: Color(0xFF93C5FD),
                     letterSpacing: 0.8,
                   ),
                 ),
@@ -121,14 +311,8 @@ class _DashboardTabState extends State<DashboardTab> {
         actions: [
           IconButton(
             tooltip: 'Kalender Pendidikan',
-            onPressed: () {
-              Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CalendarScreen(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.event_note_rounded),
+            onPressed: () => _push(const CalendarScreen()),
+            icon: const Icon(Icons.event_note_rounded, color: Colors.white),
           ),
           Stack(
             alignment: Alignment.center,
@@ -145,7 +329,7 @@ class _DashboardTabState extends State<DashboardTab> {
                     _refresh();
                   }
                 },
-                icon: const Icon(Icons.notifications_none_rounded),
+                icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
               ),
               if (_unreadNotificationsCount > 0)
                 Positioned(
@@ -219,36 +403,48 @@ class _DashboardTabState extends State<DashboardTab> {
 
             final data = snapshot.data!;
             return ListView(
-              padding: EdgeInsets.zero,
+              padding: const EdgeInsets.only(bottom: 24),
               children: [
                 _buildHeroSection(data),
                 _buildNextAgendaStrip(data),
-                const Divider(height: 1, thickness: 1, color: AppTheme.cardBorder),
-                _buildMetricsSection(data.stats),
                 _buildMeetingBanner(data.meetingSummary),
-                Container(height: 8, color: AppTheme.surface),
                 _buildQuickModules(data),
-                Container(height: 8, color: AppTheme.surface),
+                _buildMetricsSection(data.stats),
+                const SizedBox(height: 12),
                 _buildCircleEntryCard(),
                 _buildAcademicSpecialCards(data),
-                Container(height: 8, color: AppTheme.surface),
-                _buildSectionHeader(
-                  title: 'Jadwal Hari Ini (${data.todaySchedules.length})',
-                  actionLabel: 'Lihat Semua →',
-                  onTap: widget.onOpenSchedule,
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppTheme.cardBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSectionHeader(
+                        title: 'Jadwal Hari Ini (${data.todaySchedules.length})',
+                        actionLabel: 'Lihat Semua →',
+                        onTap: widget.onOpenSchedule,
+                      ),
+                      if (data.todaySchedules.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                          child: Center(
+                            child: Text(
+                              'Tidak ada jadwal pelajaran hari ini.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                            ),
+                          ),
+                        )
+                      else
+                        ...data.todaySchedules.map(_buildScheduleRow),
+                    ],
+                  ),
                 ),
-                if (data.todaySchedules.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-                    child: Text(
-                      'Tidak ada jadwal pelajaran hari ini.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-                    ),
-                  )
-                else
-                  ...data.todaySchedules.map(_buildScheduleRow),
-                const SizedBox(height: 16),
               ],
             );
           },
@@ -266,15 +462,13 @@ class _DashboardTabState extends State<DashboardTab> {
         ? data.todayLabel
         : DateFormat('dd MMM yyyy').format(DateTime.now());
 
+    final stats = data.stats;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppTheme.heroGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +563,86 @@ class _DashboardTabState extends State<DashboardTab> {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _heroKpi(
+                'Presensi',
+                '${stats.attendancePercentage.toStringAsFixed(0)}%',
+                Icons.how_to_reg_rounded,
+                onTap: widget.onOpenAttendance,
+              ),
+              const SizedBox(width: 8),
+              _heroKpi(
+                'Rata Nilai',
+                stats.averageGrade.toStringAsFixed(1),
+                Icons.insights_rounded,
+                onTap: () => _push(const GradesCbtScreen(initialTab: 0)),
+              ),
+              const SizedBox(width: 8),
+              _heroKpi(
+                'Reputasi',
+                NumberFormat('#,###').format(stats.reputationPoints),
+                Icons.workspace_premium_rounded,
+                onTap: () => _push(const CounselingAchievementsScreen()),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _heroKpi(
+    String label,
+    String value,
+    IconData icon, {
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: const Color(0xFF93C5FD), size: 17),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -410,8 +683,20 @@ class _DashboardTabState extends State<DashboardTab> {
 
     return Container(
       width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: attColor.withValues(alpha: 0.25)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Row(
         children: [
           Container(
@@ -487,7 +772,12 @@ class _DashboardTabState extends State<DashboardTab> {
   Widget _buildMetricsSection(DashboardStats stats) {
     return Container(
       width: double.infinity,
-      color: Colors.white,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
       child: Column(
         children: [
           IntrinsicHeight(
@@ -1126,341 +1416,80 @@ class _DashboardTabState extends State<DashboardTab> {
     final String? temuBadge = meeting.liveCount > 0
         ? (meeting.liveCount > 1 ? 'LIVE ${meeting.liveCount}' : 'LIVE')
         : (meeting.scheduledCount > 0 ? 'JADWAL' : null);
-    final Color? temuBadgeColor = meeting.liveCount > 0
-        ? AppTheme.danger
-        : (meeting.scheduledCount > 0 ? AppTheme.warning : null);
+
+    final primaryItems = [
+      HubMenuItem(
+        icon: Icons.menu_book_rounded,
+        label: 'LMS',
+        color: AppTheme.purple,
+        onTap: widget.onOpenLms,
+      ),
+      HubMenuItem(
+        icon: Icons.quiz_rounded,
+        label: 'Ujian CBT',
+        color: const Color(0xFFEC4899),
+        onTap: () => _push(const CbtExamListScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.videocam_rounded,
+        label: 'PembdaTEMU',
+        color: AppTheme.danger,
+        badge: temuBadge,
+        onTap: () => _push(const LmsMeetingHubScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.smart_toy_rounded,
+        label: 'Pembda AI',
+        color: AppTheme.warning,
+        onTap: () => _push(const AiTutorScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.fact_check_outlined,
+        label: 'Nilai',
+        color: AppTheme.info,
+        onTap: () => _push(const GradesCbtScreen(initialTab: 0)),
+      ),
+      HubMenuItem(
+        icon: Icons.assessment_rounded,
+        label: 'Rapor',
+        color: AppTheme.accent,
+        onTap: () => _push(const GradesCbtScreen(initialTab: 1)),
+      ),
+      HubMenuItem(
+        icon: Icons.science_rounded,
+        label: 'SimLab 12',
+        color: AppTheme.info,
+        onTap: () => _push(const SimLabGalleryScreen()),
+      ),
+      HubMenuItem(
+        icon: Icons.grid_view_rounded,
+        label: 'Semua Menu',
+        color: AppTheme.indigo,
+        onTap: () => _openAllMenus(data),
+      ),
+    ];
 
     return Container(
       width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'Menu Cepat',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.textPrimary,
-              ),
-            ),
+          HubSectionHeader(
+            title: 'Layanan Utama Siswa',
+            subtitle: 'Akses cepat belajar, ujian & asisten AI',
+            actionLabel: 'Semua (23)',
+            onAction: () => _openAllMenus(data),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _moduleShortcut(
-                icon: Icons.calendar_month_rounded,
-                label: 'Jadwal',
-                color: AppTheme.primaryLight,
-                onTap: widget.onOpenSchedule,
-              ),
-              _moduleShortcut(
-                icon: Icons.fact_check_rounded,
-                label: 'Absensi',
-                color: AppTheme.accent,
-                onTap: widget.onOpenAttendance,
-              ),
-              _moduleShortcut(
-                icon: Icons.menu_book_rounded,
-                label: 'LMS',
-                color: const Color(0xFF7C3AED),
-                onTap: widget.onOpenLms,
-              ),
-              _moduleShortcut(
-                icon: Icons.smart_toy_rounded,
-                label: 'Pembda AI',
-                color: AppTheme.warning,
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AiTutorScreen(),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              _moduleShortcut(
-                icon: Icons.fact_check_outlined,
-                label: 'Nilai',
-                color: const Color(0xFF0EA5E9),
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const GradesCbtScreen(initialTab: 0),
-                    ),
-                  );
-                },
-              ),
-              _moduleShortcut(
-                icon: Icons.assessment_rounded,
-                label: 'Rapor',
-                color: const Color(0xFF10B981),
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const GradesCbtScreen(initialTab: 1),
-                    ),
-                  );
-                },
-              ),
-              _moduleShortcut(
-                icon: Icons.quiz_rounded,
-                label: 'Ujian CBT',
-                color: const Color(0xFFEC4899),
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CbtExamListScreen(),
-                    ),
-                  );
-                },
-              ),
-              _moduleShortcut(
-                icon: Icons.videocam_rounded,
-                label: 'PembdaTEMU',
-                color: AppTheme.danger,
-                badge: temuBadge,
-                badgeColor: temuBadgeColor,
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const LmsMeetingHubScreen(),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              _moduleShortcut(
-                icon: Icons.groups_rounded,
-                label: 'Ekskul',
-                color: const Color(0xFF0D9488),
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ExtracurricularScreen(),
-                    ),
-                  );
-                },
-              ),
-              _moduleShortcut(
-                icon: Icons.workspace_premium_rounded,
-                label: 'Sertifikat',
-                color: const Color(0xFFD97706),
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const LmsCertificatesScreen(),
-                    ),
-                  );
-                },
-              ),
-              _moduleShortcut(
-                icon: Icons.psychology_rounded,
-                label: 'DNA 360°',
-                color: const Color(0xFF4F46E5),
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const StudentDnaScreen(),
-                    ),
-                  );
-                },
-              ),
-              _moduleShortcut(
-                icon: Icons.qr_code_2_rounded,
-                label: 'Skill Passport',
-                color: const Color(0xFF0F172A),
-                onTap: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SkillPassportScreen(),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 36,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _servicePill(
-                  icon: Icons.science_rounded,
-                  label: 'Simulator Lab',
-                  color: const Color(0xFF0284C7),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SimLabGalleryScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _servicePill(
-                  icon: Icons.campaign_rounded,
-                  label: 'Surat Edaran',
-                  color: const Color(0xFF7C3AED),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const FoundationLettersScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _servicePill(
-                  icon: Icons.how_to_vote_rounded,
-                  label: 'Pemilihan OSIS',
-                  color: const Color(0xFF0D9488),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OsisVotingScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _servicePill(
-                  icon: Icons.leaderboard_rounded,
-                  label: 'Hall of Fame',
-                  color: const Color(0xFFD97706),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const HallOfFameScreen(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _servicePill(
-                  icon: Icons.poll_rounded,
-                  label: 'Survey Kepuasan',
-                  color: AppTheme.primary,
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SurveysScreen(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(height: 14),
+          HubIconGrid(items: primaryItems),
         ],
-      ),
-    );
-  }
-
-  Widget _servicePill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.09),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.25)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _moduleShortcut({
-    required IconData icon,
-    required String label,
-    required Color color,
-    String? badge,
-    Color? badgeColor,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: Column(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: color, size: 22),
-                  ),
-                  if (badge != null)
-                    Positioned(
-                      right: -8,
-                      top: -5,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: badgeColor ?? AppTheme.textPrimary,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          badge,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
