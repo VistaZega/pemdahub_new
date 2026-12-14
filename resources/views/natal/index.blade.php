@@ -761,6 +761,8 @@
                         </span>
                     </div>
 
+                    <div id="myCardsSwitcher" class="hidden flex flex-wrap gap-1.5 pb-1"></div>
+
                     <div class="relative mx-auto rounded-2xl overflow-hidden shadow-2xl border border-[#d4af37]/45 bg-[#020d08]" style="max-width: 360px;">
                         <img id="myCardImg" src="{{ $myCheckin?->rendered_photo_url }}" alt="Kartu Natal Saya" class="w-full h-auto block">
                     </div>
@@ -964,29 +966,75 @@
         </div>
     </div>
 
+    {{-- Modal Verifikasi Identitas (untuk menimpa foto Mandiri yang sudah ada tanpa login) --}}
+    <div id="identityVerifyModal" class="hidden fixed inset-0 z-[130] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-[#051a11] border border-[#f5d076]/55 shadow-2xl p-5 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-[#f5d076]/15 border border-[#f5d076]/45 flex items-center justify-center shrink-0">
+                    <i class="fas fa-shield-alt text-[#f5d076]"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold text-[#fef08a]">Verifikasi Identitas</h3>
+                    <p id="identityVerifyMsg" class="text-xs text-emerald-100/85 mt-1 leading-relaxed">
+                        Untuk mengganti foto Mandiri yang sudah ada tanpa login, masukkan tanggal lahir atau 4+ digit terakhir NIS / NISN / NIP Anda.
+                    </p>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="identityVerifyInput" class="block text-[11px] font-bold text-[#f5d076]">
+                    Tanggal Lahir (contoh: 2009-12-25 atau 25122009) / 4+ Digit Terakhir NISN / NIP
+                </label>
+                <input id="identityVerifyInput" type="text" autocomplete="off" inputmode="text"
+                       placeholder="Misal: 25122009 atau 4821"
+                       onkeydown="if (event.key === 'Enter') { event.preventDefault(); submitIdentityVerification(); }"
+                       class="w-full rounded-xl bg-black/45 border border-[#d4af37]/45 px-3.5 py-2.5 text-sm font-bold text-white placeholder-slate-400 focus:outline-none focus:border-[#f5d076]">
+                <p id="identityVerifyError" class="hidden text-[11px] font-bold text-rose-300"></p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="closeIdentityVerifyModal()"
+                        class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition">
+                    Batal
+                </button>
+                <button type="button" id="identityVerifySubmitBtn" onclick="submitIdentityVerification()"
+                        class="px-4 py-2 rounded-xl btn-christmas-gold text-xs font-extrabold inline-flex items-center gap-1.5">
+                    <i class="fas fa-check"></i> Verifikasi & Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+
     @php
-        $myCheckinPayload = $myCheckin ? [
-            'id' => $myCheckin->id,
-            'checkin_type' => $myCheckin->checkin_type,
-            'rendered_photo_url' => $myCheckin->rendered_photo_url,
-            'raw_photo_url' => $myCheckin->raw_photo_url,
-            'frame_style' => $myCheckin->frame_style,
-            'filter_style' => $myCheckin->filter_style,
-            'pose_tag' => $myCheckin->pose_tag,
-            'editor_config' => $myCheckin->editor_config ?? [],
-            'greeting_message' => $myCheckin->greeting_message,
-            'can_manage' => true,
-            'display_names' => $myCheckin->display_names,
-            'school_name' => $myCheckin->school?->name ?? 'Yayasan Perguruan Pembda',
-            'checked_in_at' => $myCheckin->checked_in_at?->format('H:i') . ' WIB',
-            'members' => $myCheckin->members->map(fn($m) => [
-                'type' => $m->member_type,
-                'id' => $m->member_type === 'student' ? $m->student_id : $m->employee_id,
-                'name' => $m->member_name,
-                'label' => $m->member_label,
-                'school_id' => $m->school_id,
-            ])->values(),
-        ] : null;
+        $ownedCheckinIds = session('natal_owned_checkin_ids', []);
+        $authCheck = auth()->check();
+        $myCheckinsCollection = isset($myCheckins)
+            ? $myCheckins
+            : ($myCheckin ? collect([$myCheckin]) : collect());
+        $myCheckinsPayload = $myCheckinsCollection->map(function ($c) use ($ownedCheckinIds, $authCheck) {
+            return [
+                'id' => $c->id,
+                'checkin_type' => $c->checkin_type,
+                'rendered_photo_url' => $c->rendered_photo_url,
+                'raw_photo_url' => $c->raw_photo_url,
+                'frame_style' => $c->frame_style,
+                'filter_style' => $c->filter_style,
+                'pose_tag' => $c->pose_tag,
+                'editor_config' => $c->editor_config ?? [],
+                'greeting_message' => $c->greeting_message,
+                'can_manage' => $authCheck || in_array($c->id, $ownedCheckinIds, true),
+                'display_names' => $c->display_names,
+                'school_name' => $c->school?->name ?? 'Yayasan Perguruan Pembda',
+                'checked_in_at' => $c->checked_in_at?->format('H:i') . ' WIB',
+                'members' => $c->members->map(fn($m) => [
+                    'type' => $m->member_type,
+                    'id' => $m->member_type === 'student' ? $m->student_id : $m->employee_id,
+                    'name' => $m->member_name,
+                    'label' => $m->member_label,
+                    'school_id' => $m->school_id,
+                ])->values(),
+            ];
+        })->values();
     @endphp
 
     <script>
@@ -1118,7 +1166,9 @@
             { id: 'clean',          label: '🫧 Bersih',           snow: false, bokeh: false, vignette: false, extra: null },
         ];
 
-        let myCheckin = @js($myCheckinPayload);
+        let myCheckinsList = @js($myCheckinsPayload);
+        let myCheckin = myCheckinsList[0] || null;
+        let pendingIdentityLaunch = false;
         let activeParticipant = CURRENT_PARTICIPANT;
         let pendingGuestCandidate = null;
         let lastGuestResults = [];
@@ -1424,7 +1474,8 @@
             document.getElementById('guestSearchSection').classList.remove('hidden');
             document.getElementById('photoEmptyState').classList.remove('hidden');
 
-            // Automatically recover existing Natal card for this participant (works without login!)
+            // Automatically recover existing Natal cards (Mandiri & Grup) for this participant
+            myCheckinsList = [];
             myCheckin = null;
             updateMyCardUI();
             try {
@@ -1433,10 +1484,15 @@
                     headers: { 'Accept': 'application/json' },
                 });
                 const data = await res.json();
-                if (data.found && data.checkin) {
-                    myCheckin = data.checkin;
+                const recoveredList = Array.isArray(data.checkins) && data.checkins.length
+                    ? data.checkins
+                    : (data.checkin ? [data.checkin] : []);
+                if (data.found && recoveredList.length) {
+                    myCheckinsList = recoveredList;
+                    myCheckin = myCheckinsList[0];
                     updateMyCardUI();
-                    showToast(`Selamat datang kembali, ${activeParticipant.name}! Kartu Natal Anda dipulihkan.`);
+                    const cardCountLabel = myCheckinsList.length > 1 ? `${myCheckinsList.length} Kartu Natal` : 'Kartu Natal';
+                    showToast(`Selamat datang kembali, ${activeParticipant.name}! ${cardCountLabel} Anda dipulihkan.`);
                     if (isQuickSwitch) {
                         switchTab('kartu');
                     }
@@ -1455,6 +1511,7 @@
         function resetGuestIdentity() {
             activeParticipant = null;
             pendingGuestCandidate = null;
+            myCheckinsList = [];
             myCheckin = null;
             editingCheckinId = null;
             updateMyCardUI();
@@ -2397,8 +2454,95 @@
             if (item) addMember(item);
         }
 
-        // ====== LAUNCH / UPDATE / DELETE ======
-        async function launchNatalPhoto() {
+        // ====== LAUNCH / UPDATE / DELETE & IDENTITY VERIFICATION ======
+        function openIdentityVerifyModal(message, isRetry = false) {
+            const modal = document.getElementById('identityVerifyModal');
+            const msgEl = document.getElementById('identityVerifyMsg');
+            const input = document.getElementById('identityVerifyInput');
+            const errEl = document.getElementById('identityVerifyError');
+            if (!modal || !input) return;
+            if (msgEl && message) msgEl.textContent = message;
+            if (errEl) {
+                if (isRetry && message) {
+                    errEl.textContent = message;
+                    errEl.classList.remove('hidden');
+                } else {
+                    errEl.textContent = '';
+                    errEl.classList.add('hidden');
+                }
+            }
+            if (!isRetry) input.value = '';
+            pendingIdentityLaunch = true;
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 60);
+        }
+
+        function closeIdentityVerifyModal() {
+            pendingIdentityLaunch = false;
+            document.getElementById('identityVerifyModal')?.classList.add('hidden');
+        }
+
+        async function submitIdentityVerification() {
+            const input = document.getElementById('identityVerifyInput');
+            const errEl = document.getElementById('identityVerifyError');
+            const pin = (input?.value || '').trim();
+            if (pin.length < 4) {
+                if (errEl) {
+                    errEl.textContent = 'Masukkan tanggal lahir atau minimal 4 digit terakhir NIS / NISN / NIP.';
+                    errEl.classList.remove('hidden');
+                }
+                input?.focus();
+                return;
+            }
+            const btn = document.getElementById('identityVerifySubmitBtn');
+            if (btn) btn.disabled = true;
+            try {
+                await launchNatalPhoto(pin);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function upsertMyCheckin(checkin) {
+            if (!checkin) return;
+            myCheckinsList = [checkin, ...myCheckinsList.filter(c => Number(c.id) !== Number(checkin.id))];
+            myCheckin = checkin;
+        }
+
+        function selectMyCard(checkinId) {
+            const found = myCheckinsList.find(c => Number(c.id) === Number(checkinId));
+            if (!found) return;
+            myCheckin = found;
+            updateMyCardUI();
+        }
+
+        function renderMyCardsSwitcher() {
+            const wrap = document.getElementById('myCardsSwitcher');
+            if (!wrap) return;
+            if (!myCheckinsList || myCheckinsList.length <= 1) {
+                wrap.innerHTML = '';
+                wrap.classList.add('hidden');
+                return;
+            }
+            wrap.classList.remove('hidden');
+            wrap.innerHTML = myCheckinsList.map((c, idx) => {
+                const isActive = myCheckin && Number(c.id) === Number(myCheckin.id);
+                const isGrup = c.checkin_type === 'grup';
+                const badgeIcon = isGrup ? 'fa-users' : 'fa-user';
+                const label = isGrup ? `Grup (${(c.members || []).length} org)` : 'Mandiri';
+                const activeCls = isActive
+                    ? 'bg-gradient-to-r from-[#f5d076] to-[#d4af37] text-[#041b12] border-[#fef08a] shadow-md'
+                    : 'bg-white/10 hover:bg-white/15 text-emerald-100 border-white/15';
+                return `<button type="button" onclick="selectMyCard(${Number(c.id)})"
+                    class="px-3 py-1.5 rounded-xl border text-[11px] font-extrabold inline-flex items-center gap-1.5 transition ${activeCls}">
+                    <i class="fas ${badgeIcon}"></i>
+                    <span>${escapeHtml(label)}</span>
+                    ${isGrup && myCheckinsList.filter(x => x.checkin_type === 'grup').length > 1 ? `<span class="opacity-70">#${idx + 1}</span>` : ''}
+                </button>`;
+            }).join('');
+        }
+
+        async function launchNatalPhoto(identityPin = null) {
             if (!rawImageObj) { showToast('Silakan ambil foto terlebih dahulu!', 'error'); return; }
             const greeting = document.getElementById('ctrlGreeting').value.trim();
             if (greeting.length < 3) {
@@ -2413,17 +2557,17 @@
                 return;
             }
             const nextCheckinType = selectedMembers.length > 1 ? 'grup' : editorState.checkinMode;
-            if (!editingCheckinId && myCheckin && activeParticipant?.type === 'student' && myCheckin.checkin_type === nextCheckinType) {
-                const activeBelongsToCard = (myCheckin.members || []).some(
-                    m => m.type === activeParticipant.type && Number(m.id) === Number(activeParticipant.id)
-                );
-                if (activeBelongsToCard) {
-                    const confirmMsg = nextCheckinType === 'mandiri'
-                        ? 'Kamu sudah punya Foto Mandiri Natal. Foto baru ini akan MENGGANTIKAN Foto Mandiri lama kamu (Foto Grup bersama teman tetap aman). Lanjutkan?'
-                        : 'Kamu sudah punya Foto Grup Natal. Foto baru ini dapat menggantikan Foto Grup lama jika anggotanya sama (Foto Mandiri tetap aman). Lanjutkan?';
-                    if (!confirm(confirmMsg)) {
-                        return;
-                    }
+            const existingSameType = (myCheckinsList || []).find(c =>
+                c.checkin_type === nextCheckinType
+                && activeParticipant
+                && (c.members || []).some(m => m.type === activeParticipant.type && Number(m.id) === Number(activeParticipant.id))
+            );
+            if (!identityPin && !editingCheckinId && existingSameType && activeParticipant?.type === 'student') {
+                const confirmMsg = nextCheckinType === 'mandiri'
+                    ? 'Kamu sudah punya Foto Mandiri Natal. Foto baru ini akan MENGGANTIKAN Foto Mandiri lama kamu (Foto Grup bersama teman tetap aman). Lanjutkan?'
+                    : 'Kamu sudah punya Foto Grup Natal. Foto baru ini dapat menggantikan Foto Grup lama jika anggotanya sama (Foto Mandiri tetap aman). Lanjutkan?';
+                if (!confirm(confirmMsg)) {
+                    return;
                 }
             }
 
@@ -2459,6 +2603,9 @@
                 },
                 members: selectedMembers.map(m => ({ type: m.type, id: m.id })),
             };
+            if (identityPin) {
+                payload.identity_pin = identityPin;
+            }
 
             const url = editingCheckinId ? `${ROUTES.updateBase}/${editingCheckinId}/update` : ROUTES.launch;
             try {
@@ -2468,9 +2615,14 @@
                     body: JSON.stringify(payload),
                 });
                 const data = await res.json();
+                if (res.status === 403 && data.requires_verification) {
+                    openIdentityVerifyModal(data.message, Boolean(identityPin));
+                    return;
+                }
                 if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan foto Natal.');
 
-                myCheckin = data.checkin;
+                closeIdentityVerifyModal();
+                upsertMyCheckin(data.checkin);
                 editingCheckinId = null;
                 document.getElementById('editBanner').classList.add('hidden');
                 if (activeParticipant) rememberDeviceParticipant(activeParticipant);
@@ -2486,6 +2638,7 @@
         }
 
         function updateMyCardUI() {
+            renderMyCardsSwitcher();
             if (!myCheckin) {
                 document.getElementById('myCardEmpty').classList.remove('hidden');
                 document.getElementById('myCardContent').classList.add('hidden');
@@ -2585,21 +2738,23 @@
 
         async function deleteMyCard() {
             if (!myCheckin) return;
+            const deletedId = Number(myCheckin.id);
             const deletePrompt = myCheckin.checkin_type === 'grup'
                 ? 'Hapus Foto Grup Natal ini? Anggota lain yang hanya hadir lewat foto grup ini akan ikut terhapus dari galeri grup.'
                 : 'Hapus Foto Mandiri Natal ini?';
             if (!confirm(deletePrompt)) return;
             try {
-                const res = await fetch(`${ROUTES.deleteBase}/${myCheckin.id}`, {
+                const res = await fetch(`${ROUTES.deleteBase}/${deletedId}`, {
                     method: 'DELETE',
                     headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.message);
-                myCheckin = null;
+                myCheckinsList = (myCheckinsList || []).filter(c => Number(c.id) !== deletedId);
+                myCheckin = myCheckinsList[0] || null;
                 updateMyCardUI();
                 showToast(data.message);
-                switchTab('studio');
+                if (!myCheckin) switchTab('studio');
             } catch (err) { showToast(err.message, 'error'); }
         }
 
@@ -2730,15 +2885,22 @@
                     body: JSON.stringify({ target }),
                 });
                 const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.message || 'Terlalu banyak permintaan, silakan tunggu sebentar.', 'error');
+                    return;
+                }
                 if (data.success) {
                     item.likes_count = data.likes_count;
                     item.greeting_likes_count = data.greeting_likes_count ?? item.greeting_likes_count;
                     if (target === 'greeting') {
                         item.greeting_liked = data.greeting_liked ?? data.liked;
-                        if (item.greeting_liked) spawnNatalLikeBurst(document.getElementById('lbGreetingLikeBtn'), '🔔');
+                        if (item.greeting_liked && !data.already_counted) spawnNatalLikeBurst(document.getElementById('lbGreetingLikeBtn'), '🔔');
                     } else {
                         item.liked = data.liked;
-                        if (item.liked) spawnNatalLikeBurst(document.getElementById('lbLikeBtn'), item.checkin_type === 'grup' ? '🎅' : '🎄');
+                        if (item.liked && !data.already_counted) spawnNatalLikeBurst(document.getElementById('lbLikeBtn'), item.checkin_type === 'grup' ? '🎅' : '🎄');
+                    }
+                    if (data.already_counted) {
+                        showToast('Apresiasi untuk foto ini sudah tercatat dari akun/perangkat Anda.');
                     }
                     renderLightboxItem();
                     document.querySelectorAll(`.thumb-like-${item.id}`).forEach(el => el.textContent = item.likes_count);

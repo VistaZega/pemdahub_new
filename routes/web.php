@@ -3248,13 +3248,13 @@ Route::middleware('auth')->group(function () {
 Route::prefix('natal')->name('natal.')->group(function () {
     Route::get('/', [\App\Http\Controllers\NatalEventController::class, 'index'])->name('index');
     Route::get('/panduan', [\App\Http\Controllers\NatalEventController::class, 'panduan'])->name('panduan');
-    Route::get('/api/search-members', [\App\Http\Controllers\NatalEventController::class, 'searchMembers'])->name('api.search-members');
-    Route::get('/api/participant-status', [\App\Http\Controllers\NatalEventController::class, 'participantStatus'])->name('api.participant-status');
-    Route::get('/api/gallery', [\App\Http\Controllers\NatalEventController::class, 'galleryJson'])->name('api.gallery');
-    Route::post('/checkin', [\App\Http\Controllers\NatalEventController::class, 'launch'])->name('checkin.launch');
-    Route::post('/checkin/{checkin}/update', [\App\Http\Controllers\NatalEventController::class, 'update'])->name('checkin.update');
-    Route::delete('/checkin/{checkin}', [\App\Http\Controllers\NatalEventController::class, 'destroy'])->name('checkin.destroy');
-    Route::post('/like/{checkin}', [\App\Http\Controllers\NatalEventController::class, 'like'])->name('like');
+    Route::get('/api/search-members', [\App\Http\Controllers\NatalEventController::class, 'searchMembers'])->middleware('throttle:60,1')->name('api.search-members');
+    Route::get('/api/participant-status', [\App\Http\Controllers\NatalEventController::class, 'participantStatus'])->middleware('throttle:45,1')->name('api.participant-status');
+    Route::get('/api/gallery', [\App\Http\Controllers\NatalEventController::class, 'galleryJson'])->middleware('throttle:60,1')->name('api.gallery');
+    Route::post('/checkin', [\App\Http\Controllers\NatalEventController::class, 'launch'])->middleware('throttle:12,1')->name('checkin.launch');
+    Route::post('/checkin/{checkin}/update', [\App\Http\Controllers\NatalEventController::class, 'update'])->middleware('throttle:20,1')->name('checkin.update');
+    Route::delete('/checkin/{checkin}', [\App\Http\Controllers\NatalEventController::class, 'destroy'])->middleware('throttle:15,1')->name('checkin.destroy');
+    Route::post('/like/{checkin}', [\App\Http\Controllers\NatalEventController::class, 'like'])->middleware('throttle:40,1')->name('like');
     Route::get('/panggung', [\App\Http\Controllers\Admin\NatalEventAdminController::class, 'stage'])->name('panggung');
 });
 

@@ -35,7 +35,7 @@ class NatalEventController extends Controller
 
         // Detect current logged-in participant (student or employee/teacher)
         $currentParticipant = null;
-        $myCheckin = null;
+        $myCheckins = collect();
 
         if ($user) {
             $student = Student::with(['school', 'currentClassroom', 'user', 'applicant'])->where('user_id', $user->id)->first();
@@ -57,7 +57,7 @@ class NatalEventController extends Controller
                     'school_name' => $student->school?->name ?? 'Perguruan Pembda',
                     'photo_url' => $student->photo_url,
                 ];
-                $myCheckin = NatalCheckin::findForStudent($student->id, $eventYear);
+                $myCheckins = NatalCheckin::findAllForStudent($student->id, $eventYear);
             } else {
                 $employee = Employee::with(['school', 'teacher', 'user'])->where('user_id', $user->id)->first();
                 if ($employee) {
@@ -75,29 +75,35 @@ class NatalEventController extends Controller
                         'school_name' => $employee->school?->name ?? 'Yayasan Perguruan Pembda',
                         'photo_url' => $empPhoto,
                     ];
-                    $myCheckin = NatalCheckin::findForEmployee($employee->id, $eventYear);
+                    $myCheckins = NatalCheckin::findAllForEmployee($employee->id, $eventYear);
                 }
             }
 
             // Fallback: check if user submitted a checkin (e.g. admin/guru helping students)
-            if (!$myCheckin && Schema::hasTable('natal_checkins')) {
-                $myCheckin = NatalCheckin::with('members', 'school')
+            if ($myCheckins->isEmpty() && Schema::hasTable('natal_checkins')) {
+                $myCheckins = NatalCheckin::with(['members', 'school'])
                     ->where('event_year', $eventYear)
                     ->where('submitted_by_user_id', $user->id)
-                    ->latest('id')
-                    ->first();
+                    ->orderByDesc('checked_in_at')
+                    ->orderByDesc('id')
+                    ->limit(6)
+                    ->get();
             }
         } elseif (Schema::hasTable('natal_checkins')) {
-            // Guest via QR Scan: restore their last launched card from session
+            // Guest via QR Scan: restore their launched cards from session
             $ownedIds = session('natal_owned_checkin_ids', []);
             if (!empty($ownedIds)) {
-                $myCheckin = NatalCheckin::with('members', 'school')
+                $myCheckins = NatalCheckin::with(['members', 'school'])
                     ->where('event_year', $eventYear)
                     ->whereIn('id', $ownedIds)
-                    ->latest('id')
-                    ->first();
+                    ->orderByDesc('checked_in_at')
+                    ->orderByDesc('id')
+                    ->limit(6)
+                    ->get();
             }
         }
+
+        $myCheckin = $myCheckins->first();
 
         // Gallery items (12 initial items for fast mobile loading) & 30-second cached stats
         $gallery = collect();
@@ -147,6 +153,7 @@ class NatalEventController extends Controller
             'schools',
             'currentParticipant',
             'myCheckin',
+            'myCheckins',
             'gallery',
             'galleryHasMore',
             'stats',
@@ -291,17 +298,20 @@ class NatalEventController extends Controller
         }
 
         $year = NatalCheckin::getEventYear();
-        $checkin = $validated['type'] === 'employee'
-            ? NatalCheckin::findForEmployee((int) $validated['id'], $year)
-            : NatalCheckin::findForStudent((int) $validated['id'], $year);
+        $checkins = $validated['type'] === 'employee'
+            ? NatalCheckin::findAllForEmployee((int) $validated['id'], $year)
+            : NatalCheckin::findAllForStudent((int) $validated['id'], $year);
 
-        if (!$checkin) {
-            return response()->json(['found' => false, 'checkin' => null]);
+        if ($checkins->isEmpty()) {
+            return response()->json(['found' => false, 'checkin' => null, 'checkins' => []]);
         }
+
+        $formatted = $checkins->map(fn (NatalCheckin $c) => $this->formatCheckinResponse($c))->values();
 
         return response()->json([
             'found' => true,
-            'checkin' => $this->formatCheckinResponse($checkin),
+            'checkin' => $formatted->first(),
+            'checkins' => $formatted,
         ]);
     }
 
@@ -333,6 +343,7 @@ class NatalEventController extends Controller
             'members' => 'required|array|min:1|max:20',
             'members.*.type' => 'required|in:student,employee',
             'members.*.id' => 'required|integer|min:1',
+            'identity_pin' => 'nullable|string|max:40',
         ], [
             'rendered_photo_data.required' => 'Silakan ambil atau unggah foto terlebih dahulu.',
             'greeting_message.required' => 'Silakan tulis ucapan Selamat Natal Anda.',
@@ -347,6 +358,11 @@ class NatalEventController extends Controller
             $isEventDay = NatalAttendanceService::isActualEventDay();
 
             if ($replaceable) {
+                $authCheck = $this->authorizeMandiriOverwrite($actor, $replaceable, $validated['members'], $incomingType, $request->input('identity_pin'));
+                if ($authCheck !== true) {
+                    return response()->json($authCheck, 403);
+                }
+
                 // Aturan terpisah: 1 Foto Mandiri per peserta, Foto Grup tidak menimpa Foto Mandiri (dan sebaliknya)
                 $checkin = $service->updateCheckin($replaceable, $validated, $actor);
                 $checkin->update(['checked_in_at' => now()]);
@@ -463,55 +479,77 @@ class NatalEventController extends Controller
     public function like(Request $request, NatalCheckin $checkin): JsonResponse
     {
         $target = $request->input('target', 'photo') === 'greeting' ? 'greeting' : 'photo';
+        $actorKey = $this->resolveLikeActorKey($request);
+        $lockKey = sprintf('natal_like_lock:%d:%d:%s:%s', (int) $checkin->event_year, (int) $checkin->id, $target, $actorKey);
 
         if ($target === 'greeting' && Schema::hasColumn('natal_checkins', 'greeting_likes_count')) {
             $likedIds = session('natal_greeting_liked_ids', []);
+            $alreadyCounted = false;
             if (in_array($checkin->id, $likedIds, true)) {
                 if ($checkin->greeting_likes_count > 0) {
                     $checkin->decrement('greeting_likes_count');
                 }
                 $likedIds = array_values(array_diff($likedIds, [$checkin->id]));
+                Cache::forget($lockKey);
                 $liked = false;
             } else {
-                $checkin->increment('greeting_likes_count');
+                if (Cache::has($lockKey)) {
+                    $alreadyCounted = true;
+                } else {
+                    $checkin->increment('greeting_likes_count');
+                    Cache::put($lockKey, true, now()->addDays(14));
+                }
                 $likedIds[] = $checkin->id;
                 $liked = true;
             }
-            session(['natal_greeting_liked_ids' => $likedIds]);
-            Cache::forget('natal_leaderboards_' . $checkin->event_year);
+            session(['natal_greeting_liked_ids' => array_values(array_unique($likedIds))]);
+            if (!$alreadyCounted) {
+                Cache::forget('natal_leaderboards_' . $checkin->event_year);
+            }
             $fresh = $checkin->fresh();
 
             return response()->json([
                 'success' => true,
                 'target' => 'greeting',
                 'liked' => $liked,
+                'already_counted' => $alreadyCounted,
                 'likes_count' => max(0, (int) $fresh->likes_count),
                 'greeting_likes_count' => max(0, (int) $fresh->greeting_likes_count),
             ]);
         }
 
         $likedIds = session('natal_liked_ids', []);
+        $alreadyCounted = false;
 
         if (in_array($checkin->id, $likedIds, true)) {
             if ($checkin->likes_count > 0) {
                 $checkin->decrement('likes_count');
             }
             $likedIds = array_values(array_diff($likedIds, [$checkin->id]));
+            Cache::forget($lockKey);
             $liked = false;
         } else {
-            $checkin->increment('likes_count');
+            if (Cache::has($lockKey)) {
+                $alreadyCounted = true;
+            } else {
+                $checkin->increment('likes_count');
+                Cache::put($lockKey, true, now()->addDays(14));
+            }
             $likedIds[] = $checkin->id;
             $liked = true;
         }
 
-        session(['natal_liked_ids' => $likedIds]);
-        Cache::forget('natal_leaderboards_' . $checkin->event_year);
+        session(['natal_liked_ids' => array_values(array_unique($likedIds))]);
+        if (!$alreadyCounted) {
+            Cache::forget('natal_leaderboards_' . $checkin->event_year);
+        }
         $fresh = $checkin->fresh();
 
         return response()->json([
             'success' => true,
             'target' => 'photo',
             'liked' => $liked,
+            'already_counted' => $alreadyCounted,
             'likes_count' => max(0, (int) $fresh->likes_count),
             'greeting_likes_count' => max(0, (int) ($fresh->greeting_likes_count ?? 0)),
         ]);
@@ -760,6 +798,134 @@ class NatalEventController extends Controller
 
         $ownedIds = session('natal_owned_checkin_ids', []);
         return in_array($checkin->id, $ownedIds, true);
+    }
+
+    /**
+     * Cegah perangkat lain / mode tanpa login menimpa Foto Mandiri yang sudah ada tanpa verifikasi pemiliknya.
+     *
+     * @return true|array
+     */
+    protected function authorizeMandiriOverwrite(
+        $actor,
+        NatalCheckin $replaceable,
+        array $members,
+        string $incomingType,
+        ?string $identityPin = null
+    ) {
+        if ($incomingType !== 'mandiri' || count($members) !== 1) {
+            return true;
+        }
+
+        if ($actor) {
+            if (NatalCheckin::isAdminOrCommittee($actor)) {
+                return true;
+            }
+            if ($replaceable->submitted_by_user_id && (int) $replaceable->submitted_by_user_id === (int) $actor->id) {
+                return true;
+            }
+            $mType = ($members[0]['type'] ?? '') === 'employee' ? 'employee' : 'student';
+            $mId = (int) ($members[0]['id'] ?? 0);
+            if ($mType === 'student' && (int) Student::where('user_id', $actor->id)->value('id') === $mId) {
+                return true;
+            }
+            if ($mType === 'employee' && (int) Employee::where('user_id', $actor->id)->value('id') === $mId) {
+                return true;
+            }
+        }
+
+        $ownedIds = session('natal_owned_checkin_ids', []);
+        if (in_array((int) $replaceable->id, array_map('intval', $ownedIds), true)) {
+            return true;
+        }
+
+        $mType = ($members[0]['type'] ?? '') === 'employee' ? 'employee' : 'student';
+        $mId = (int) ($members[0]['id'] ?? 0);
+        $validSecrets = $this->collectParticipantVerificationSecrets($mType, $mId);
+
+        if (empty($validSecrets)) {
+            return [
+                'success' => false,
+                'requires_verification' => false,
+                'message' => 'Peserta ini sudah memiliki Foto Mandiri. Untuk menggantinya dari perangkat lain, silakan login akun PembdaHUB atau hubungi Panitia.',
+            ];
+        }
+
+        $pin = trim((string) $identityPin);
+        if ($pin === '') {
+            return [
+                'success' => false,
+                'requires_verification' => true,
+                'message' => 'Peserta ini sudah memiliki Foto Mandiri dari perangkat lain. Masukkan Tanggal Lahir (DDMMYYYY) atau 4 digit terakhir NIS/NISN/NIP untuk mengganti foto.',
+            ];
+        }
+
+        $normalizedPin = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($pin));
+        if (!in_array($normalizedPin, $validSecrets, true)) {
+            return [
+                'success' => false,
+                'requires_verification' => true,
+                'verification_failed' => true,
+                'message' => 'Kode verifikasi tidak cocok. Gunakan Tanggal Lahir (misal 17082009) atau 4 digit terakhir NIS/NISN/NIP peserta.',
+            ];
+        }
+
+        return true;
+    }
+
+    /**
+     * Kumpulkan kandidat kode verifikasi ringan (tanggal lahir atau 4+ digit terakhir NIS/NISN/NIP) milik peserta.
+     *
+     * @return array<int, string>
+     */
+    protected function collectParticipantVerificationSecrets(string $memberType, int $memberId): array
+    {
+        $secrets = [];
+
+        if ($memberType === 'employee') {
+            $emp = Employee::find($memberId);
+            if ($emp) {
+                if ($emp->birth_date) {
+                    $secrets[] = $emp->birth_date->format('dmY');
+                    $secrets[] = $emp->birth_date->format('Ymd');
+                    $secrets[] = $emp->birth_date->format('dmy');
+                }
+                foreach ([$emp->nip, $emp->employee_code] as $code) {
+                    $clean = preg_replace('/[^a-zA-Z0-9]/', '', strtolower((string) $code));
+                    if (strlen($clean) >= 4) {
+                        $secrets[] = $clean;
+                        $secrets[] = substr($clean, -4);
+                    }
+                }
+            }
+        } else {
+            $stu = Student::find($memberId);
+            if ($stu) {
+                if ($stu->birth_date) {
+                    $secrets[] = $stu->birth_date->format('dmY');
+                    $secrets[] = $stu->birth_date->format('Ymd');
+                    $secrets[] = $stu->birth_date->format('dmy');
+                }
+                foreach ([$stu->nisn, $stu->formatted_nis, $stu->nis] as $code) {
+                    $clean = preg_replace('/[^a-zA-Z0-9]/', '', strtolower((string) $code));
+                    if (strlen($clean) >= 4) {
+                        $secrets[] = $clean;
+                        $secrets[] = substr($clean, -4);
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique(array_filter($secrets)));
+    }
+
+    protected function resolveLikeActorKey(Request $request): string
+    {
+        if (Auth::check()) {
+            return 'u_' . Auth::id();
+        }
+        $ip = (string) $request->ip();
+        $ua = substr((string) $request->userAgent(), 0, 120);
+        return 'g_' . sha1($ip . '|' . $ua);
     }
 
     protected function formatCheckinResponse(NatalCheckin $checkin): array
