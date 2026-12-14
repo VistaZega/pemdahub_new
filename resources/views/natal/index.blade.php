@@ -2528,114 +2528,132 @@
             const LIGHT_HALO = 'rgba(255, 253, 248, 0.95)';
 
             if (isLightCard && cardMetrics) {
-                // Polaroid White Footer Zone (guaranteed inside card bounds, zero stamp collision)
+                // Polaroid White Footer Zone (strict visual bounding-box gaps, zero collision)
                 const { cm, ct, cw, ch } = cardMetrics;
                 const safePolaroidW = cw - 200;
-                const cardTopFooter = py + ph + 14;
-                const cardBottomFooter = ct + ch - 28;
-                let curY = cardBottomFooter;
+                const cardTopFooter = py + ph + 16;
+                const cardBottomFooter = ct + ch - 26;
+                const pGap = isStory ? 18 : 12;
+                let curBottomLimit = cardBottomFooter;
 
                 ctx.save();
                 ctx.textAlign = 'center';
 
-                // Unit badge at bottom
+                // 1. Unit badge at bottom
                 if (editorState.opts.show_unit_badge) {
                     const uText = `${unitBadgeText} • #NatalPembdaNias2026`;
-                    const uBase = isStory ? 23 : 20;
-                    fitFontSize(ctx, uText, uBase, 15, '700', 'Plus Jakarta Sans', safePolaroidW);
-                    drawCrispText(ctx, uText, W / 2, curY, '#475569', LIGHT_HALO, 4, 0);
-                    curY -= (isStory ? 38 : 30);
+                    const uSz = fitFontSize(ctx, uText, isStory ? 23 : 20, 15, '700', 'Plus Jakarta Sans', safePolaroidW);
+                    const uBase = curBottomLimit - Math.round(uSz * 0.22) - 4;
+                    drawCrispText(ctx, uText, W / 2, uBase, '#475569', LIGHT_HALO, 4, 0);
+                    curBottomLimit = uBase - uSz - pGap;
                 }
 
-                // Member names (up to 2 wrapped lines inside safePolaroidW)
+                // 2. Member names (up to 2 wrapped lines inside safePolaroidW)
                 const nameBase = isStory ? 34 : 28;
-                fitFontSize(ctx, memberNames, nameBase, 22, '800', 'Plus Jakarta Sans', safePolaroidW);
+                const nSz = fitFontSize(ctx, memberNames, nameBase, 22, '800', 'Plus Jakarta Sans', safePolaroidW);
                 const nameLines = computeWrappedLines(ctx, memberNames, safePolaroidW, 2);
-                const nameLh = isStory ? 40 : 32;
-                for (let idx = nameLines.length - 1; idx >= 0; idx--) {
-                    drawCrispText(ctx, nameLines[idx], W / 2, curY - (nameLines.length - 1 - idx) * nameLh, '#0f172a', LIGHT_HALO, 4, 0);
+                const nameLh = Math.round(nSz * 1.18);
+                const lastNBase = curBottomLimit - Math.round(nSz * 0.22) - 4;
+                const topNBase = lastNBase - (nameLines.length - 1) * nameLh;
+                for (let idx = 0; idx < nameLines.length; idx++) {
+                    drawCrispText(ctx, nameLines[idx], W / 2, topNBase + idx * nameLh, '#0f172a', LIGHT_HALO, 4, 0);
                 }
-                curY -= ((nameLines.length - 1) * nameLh + (isStory ? 48 : 36));
+                curBottomLimit = topNBase - nSz - pGap;
 
-                // Top-anchored title + greeting inside white footer space
-                let topY = cardTopFooter + (isStory ? 54 : 38);
+                // 3. Top-anchored title + greeting cleanly bounded above curBottomLimit
+                let topCursor = cardTopFooter;
                 if (overlayText) {
-                    const tSize = Math.min(userFontSize, isStory ? 58 : 44);
+                    const tSize = Math.min(userFontSize, isStory ? 56 : 42);
                     ctx.font = `800 ${tSize}px "${fontFamily}", sans-serif`;
                     const tLines = computeWrappedLines(ctx, overlayText, cw - 96, 2);
                     const tLh = Math.round(tSize * 1.15);
+                    const firstBaseline = topCursor + tSize;
                     for (let idx = 0; idx < tLines.length; idx++) {
-                        drawCrispText(ctx, tLines[idx], W / 2, topY + idx * tLh, '#991b1b', LIGHT_HALO, 5, 0);
+                        drawCrispText(ctx, tLines[idx], W / 2, firstBaseline + idx * tLh, '#991b1b', LIGHT_HALO, 5, 0);
                     }
-                    topY += tLines.length * tLh + (isStory ? 20 : 12);
+                    topCursor = firstBaseline + (tLines.length - 1) * tLh + Math.round(tSize * 0.22) + pGap;
                 }
-                if (greeting) {
+                if (greeting && curBottomLimit > topCursor + 20) {
                     const gSize = isStory ? 28 : 23;
                     const gLh = isStory ? 36 : 29;
                     ctx.font = `italic 600 ${gSize}px "Plus Jakarta Sans", sans-serif`;
                     const gMaxLines = isStory ? 3 : 2;
                     const gLines = computeWrappedLines(ctx, `"${greeting}"`, cw - 110, gMaxLines);
-                    const availG = Math.max(0, curY - topY);
-                    const maxFitLines = Math.max(1, Math.min(gLines.length, Math.floor((availG + gLh) / gLh)));
+                    const firstGBaseline = topCursor + gSize;
+                    const availSpan = curBottomLimit - firstGBaseline - Math.round(gSize * 0.22);
+                    const maxFitLines = availSpan >= 0 ? Math.min(gLines.length, Math.floor(availSpan / gLh) + 1) : 0;
                     for (let idx = 0; idx < maxFitLines; idx++) {
-                        drawCrispText(ctx, gLines[idx], W / 2, topY + idx * gLh, '#1e293b', LIGHT_HALO, 3, 0);
+                        drawCrispText(ctx, gLines[idx], W / 2, firstGBaseline + idx * gLh, '#1e293b', LIGHT_HALO, 3, 0);
                     }
                 }
                 ctx.restore();
             } else {
-                // Photo Cards: Dynamic Bottom-Up Stack + Thick Contrast Stroke (Readable on ANY shirt/background!)
+                // Photo Cards: Strict Visual Bounding-Box Stack (Bottom-Up, Zero Collision!)
                 const safeTextW = W - (isFilmStrip ? 250 : 156);
-                const bottomPad = isTopHeavy ? (isStory ? 96 : 86) : (isFilmStrip ? 116 : 44);
-                let curY = H - bottomPad;
+                const bottomPad = isTopHeavy ? (isStory ? 84 : 74) : (isFilmStrip ? 108 : 34);
+                const itemGap = isStory ? 20 : 14;
+                let curBottomLimit = H - bottomPad;
 
                 ctx.save();
                 ctx.textAlign = 'center';
 
-                // 1. Unit badge at bottom of stack
+                // 1. Unit badge at bottom
                 if (editorState.opts.show_unit_badge) {
                     const uText = `${unitBadgeText} • #NatalPembdaNias2026`;
-                    const uBase = isStory ? 26 : 23;
+                    const uBase = isStory ? 25 : 22;
                     const uSz = fitFontSize(ctx, uText, uBase, 16, '700', 'Plus Jakarta Sans', safeTextW);
-                    drawCrispText(ctx, uText, W / 2, curY, '#f8fafc', DARK_STROKE, Math.max(6, Math.round(uSz * 0.25)), 8);
-                    curY -= (uSz + 14);
+                    const uStroke = Math.max(6, Math.round(uSz * 0.25));
+                    const uBaseline = curBottomLimit - Math.round(uSz * 0.22) - uStroke;
+                    drawCrispText(ctx, uText, W / 2, uBaseline, '#f8fafc', DARK_STROKE, uStroke, 8);
+                    curBottomLimit = uBaseline - uSz - uStroke - itemGap;
                 }
 
                 // 2. Member names (up to 2 lines, auto-fitted + crisp stroke)
-                const nameBase = isStory ? 38 : 34;
+                const nameBase = isStory ? 36 : 32;
                 const nameSz = fitFontSize(ctx, memberNames, nameBase, 24, '800', 'Plus Jakarta Sans', safeTextW);
                 const nameLines = computeWrappedLines(ctx, memberNames, safeTextW, 2);
                 const nameLh = Math.round(nameSz * 1.18);
-                for (let idx = nameLines.length - 1; idx >= 0; idx--) {
-                    drawCrispText(ctx, nameLines[idx], W / 2, curY - (nameLines.length - 1 - idx) * nameLh, '#fde68a', DARK_STROKE, Math.max(8, Math.round(nameSz * 0.24)), 10);
+                const nameStroke = Math.max(8, Math.round(nameSz * 0.24));
+                const lastNameBase = curBottomLimit - Math.round(nameSz * 0.22) - nameStroke;
+                const topNameBase = lastNameBase - (nameLines.length - 1) * nameLh;
+                for (let idx = 0; idx < nameLines.length; idx++) {
+                    drawCrispText(ctx, nameLines[idx], W / 2, topNameBase + idx * nameLh, '#fde68a', DARK_STROKE, nameStroke, 10);
                 }
-                curY -= ((nameLines.length - 1) * nameLh + nameSz + 16);
+                curBottomLimit = topNameBase - nameSz - nameStroke - itemGap;
 
-                // 3. Greeting (bold-italic 600, readable 32px/28px, dark stroke)
+                // 3. Greeting / Pesan Natal (up to 3 lines Story / 2 lines Square&Land)
                 if (greeting) {
-                    const gSz = isStory ? 32 : 28;
+                    const gSz = isStory ? 30 : 26;
                     const gLh = Math.round(gSz * 1.24);
+                    const gStroke = 7;
                     ctx.font = `italic 600 ${gSz}px "Plus Jakarta Sans", sans-serif`;
                     const gLines = computeWrappedLines(ctx, `"${greeting}"`, safeTextW, isStory ? 3 : 2);
-                    for (let idx = gLines.length - 1; idx >= 0; idx--) {
-                        drawCrispText(ctx, gLines[idx], W / 2, curY - (gLines.length - 1 - idx) * gLh, '#ffffff', DARK_STROKE, 7, 9);
+                    const lastGreetBase = curBottomLimit - Math.round(gSz * 0.22) - gStroke;
+                    const topGreetBase = lastGreetBase - (gLines.length - 1) * gLh;
+                    for (let idx = 0; idx < gLines.length; idx++) {
+                        drawCrispText(ctx, gLines[idx], W / 2, topGreetBase + idx * gLh, '#ffffff', DARK_STROKE, gStroke, 9);
                     }
-                    curY -= ((gLines.length - 1) * gLh + gSz + 22);
+                    curBottomLimit = topGreetBase - gSz - gStroke - (itemGap + 4);
                 }
 
-                // 4. Overlay Title (wrapped safely within safeTextW, optional rounded glass/red pill covering all lines, + dark stroke!)
+                // 4. Overlay Title (Ucapan Selamat Natal, safely above curBottomLimit even with pill border!)
                 if (overlayText) {
                     const baseTitleSz = isLandscape ? Math.round(userFontSize * 0.96) : userFontSize;
                     let titleSz = baseTitleSz;
                     ctx.font = `800 ${titleSz}px "${fontFamily}", sans-serif`;
                     let tLines = computeWrappedLines(ctx, overlayText, safeTextW - 60, 2);
-                    // Ensure longest wrapped line never overflows safeTextW - 60
                     const longestW = Math.max(...tLines.map(l => ctx.measureText(l).width));
                     if (longestW > safeTextW - 60) {
                         titleSz = fitFontSize(ctx, tLines.reduce((a, b) => a.length > b.length ? a : b, ''), baseTitleSz, 30, '800', fontFamily, safeTextW - 60);
                         tLines = computeWrappedLines(ctx, overlayText, safeTextW - 60, 2);
                     }
                     const tLh = Math.round(titleSz * 1.18);
-                    const totalBlockH = (tLines.length - 1) * tLh + titleSz;
+                    const hasPill = !textStyle.endsWith('_clean');
+                    const titleStrokeW = hasPill
+                        ? Math.max(6, Math.round(titleSz * 0.14))
+                        : Math.max(10, Math.round(titleSz * 0.24));
+                    const padTop = hasPill ? 16 : titleStrokeW;
+                    const padBottom = hasPill ? 24 : (Math.round(titleSz * 0.24) + titleStrokeW);
 
                     let bottomLineY;
                     if (editorState.textPos === 'top') {
@@ -2644,19 +2662,20 @@
                     } else if (editorState.textPos === 'center') {
                         bottomLineY = H * 0.50 + ((tLines.length - 1) * tLh) / 2;
                     } else {
-                        bottomLineY = curY;
+                        bottomLineY = curBottomLimit - padBottom;
                     }
 
                     const topLineY = bottomLineY - (tLines.length - 1) * tLh;
 
-                    if (!textStyle.endsWith('_clean')) {
+                    if (hasPill) {
                         const maxLineW = Math.max(...tLines.map(l => ctx.measureText(l).width));
                         const boxW = Math.min(safeTextW, maxLineW + 76);
-                        const boxTop = topLineY - titleSz - 10;
-                        const boxH = totalBlockH + 34;
+                        const boxTop = topLineY - titleSz - padTop;
+                        const boxBottom = bottomLineY + padBottom;
+                        const boxH = boxBottom - boxTop;
                         ctx.save();
-                        ctx.fillStyle = textStyle === 'red_gold' ? 'rgba(165, 22, 28, 0.9)' : 'rgba(4, 20, 13, 0.84)';
-                        ctx.strokeStyle = 'rgba(245, 208, 118, 0.88)';
+                        ctx.fillStyle = textStyle === 'red_gold' ? 'rgba(165, 22, 28, 0.92)' : 'rgba(4, 20, 13, 0.86)';
+                        ctx.strokeStyle = 'rgba(245, 208, 118, 0.9)';
                         ctx.lineWidth = 3;
                         ctx.beginPath();
                         ctx.roundRect(W / 2 - boxW / 2, boxTop, boxW, boxH, 22);
@@ -2666,9 +2685,6 @@
                     }
 
                     const titleFill = textStyle.startsWith('gold') ? '#fde047' : '#ffffff';
-                    const titleStrokeW = textStyle.endsWith('_clean')
-                        ? Math.max(10, Math.round(titleSz * 0.24))
-                        : Math.max(6, Math.round(titleSz * 0.14));
                     for (let idx = 0; idx < tLines.length; idx++) {
                         drawCrispText(ctx, tLines[idx], W / 2, topLineY + idx * tLh, titleFill, DARK_STROKE, titleStrokeW, 12);
                     }
