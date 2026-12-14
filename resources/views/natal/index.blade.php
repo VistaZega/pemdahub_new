@@ -655,7 +655,7 @@
 
                         <div class="flex items-center gap-2 text-[10px] font-bold text-slate-200 px-0.5">
                             <span class="shrink-0">Ukuran</span>
-                            <input type="range" id="ctrlFontSize" min="28" max="68" step="2" value="44" oninput="updateEditor()" class="w-full accent-amber-400">
+                            <input type="range" id="ctrlFontSize" min="36" max="76" step="2" value="54" oninput="updateEditor()" class="w-full accent-amber-400">
                         </div>
 
                         <textarea id="ctrlGreeting" rows="2" maxlength="500" oninput="updateEditor()"
@@ -2072,22 +2072,79 @@
             }
         }
 
-        function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
-            const words = (text || '').split(/\s+/).filter(Boolean);
+        function breakLongToken(ctx, word, maxWidth) {
+            if (ctx.measureText(word).width <= maxWidth) return [word];
+            const chunks = [];
+            let cur = '';
+            for (const ch of word) {
+                if (ctx.measureText(cur + ch).width > maxWidth && cur) {
+                    chunks.push(cur);
+                    cur = ch;
+                } else {
+                    cur += ch;
+                }
+            }
+            if (cur) chunks.push(cur);
+            return chunks;
+        }
+
+        function computeWrappedLines(ctx, text, maxWidth, maxLines = 3) {
+            const rawWords = (text || '').split(/\s+/).filter(Boolean);
+            const words = [];
+            for (const w of rawWords) {
+                words.push(...breakLongToken(ctx, w, maxWidth));
+            }
             const lines = [];
             let current = '';
-            for (const word of words) {
+            for (let i = 0; i < words.length; i++) {
+                const word = words[i];
                 const test = current ? current + ' ' + word : word;
                 if (ctx.measureText(test).width > maxWidth && current) {
                     lines.push(current);
                     current = word;
-                    if (lines.length >= maxLines) break;
+                    if (lines.length === maxLines - 1) {
+                        let rest = [current, ...words.slice(i + 1)].join(' ');
+                        while (rest.length > 3 && ctx.measureText(rest).width > maxWidth) {
+                            rest = rest.slice(0, -4).trimEnd() + '...';
+                        }
+                        lines.push(rest);
+                        current = '';
+                        break;
+                    }
                 } else {
                     current = test;
                 }
             }
             if (current && lines.length < maxLines) lines.push(current);
-            lines.forEach((line, idx) => ctx.fillText(line, x, y + idx * lineHeight));
+            return lines;
+        }
+
+        function fitFontSize(ctx, text, baseSize, minSize, weight, family, maxWidth) {
+            let sz = baseSize;
+            while (sz > minSize) {
+                ctx.font = `${weight} ${sz}px "${family}", sans-serif`;
+                if (ctx.measureText(text).width <= maxWidth) break;
+                sz -= 2;
+            }
+            ctx.font = `${weight} ${sz}px "${family}", sans-serif`;
+            return sz;
+        }
+
+        function drawCrispText(ctx, text, x, y, fillColor, strokeColor, strokeWidth, shadowBlur = 8) {
+            ctx.save();
+            ctx.lineJoin = 'round';
+            ctx.miterLimit = 2;
+            if (strokeWidth > 0 && strokeColor) {
+                ctx.lineWidth = strokeWidth;
+                ctx.strokeStyle = strokeColor;
+                ctx.shadowColor = 'rgba(0,0,0,0.72)';
+                ctx.shadowBlur = shadowBlur;
+                ctx.strokeText(text, x, y);
+            }
+            ctx.shadowBlur = shadowBlur > 0 ? Math.min(5, shadowBlur) : 0;
+            ctx.fillStyle = fillColor;
+            ctx.fillText(text, x, y);
+            ctx.restore();
         }
 
         function renderCanvas() {
@@ -2130,11 +2187,12 @@
             // 2. Photo Viewport & Studio Card Geometry
             let px = 0, py = 0, pw = W, ph = H;
             let clipRadius = 0;
+            let cardMetrics = null;
             if (isLightCard) {
-                const cm = isLandscape ? 120 : 68;
-                const ct = isStory ? 156 : (isLandscape ? 82 : 76);
+                const cm = isLandscape ? 120 : 60;
+                const ct = isStory ? 104 : (isLandscape ? 76 : 78);
                 const cw = W - cm * 2;
-                const ch = isStory ? 1580 : (isLandscape ? 920 : 945);
+                const ch = isStory ? 1756 : (isLandscape ? 970 : 972);
                 ctx.save();
                 ctx.shadowColor = 'rgba(0,0,0,0.52)';
                 ctx.shadowBlur = 46;
@@ -2145,7 +2203,6 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Gold foil inner border around ivory polaroid card
                 ctx.save();
                 ctx.strokeStyle = 'rgba(212, 175, 55, 0.72)';
                 ctx.lineWidth = 3;
@@ -2154,54 +2211,59 @@
                 ctx.stroke();
                 ctx.restore();
 
-                px = cm + 38;
-                py = ct + 38;
-                pw = cw - 76;
-                ph = isStory ? 1110 : (isLandscape ? 610 : 620);
+                px = cm + 34;
+                py = ct + 34;
+                pw = cw - 68;
+                ph = isStory ? 1140 : (isLandscape ? 574 : 572);
                 clipRadius = 16;
+                cardMetrics = { cm, ct, cw, ch };
 
-                // Gold festive stamp in bottom-right of white polaroid margin
+                // Stamp in bottom-right corner of Polaroid white footer
                 ctx.save();
-                ctx.strokeStyle = 'rgba(185, 28, 28, 0.45)';
+                ctx.strokeStyle = 'rgba(185, 28, 28, 0.5)';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.arc(cm + cw - 78, ct + ch - 68, 34, 0, Math.PI * 2);
+                ctx.arc(cm + cw - 78, ct + ch - 68, 42, 0, Math.PI * 2);
                 ctx.stroke();
-                ctx.fillStyle = 'rgba(185, 28, 28, 0.72)';
-                ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
+                ctx.fillStyle = 'rgba(185, 28, 28, 0.82)';
+                ctx.font = '900 16px "Plus Jakarta Sans", sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText('17 DES', cm + cw - 78, ct + ch - 70);
-                ctx.fillText('2026', cm + cw - 78, ct + ch - 54);
+                ctx.fillText('2026', cm + cw - 78, ct + ch - 50);
                 ctx.restore();
             } else if (isFilmStrip) {
-                const marginX = isLandscape ? 86 : 94;
-                const marginY = isLandscape ? 94 : 88;
+                const marginX = isLandscape ? 88 : 96;
+                const marginY = isLandscape ? 94 : 96;
                 px = marginX;
                 py = marginY;
                 pw = W - marginX * 2;
                 ph = H - marginY * 2;
                 clipRadius = 14;
 
-                // Perforated cinema film sprocket holes
                 ctx.save();
                 ctx.fillStyle = '#e5e7eb';
                 if (isLandscape) {
                     for (let hx = 56; hx < W - 64; hx += 68) {
-                        ctx.beginPath(); ctx.roundRect(hx, 26, 36, 40, 8); ctx.fill();
-                        ctx.beginPath(); ctx.roundRect(hx, H - 66, 36, 40, 8); ctx.fill();
+                        ctx.beginPath(); ctx.roundRect(hx, 24, 34, 38, 8); ctx.fill();
+                        ctx.beginPath(); ctx.roundRect(hx, H - 62, 34, 38, 8); ctx.fill();
                     }
+                    ctx.textAlign = 'center';
+                    fitFontSize(ctx, 'PORTRA 400 • PEMBDA NIAS • 17 DEC 2026', 22, 16, '800', 'monospace', W - 260);
+                    drawCrispText(ctx, 'PORTRA 400 • PEMBDA NIAS • 17 DEC 2026', W / 2, H - 24, '#fbbf24', 'rgba(0,0,0,0.9)', 5, 4);
                 } else {
                     for (let hy = 52; hy < H - 60; hy += 74) {
                         ctx.beginPath(); ctx.roundRect(24, hy, 42, 42, 8); ctx.fill();
                         ctx.beginPath(); ctx.roundRect(W - 66, hy, 42, 42, 8); ctx.fill();
                     }
-                    ctx.fillStyle = '#fbbf24';
-                    ctx.font = '800 18px monospace';
                     ctx.textAlign = 'center';
-                    ctx.fillText('PORTRA 400  •  PEMBDA NIAS  •  17 DEC 2026  •  FRAME 17A', W / 2, 54);
-                    ctx.fillText('★  NATAL KELUARGA BESAR PEMBDA  •  #SNAPHADIR2026  ★', W / 2, H - 34);
+                    const topFilm = 'PORTRA 400 • PEMBDA NIAS • 17 DEC 2026';
+                    const botFilm = '★ NATAL KELUARGA BESAR PEMBDA • #SNAPHADIR2026 ★';
+                    fitFontSize(ctx, topFilm, 23, 16, '800', 'monospace', W - 220);
+                    drawCrispText(ctx, topFilm, W / 2, 58, '#fbbf24', 'rgba(0,0,0,0.9)', 5, 4);
+                    fitFontSize(ctx, botFilm, 22, 15, '800', 'monospace', W - 220);
+                    drawCrispText(ctx, botFilm, W / 2, H - 36, '#fbbf24', 'rgba(0,0,0,0.9)', 5, 4);
                 }
-                ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
                 ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.roundRect(px - 4, py - 4, pw + 8, ph + 8, clipRadius + 2);
@@ -2343,11 +2405,12 @@
             }
 
             if (!isLightCard) {
-                const scrim = ctx.createLinearGradient(0, py + ph * 0.56, 0, py + ph);
+                const scrim = ctx.createLinearGradient(0, py + ph * 0.48, 0, py + ph);
                 scrim.addColorStop(0, 'rgba(0,0,0,0)');
-                scrim.addColorStop(1, 'rgba(8, 12, 10, 0.86)');
+                scrim.addColorStop(0.55, 'rgba(5, 14, 10, 0.48)');
+                scrim.addColorStop(1, 'rgba(4, 12, 9, 0.92)');
                 ctx.fillStyle = scrim;
-                ctx.fillRect(px, py + ph * 0.56, pw, ph * 0.44);
+                ctx.fillRect(px, py + ph * 0.48, pw, ph * 0.52);
             }
             ctx.restore();
 
@@ -2361,45 +2424,42 @@
                 }
             }
 
-            // 5B. Vogue Editorial Gold Cover Frame & Masthead
+            // 5B. Vogue Editorial Gold Cover Frame & Masthead (High-Contrast Stroke + Crisp Fit)
             if (isVogueCover) {
                 ctx.save();
-                ctx.strokeStyle = 'rgba(245, 208, 118, 0.92)';
+                ctx.strokeStyle = 'rgba(245, 208, 118, 0.94)';
                 ctx.lineWidth = 4;
                 ctx.beginPath(); ctx.roundRect(24, 24, W - 48, H - 48, 22); ctx.stroke();
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.roundRect(36, 36, W - 72, H - 72, 16); ctx.stroke();
 
-                const topScrim = ctx.createLinearGradient(0, 0, 0, isLandscape ? 250 : 300);
-                topScrim.addColorStop(0, 'rgba(4, 18, 12, 0.72)');
-                topScrim.addColorStop(1, 'rgba(4, 18, 12, 0)');
+                const topScrim = ctx.createLinearGradient(0, 0, 0, isLandscape ? 270 : 320);
+                topScrim.addColorStop(0, 'rgba(3, 16, 10, 0.82)');
+                topScrim.addColorStop(1, 'rgba(3, 16, 10, 0)');
                 ctx.fillStyle = topScrim;
-                ctx.fillRect(24, 24, W - 48, isLandscape ? 230 : 280);
+                ctx.fillRect(24, 24, W - 48, isLandscape ? 250 : 300);
 
-                ctx.fillStyle = '#fde68a';
-                ctx.font = `900 ${isLandscape ? 64 : 78}px "Cinzel", serif`;
                 ctx.textAlign = 'center';
-                ctx.shadowColor = 'rgba(0,0,0,0.65)';
-                ctx.shadowBlur = 16;
-                ctx.fillText('NATAL PEMBDA', W / 2, isLandscape ? 128 : 150);
+                fitFontSize(ctx, 'NATAL PEMBDA', isLandscape ? 78 : 92, 54, '900', 'Cinzel', W - 120);
+                drawCrispText(ctx, 'NATAL PEMBDA', W / 2, isLandscape ? 124 : 146, '#fde68a', 'rgba(4, 16, 10, 0.94)', 11, 14);
 
-                ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-                ctx.fillStyle = '#fef3c7';
-                ctx.fillText('THE JOY OF CHRISTMAS  •  YAYASAN PERGURUAN PEMBDA NIAS', W / 2, isLandscape ? 162 : 186);
+                const vogueSub = 'THE JOY OF CHRISTMAS • YAYASAN PERGURUAN PEMBDA NIAS';
+                fitFontSize(ctx, vogueSub, isLandscape ? 22 : 21, 15, '800', 'Plus Jakarta Sans', W - 120);
+                drawCrispText(ctx, vogueSub, W / 2, isLandscape ? 162 : 186, '#fef3c7', 'rgba(4, 16, 10, 0.94)', 7, 8);
 
-                // Editorial Issue Pill on Left
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = 'rgba(185, 28, 28, 0.9)';
-                ctx.beginPath(); ctx.roundRect(54, isLandscape ? 182 : 206, 210, 32, 16); ctx.fill();
+                ctx.fillStyle = 'rgba(185, 28, 28, 0.94)';
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.roundRect(54, isLandscape ? 184 : 206, 232, 38, 19); ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#fef08a';
-                ctx.font = '800 14px "Plus Jakarta Sans", sans-serif';
+                ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
                 ctx.textAlign = 'left';
-                ctx.fillText('EDISI 17 DES 2026', 74, isLandscape ? 203 : 227);
+                ctx.fillText('EDISI 17 DES 2026', 76, isLandscape ? 209 : 231);
                 ctx.restore();
             }
 
-            // 6. Smart Non-Colliding Yayasan Brand Pill (compact, never obscures top garlands/bows)
+            // 6. Smart Non-Colliding Yayasan Brand Pill (Larger, High Contrast & Always Inside Bounds)
             const TOP_HEAVY_FRAMES = [
                 'real_01_fairy_lights', 'real_03_golden_baubles', 'real_04_garland_arch',
                 'real_05_velvet_bow_holly', 'real_08_winter_roses', 'real_10_gold_stars_pine',
@@ -2408,38 +2468,37 @@
             const isTopHeavy = TOP_HEAVY_FRAMES.includes(f);
             if (!isVogueCover && !isFilmStrip) {
                 ctx.save();
-                const pillW = isLandscape ? 430 : 470;
-                const pillH = 44;
+                const pillW = Math.min(W - 96, isLandscape ? 580 : 600);
+                const pillH = 52;
                 let pillX = W / 2 - pillW / 2;
                 let pillY;
                 if (isLightCard) {
-                    pillY = isLandscape ? 22 : (isStory ? 84 : 18);
+                    pillY = isLandscape ? 14 : (isStory ? 34 : 14);
                 } else if (isTopHeavy) {
-                    // Place compact crest cleanly in bottom-center crest slot so top ornaments shine 100% clear
-                    pillY = H - (isStory ? 66 : 56);
+                    pillY = H - (isStory ? 68 : 60);
                 } else if (isLandscape) {
                     pillX = 48;
-                    pillY = 40;
+                    pillY = 34;
                 } else {
-                    pillY = f === 'studio_frosted_glass' ? 50 : 42;
+                    pillY = f === 'studio_frosted_glass' ? 50 : 38;
                 }
 
-                ctx.fillStyle = 'rgba(4, 22, 14, 0.78)';
-                ctx.strokeStyle = 'rgba(245, 208, 118, 0.8)';
-                ctx.lineWidth = 2;
+                ctx.fillStyle = 'rgba(3, 18, 11, 0.88)';
+                ctx.strokeStyle = 'rgba(245, 208, 118, 0.9)';
+                ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.roundRect(pillX, pillY, pillW, pillH, 22);
+                ctx.roundRect(pillX, pillY, pillW, pillH, 26);
                 ctx.fill();
                 ctx.stroke();
 
-                if (logoImgObj) ctx.drawImage(logoImgObj, pillX + 9, pillY + 6, 32, 32);
-                ctx.fillStyle = '#fde68a';
-                ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
+                const logoSz = 38;
+                if (logoImgObj) ctx.drawImage(logoImgObj, pillX + 10, pillY + 7, logoSz, logoSz);
+                const pillTextMaxW = pillW - 72;
                 ctx.textAlign = 'left';
-                ctx.fillText('YAYASAN PERGURUAN PEMBDA NIAS', pillX + 50, pillY + 20);
-                ctx.fillStyle = '#e2e8f0';
-                ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-                ctx.fillText('NATAL KELUARGA BESAR • 17 DES 2026', pillX + 50, pillY + 36);
+                fitFontSize(ctx, 'YAYASAN PERGURUAN PEMBDA NIAS', 20, 14, '800', 'Plus Jakarta Sans', pillTextMaxW);
+                drawCrispText(ctx, 'YAYASAN PERGURUAN PEMBDA NIAS', pillX + 56, pillY + 24, '#fde68a', 'rgba(3,18,11,0.9)', 3, 2);
+                fitFontSize(ctx, 'NATAL KELUARGA BESAR • 17 DES 2026', 15, 11, '700', 'Plus Jakarta Sans', pillTextMaxW);
+                drawCrispText(ctx, 'NATAL KELUARGA BESAR • 17 DES 2026', pillX + 56, pillY + 43, '#f1f5f9', 'rgba(3,18,11,0.9)', 2.5, 2);
                 ctx.restore();
             }
 
@@ -2452,47 +2511,11 @@
             if (editorState.opts.sticker_santa) ctx.fillText('🎅', W - 110, isStory ? 295 : 280);
             ctx.restore();
 
-            // 8. Overlay Text
+            // 8 & 9. High-Contrast, Legible Typography with Safe Margins & Dynamic Collision-Free Stacking
             const overlayText = (document.getElementById('ctrlOverlayText').value || '').trim();
             const fontFamily = document.getElementById('ctrlFont').value;
             const textStyle = document.getElementById('ctrlTextStyle').value;
-            const fontSize = parseInt(document.getElementById('ctrlFontSize').value || '44', 10);
-
-            if (overlayText) {
-                ctx.save();
-                ctx.font = `700 ${fontSize}px "${fontFamily}", sans-serif`;
-                ctx.textAlign = 'center';
-                let ty;
-                const bottomShift = isTopHeavy ? (isStory ? 34 : 26) : (isFilmStrip ? 42 : 0);
-                if (isLightCard) {
-                    ty = py + ph + (isStory ? 84 : 58);
-                } else if (editorState.textPos === 'top') {
-                    ty = isVogueCover ? (isLandscape ? 235 : 275) : (isTopHeavy ? (isStory ? 310 : 250) : 210);
-                } else if (editorState.textPos === 'center') {
-                    ty = H * 0.52;
-                } else {
-                    ty = (isStory ? H - 355 : H - 240) - bottomShift;
-                }
-
-                if (!isLightCard && !textStyle.endsWith('_clean')) {
-                    const boxW = Math.min(W - 160, ctx.measureText(overlayText).width + 84);
-                    ctx.fillStyle = textStyle === 'red_gold' ? 'rgba(185, 28, 28, 0.88)' : 'rgba(6, 26, 17, 0.76)';
-                    ctx.strokeStyle = 'rgba(245, 208, 118, 0.8)';
-                    ctx.lineWidth = 2.5;
-                    ctx.beginPath();
-                    ctx.roundRect(W / 2 - boxW / 2, ty - fontSize - 6, boxW, fontSize + 34, 20);
-                    ctx.fill();
-                    ctx.stroke();
-                }
-
-                ctx.fillStyle = isLightCard ? '#991b1b' : (textStyle.startsWith('gold') ? '#fde047' : '#ffffff');
-                ctx.shadowColor = isLightCard ? 'transparent' : 'rgba(0,0,0,0.65)';
-                ctx.shadowBlur = 12;
-                ctx.fillText(overlayText, W / 2, ty, W - 200);
-                ctx.restore();
-            }
-
-            // 9. Greeting & Member Names
+            const userFontSize = parseInt(document.getElementById('ctrlFontSize').value || '54', 10);
             const greeting = (document.getElementById('ctrlGreeting').value || '').trim();
             const memberNames = selectedMembers.length
                 ? (selectedMembers.length <= 3
@@ -2501,30 +2524,157 @@
                 : 'Keluarga Besar Pembda Nias';
             const unitBadgeText = selectedMembers[0]?.school_name || 'Yayasan Perguruan Pembda Nias';
 
-            ctx.save();
-            ctx.textAlign = 'center';
-            const bottomShiftFooter = isTopHeavy ? (isStory ? 34 : 26) : (isFilmStrip ? 42 : 0);
-            const footerBaseY = isLightCard
-                ? (py + ph + (isStory ? 148 : 108))
-                : ((isStory ? H - 262 : H - 170) - bottomShiftFooter);
-            if (greeting) {
-                ctx.fillStyle = isLightCard ? '#334155' : '#f1f5f9';
-                ctx.font = 'italic 600 24px "Plus Jakarta Sans", sans-serif';
-                drawWrappedText(ctx, `"${greeting}"`, W / 2, footerBaseY, W - 240, 32, isStory ? 3 : 2);
-            }
-            const nameY = isLightCard
-                ? (py + ph + (isStory ? 286 : 194))
-                : ((isStory ? H - 122 : H - 72) - bottomShiftFooter);
-            ctx.fillStyle = isLightCard ? '#0f172a' : '#fde68a';
-            ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText(memberNames, W / 2, nameY, W - 240);
+            const DARK_STROKE = 'rgba(3, 14, 9, 0.94)';
+            const LIGHT_HALO = 'rgba(255, 253, 248, 0.95)';
 
-            if (editorState.opts.show_unit_badge) {
-                ctx.fillStyle = isLightCard ? '#64748b' : '#cbd5e1';
-                ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-                ctx.fillText(`${unitBadgeText} • #NatalPembdaNias2026`, W / 2, nameY + 30, W - 240);
+            if (isLightCard && cardMetrics) {
+                // Polaroid White Footer Zone (guaranteed inside card bounds, zero stamp collision)
+                const { cm, ct, cw, ch } = cardMetrics;
+                const safePolaroidW = cw - 200;
+                const cardTopFooter = py + ph + 14;
+                const cardBottomFooter = ct + ch - 28;
+                let curY = cardBottomFooter;
+
+                ctx.save();
+                ctx.textAlign = 'center';
+
+                // Unit badge at bottom
+                if (editorState.opts.show_unit_badge) {
+                    const uText = `${unitBadgeText} • #NatalPembdaNias2026`;
+                    const uBase = isStory ? 23 : 20;
+                    fitFontSize(ctx, uText, uBase, 15, '700', 'Plus Jakarta Sans', safePolaroidW);
+                    drawCrispText(ctx, uText, W / 2, curY, '#475569', LIGHT_HALO, 4, 0);
+                    curY -= (isStory ? 38 : 30);
+                }
+
+                // Member names (up to 2 wrapped lines inside safePolaroidW)
+                const nameBase = isStory ? 34 : 28;
+                fitFontSize(ctx, memberNames, nameBase, 22, '800', 'Plus Jakarta Sans', safePolaroidW);
+                const nameLines = computeWrappedLines(ctx, memberNames, safePolaroidW, 2);
+                const nameLh = isStory ? 40 : 32;
+                for (let idx = nameLines.length - 1; idx >= 0; idx--) {
+                    drawCrispText(ctx, nameLines[idx], W / 2, curY - (nameLines.length - 1 - idx) * nameLh, '#0f172a', LIGHT_HALO, 4, 0);
+                }
+                curY -= ((nameLines.length - 1) * nameLh + (isStory ? 48 : 36));
+
+                // Top-anchored title + greeting inside white footer space
+                let topY = cardTopFooter + (isStory ? 54 : 38);
+                if (overlayText) {
+                    const tSize = Math.min(userFontSize, isStory ? 58 : 44);
+                    ctx.font = `800 ${tSize}px "${fontFamily}", sans-serif`;
+                    const tLines = computeWrappedLines(ctx, overlayText, cw - 96, 2);
+                    const tLh = Math.round(tSize * 1.15);
+                    for (let idx = 0; idx < tLines.length; idx++) {
+                        drawCrispText(ctx, tLines[idx], W / 2, topY + idx * tLh, '#991b1b', LIGHT_HALO, 5, 0);
+                    }
+                    topY += tLines.length * tLh + (isStory ? 20 : 12);
+                }
+                if (greeting) {
+                    const gSize = isStory ? 28 : 23;
+                    const gLh = isStory ? 36 : 29;
+                    ctx.font = `italic 600 ${gSize}px "Plus Jakarta Sans", sans-serif`;
+                    const gMaxLines = isStory ? 3 : 2;
+                    const gLines = computeWrappedLines(ctx, `"${greeting}"`, cw - 110, gMaxLines);
+                    const availG = Math.max(0, curY - topY);
+                    const maxFitLines = Math.max(1, Math.min(gLines.length, Math.floor((availG + gLh) / gLh)));
+                    for (let idx = 0; idx < maxFitLines; idx++) {
+                        drawCrispText(ctx, gLines[idx], W / 2, topY + idx * gLh, '#1e293b', LIGHT_HALO, 3, 0);
+                    }
+                }
+                ctx.restore();
+            } else {
+                // Photo Cards: Dynamic Bottom-Up Stack + Thick Contrast Stroke (Readable on ANY shirt/background!)
+                const safeTextW = W - (isFilmStrip ? 250 : 156);
+                const bottomPad = isTopHeavy ? (isStory ? 96 : 86) : (isFilmStrip ? 116 : 44);
+                let curY = H - bottomPad;
+
+                ctx.save();
+                ctx.textAlign = 'center';
+
+                // 1. Unit badge at bottom of stack
+                if (editorState.opts.show_unit_badge) {
+                    const uText = `${unitBadgeText} • #NatalPembdaNias2026`;
+                    const uBase = isStory ? 26 : 23;
+                    const uSz = fitFontSize(ctx, uText, uBase, 16, '700', 'Plus Jakarta Sans', safeTextW);
+                    drawCrispText(ctx, uText, W / 2, curY, '#f8fafc', DARK_STROKE, Math.max(6, Math.round(uSz * 0.25)), 8);
+                    curY -= (uSz + 14);
+                }
+
+                // 2. Member names (up to 2 lines, auto-fitted + crisp stroke)
+                const nameBase = isStory ? 38 : 34;
+                const nameSz = fitFontSize(ctx, memberNames, nameBase, 24, '800', 'Plus Jakarta Sans', safeTextW);
+                const nameLines = computeWrappedLines(ctx, memberNames, safeTextW, 2);
+                const nameLh = Math.round(nameSz * 1.18);
+                for (let idx = nameLines.length - 1; idx >= 0; idx--) {
+                    drawCrispText(ctx, nameLines[idx], W / 2, curY - (nameLines.length - 1 - idx) * nameLh, '#fde68a', DARK_STROKE, Math.max(8, Math.round(nameSz * 0.24)), 10);
+                }
+                curY -= ((nameLines.length - 1) * nameLh + nameSz + 16);
+
+                // 3. Greeting (bold-italic 600, readable 32px/28px, dark stroke)
+                if (greeting) {
+                    const gSz = isStory ? 32 : 28;
+                    const gLh = Math.round(gSz * 1.24);
+                    ctx.font = `italic 600 ${gSz}px "Plus Jakarta Sans", sans-serif`;
+                    const gLines = computeWrappedLines(ctx, `"${greeting}"`, safeTextW, isStory ? 3 : 2);
+                    for (let idx = gLines.length - 1; idx >= 0; idx--) {
+                        drawCrispText(ctx, gLines[idx], W / 2, curY - (gLines.length - 1 - idx) * gLh, '#ffffff', DARK_STROKE, 7, 9);
+                    }
+                    curY -= ((gLines.length - 1) * gLh + gSz + 22);
+                }
+
+                // 4. Overlay Title (wrapped safely within safeTextW, optional rounded glass/red pill covering all lines, + dark stroke!)
+                if (overlayText) {
+                    const baseTitleSz = isLandscape ? Math.round(userFontSize * 0.96) : userFontSize;
+                    let titleSz = baseTitleSz;
+                    ctx.font = `800 ${titleSz}px "${fontFamily}", sans-serif`;
+                    let tLines = computeWrappedLines(ctx, overlayText, safeTextW - 60, 2);
+                    // Ensure longest wrapped line never overflows safeTextW - 60
+                    const longestW = Math.max(...tLines.map(l => ctx.measureText(l).width));
+                    if (longestW > safeTextW - 60) {
+                        titleSz = fitFontSize(ctx, tLines.reduce((a, b) => a.length > b.length ? a : b, ''), baseTitleSz, 30, '800', fontFamily, safeTextW - 60);
+                        tLines = computeWrappedLines(ctx, overlayText, safeTextW - 60, 2);
+                    }
+                    const tLh = Math.round(titleSz * 1.18);
+                    const totalBlockH = (tLines.length - 1) * tLh + titleSz;
+
+                    let bottomLineY;
+                    if (editorState.textPos === 'top') {
+                        const topStart = isVogueCover ? (isLandscape ? 275 : 310) : (isTopHeavy ? (isStory ? 330 : 260) : (isFilmStrip ? 168 : 185));
+                        bottomLineY = topStart + (tLines.length - 1) * tLh;
+                    } else if (editorState.textPos === 'center') {
+                        bottomLineY = H * 0.50 + ((tLines.length - 1) * tLh) / 2;
+                    } else {
+                        bottomLineY = curY;
+                    }
+
+                    const topLineY = bottomLineY - (tLines.length - 1) * tLh;
+
+                    if (!textStyle.endsWith('_clean')) {
+                        const maxLineW = Math.max(...tLines.map(l => ctx.measureText(l).width));
+                        const boxW = Math.min(safeTextW, maxLineW + 76);
+                        const boxTop = topLineY - titleSz - 10;
+                        const boxH = totalBlockH + 34;
+                        ctx.save();
+                        ctx.fillStyle = textStyle === 'red_gold' ? 'rgba(165, 22, 28, 0.9)' : 'rgba(4, 20, 13, 0.84)';
+                        ctx.strokeStyle = 'rgba(245, 208, 118, 0.88)';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.roundRect(W / 2 - boxW / 2, boxTop, boxW, boxH, 22);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    const titleFill = textStyle.startsWith('gold') ? '#fde047' : '#ffffff';
+                    const titleStrokeW = textStyle.endsWith('_clean')
+                        ? Math.max(10, Math.round(titleSz * 0.24))
+                        : Math.max(6, Math.round(titleSz * 0.14));
+                    for (let idx = 0; idx < tLines.length; idx++) {
+                        drawCrispText(ctx, tLines[idx], W / 2, topLineY + idx * tLh, titleFill, DARK_STROKE, titleStrokeW, 12);
+                    }
+                }
+                ctx.restore();
             }
-            ctx.restore();
             ctx.restore(); // restore SCALE
         }
 
