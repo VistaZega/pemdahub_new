@@ -587,17 +587,17 @@
                         </button>
                     </div>
 
-                    {{-- DOCK PANEL 1: FRAME (8 LUCU & POP + 10 REALISTIS + 10 VEKTOR) --}}
+                    {{-- DOCK PANEL 1: FRAME (6 STUDIO + 8 REALISTIS MEWAH + 6 POP GEMAS) --}}
                     <div id="dock-frame" class="dock-panel space-y-1.5">
                         <div class="flex items-center justify-between gap-1.5">
                             <div class="flex items-center gap-1 text-[10px] font-bold overflow-x-auto hide-scrollbar">
-                                <button type="button" onclick="setFrameGroup('all')" id="fgBtn-all" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 chip-active">Semua (28)</button>
-                                <button type="button" onclick="setFrameGroup('pop')" id="fgBtn-pop" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-[#f5d076]">Lucu &amp; Pop (8)</button>
-                                <button type="button" onclick="setFrameGroup('real')" id="fgBtn-real" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-slate-200">Realistis (10)</button>
-                                <button type="button" onclick="setFrameGroup('vector')" id="fgBtn-vector" class="shrink-0 px-2 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-slate-200">Vektor (10)</button>
+                                <button type="button" onclick="setFrameGroup('all')" id="fgBtn-all" class="shrink-0 px-2.5 py-0.5 rounded-lg border border-slate-300/20 chip-active">Semua (20)</button>
+                                <button type="button" onclick="setFrameGroup('studio')" id="fgBtn-studio" class="shrink-0 px-2.5 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-[#f5d076]">✨ Studio (6)</button>
+                                <button type="button" onclick="setFrameGroup('real')" id="fgBtn-real" class="shrink-0 px-2.5 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-slate-200">🎄 Realistis (8)</button>
+                                <button type="button" onclick="setFrameGroup('pop')" id="fgBtn-pop" class="shrink-0 px-2.5 py-0.5 rounded-lg border border-slate-300/20 bg-[#041d12] text-slate-200">🎀 Pop Gemas (6)</button>
                             </div>
                         </div>
-                        <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="frameStrip"></div>
+                        <div class="flex gap-2 overflow-x-auto hide-scrollbar py-1 px-0.5" id="frameStrip"></div>
                         <div class="grid grid-cols-3 gap-2 px-1 text-[10px] font-bold text-slate-200">
                             <label class="flex items-center gap-1.5"><span>Zoom</span><input type="range" id="ctrlZoom" min="1" max="2.2" step="0.05" value="1" oninput="updateEditor()" class="w-full accent-amber-400"></label>
                             <label class="flex items-center gap-1.5"><span>X</span><input type="range" id="ctrlOffsetX" min="-50" max="50" step="1" value="0" oninput="updateEditor()" class="w-full accent-amber-400"></label>
@@ -618,7 +618,7 @@
                     <div id="dock-effect" class="dock-panel hidden space-y-1.5">
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="effectStrip"></div>
                         <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-                            <button type="button" onclick="toggleOpt('sticker_star')" id="opt-sticker_star" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold chip-active">⭐ Bintang</button>
+                            <button type="button" onclick="toggleOpt('sticker_star')" id="opt-sticker_star" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold bg-[#041d12] text-slate-200">⭐ Bintang</button>
                             <button type="button" onclick="toggleOpt('sticker_tree')" id="opt-sticker_tree" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold bg-[#041d12] text-slate-200">🎄 Pohon</button>
                             <button type="button" onclick="toggleOpt('sticker_santa')" id="opt-sticker_santa" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold bg-[#041d12] text-slate-200">🎅 Santa</button>
                             <button type="button" onclick="toggleOpt('show_unit_badge')" id="opt-show_unit_badge" class="shrink-0 px-2.5 py-1 rounded-lg border border-slate-300/20 text-[10px] font-bold chip-active">🏫 Badge Unit</button>
@@ -1055,43 +1055,65 @@
             gallery: @js(route('natal.api.gallery')),
         };
 
-        // ====== RICH SNAP HADIR CATALOG: 8 LUCU/POP + 10 REALISTIS + 10 VEKTOR (+ POLOS), 14 FILTERS, 12 EFFECTS ======
+        // ====== UPGRADED STUDIO-GRADE CATALOG: 6 STUDIO + 8 REALISTIS + 6 POP GEMAS (+ POLOS), 17 FILTERS, 12 EFFECTS ======
         const FRAME_BASE_URL = @js(asset('images/natal_frames'));
-        const FRAME_ASSET_VER = '20261209r5';
+        const FRAME_ASSET_VER = '20261215u1';
         const FRAMES = [
-            { id: 'none',                       group: 'all',    label: '📷 Polos (Tanpa Frame)',       img: null },
-            // 8 Model Kekinian, Lucu & Pose-Inspiring (Ultra-lightweight SVG ~3KB)
-            { id: 'pop_01_santa_beanie',        group: 'pop',    label: '🎅 Topi Santa Gemas',          img: 'pop_01_santa_beanie.svg' },
-            { id: 'pop_02_rudolph_antlers',     group: 'pop',    label: '🦌 Tanduk Rusa Gemas',         img: 'pop_02_rudolph_antlers.svg' },
-            { id: 'pop_03_kawaii_snowman',      group: 'pop',    label: '⛄ Snowman & Pinguin',         img: 'pop_03_kawaii_snowman.svg' },
-            { id: 'pop_04_instax_y2k',          group: 'pop',    label: '📸 Instax Natal Y2K',          img: 'pop_04_instax_y2k.svg' },
-            { id: 'pop_05_gingerbread_sweet',   group: 'pop',    label: '🍪 Kue Jahe Manis',            img: 'pop_05_gingerbread_sweet.svg' },
-            { id: 'pop_06_neon_christmas',      group: 'pop',    label: '⚡ Neon Disco Natal',          img: 'pop_06_neon_christmas.svg' },
-            { id: 'pop_07_angel_halo',          group: 'pop',    label: '😇 Halo Malaikat',             img: 'pop_07_angel_halo.svg' },
-            { id: 'pop_08_comic_party',         group: 'pop',    label: '💥 Komik Pop Natal',           img: 'pop_08_comic_party.svg' },
-            // 10 Model Realistis (Slim borders, >=82% open photo area)
-            { id: 'real_01_fairy_lights',       group: 'real',   label: '✨ Lampu Peri Emas',           img: 'real_01_fairy_lights.webp' },
-            { id: 'real_02_poinsettia_corners', group: 'real',   label: '🌺 Poinsettia 2 Sudut',        img: 'real_02_poinsettia_corners.webp' },
-            { id: 'real_03_golden_baubles',     group: 'real',   label: '🎄 Ornamen Emas & Ruby',       img: 'real_03_golden_baubles.webp' },
-            { id: 'real_04_garland_arch',       group: 'real',   label: '💡 Rangkai Lampu Cemara',      img: 'real_04_garland_arch.webp' },
-            { id: 'real_05_velvet_bow_holly',   group: 'real',   label: '🎀 Pita Beludru & Holly',      img: 'real_05_velvet_bow_holly.webp' },
-            { id: 'real_06_crystal_winter',     group: 'real',   label: '❄️ Kristal & Eucalyptus',      img: 'real_06_crystal_winter.webp' },
-            { id: 'real_07_candy_bells',        group: 'real',   label: '🍬 Permen & Lonceng Sudut',    img: 'real_07_candy_bells.webp' },
-            { id: 'real_08_winter_roses',       group: 'real',   label: '🤍 Mawar Putih & Pinus',       img: 'real_08_winter_roses.webp' },
-            { id: 'real_09_poinsettia_4corner', group: 'real',   label: '🌹 4 Sudut Bunga Natal',       img: 'real_09_poinsettia_4corner.webp' },
-            { id: 'real_10_gold_stars_pine',    group: 'real',   label: '⭐ Bintang Emas & Pinus',      img: 'real_10_gold_stars_pine.webp' },
-            // 10 Model Vektor SVG (Crisp vector art, slim outer corners/edges)
-            { id: 'vec_01_botanical_poinsettia', group: 'vector', label: '🎨 Vektor Poinsettia',        img: 'vec_01_botanical_poinsettia.svg' },
-            { id: 'vec_02_golden_hanging_stars', group: 'vector', label: '🎨 Vektor Bintang Lonceng',   img: 'vec_02_golden_hanging_stars.svg' },
-            { id: 'vec_03_holly_ribbon_corners', group: 'vector', label: '🎨 Vektor Pita & Holly',      img: 'vec_03_holly_ribbon_corners.svg' },
-            { id: 'vec_04_nordic_snowflakes',    group: 'vector', label: '🎨 Vektor Kristal Nordik',    img: 'vec_04_nordic_snowflakes.svg' },
-            { id: 'vec_05_fairy_lights_swirl',   group: 'vector', label: '🎨 Vektor Lampu Warna',       img: 'vec_05_fairy_lights_swirl.svg' },
-            { id: 'vec_06_pine_cone_garland',    group: 'vector', label: '🎨 Vektor Cemara & Berry',    img: 'vec_06_pine_cone_garland.svg' },
-            { id: 'vec_07_bethlehem_celestial',  group: 'vector', label: '🎨 Vektor Bintang Betlehem',  img: 'vec_07_bethlehem_celestial.svg' },
-            { id: 'vec_08_candy_peppermint',     group: 'vector', label: '🎨 Vektor Permen & Salju',    img: 'vec_08_candy_peppermint.svg' },
-            { id: 'vec_09_art_deco_natal',       group: 'vector', label: '🎨 Vektor Emas Elegan',       img: 'vec_09_art_deco_natal.svg' },
-            { id: 'vec_10_pembda_festive_crest', group: 'vector', label: '🎨 Vektor Pita Pembda',       img: 'vec_10_pembda_festive_crest.svg' },
+            { id: 'none',                       group: 'all',    label: '📷 Polos',                  short: 'Polos',        img: null, thumb: null },
+            // 6 Gaya Studio & Polaroid Paling Favorit (Instagrammable + Editorial Mewah)
+            { id: 'studio_royal_polaroid',      group: 'studio', label: '📸 Royal Polaroid Emas',    short: 'Polaroid',     img: 'studio_royal_polaroid.webp', thumb: 'studio_royal_polaroid.webp' },
+            { id: 'studio_vogue_editorial',     group: 'studio', label: '📖 Majalah Vogue Natal',    short: 'Majalah',      img: null,                         thumb: 'studio_vogue_editorial.webp' },
+            { id: 'studio_frosted_glass',       group: 'studio', label: '❄️ Kaca Es & Perak',        short: 'Kaca Es',      img: 'studio_frosted_glass.webp',  thumb: 'studio_frosted_glass.webp' },
+            { id: 'studio_kodak_film',          group: 'studio', label: '🎞️ Film Strip 2026',        short: 'Film 2026',    img: null,                         thumb: 'studio_kodak_film.webp' },
+            { id: 'studio_emerald_gala',        group: 'studio', label: '👑 Gala Emas Pembda',       short: 'Gala Emas',    img: 'studio_emerald_gala.webp',   thumb: 'studio_emerald_gala.webp' },
+            { id: 'studio_neon_stage',          group: 'studio', label: '⚡ Neon Stage Glow',        short: 'Neon Stage',   img: 'studio_neon_stage.webp',     thumb: 'studio_neon_stage.webp' },
+            // 8 Model Realistis Mewah (Botanical + Ornamen 3D + Bingkai Emas Art-Deco + Bokeh)
+            { id: 'real_03_golden_baubles',     group: 'real',   label: '🎄 Ornamen Emas & Ruby',    short: 'Emas Ruby',    img: 'real_03_golden_baubles.webp',     thumb: 'real_03_golden_baubles.webp' },
+            { id: 'real_04_garland_arch',       group: 'real',   label: '🌿 Lengkung Cemara Lonceng',short: 'Lengkung',     img: 'real_04_garland_arch.webp',       thumb: 'real_04_garland_arch.webp' },
+            { id: 'real_05_velvet_bow_holly',   group: 'real',   label: '🎀 Pita Beludru & Holly',   short: 'Pita Beludru', img: 'real_05_velvet_bow_holly.webp',   thumb: 'real_05_velvet_bow_holly.webp' },
+            { id: 'real_08_winter_roses',       group: 'real',   label: '🤍 Mawar Putih & Pinus',    short: 'Mawar Putih',  img: 'real_08_winter_roses.webp',       thumb: 'real_08_winter_roses.webp' },
+            { id: 'real_01_fairy_lights',       group: 'real',   label: '✨ Lampu Peri & Bokeh',     short: 'Lampu Bokeh',  img: 'real_01_fairy_lights.webp',       thumb: 'real_01_fairy_lights.webp' },
+            { id: 'real_06_crystal_winter',     group: 'real',   label: '❄️ Kristal Eucalyptus',     short: 'Kristal',      img: 'real_06_crystal_winter.webp',     thumb: 'real_06_crystal_winter.webp' },
+            { id: 'real_02_poinsettia_corners', group: 'real',   label: '🌺 Poinsettia 2 Sudut',     short: 'Poinsettia',   img: 'real_02_poinsettia_corners.webp', thumb: 'real_02_poinsettia_corners.webp' },
+            { id: 'real_10_gold_stars_pine',    group: 'real',   label: '⭐ Bintang Emas & Pinus',   short: 'Bintang Emas', img: 'real_10_gold_stars_pine.webp',    thumb: 'real_10_gold_stars_pine.webp' },
+            // 6 Model Pop & Gemas Kekinian (Glossy 3D & Korean Photobooth)
+            { id: 'pop_01_korean_booth',        group: 'pop',    label: '🤍 Korean Self-Studio',     short: 'Korean Booth', img: 'pop_01_korean_booth.webp',    thumb: 'pop_01_korean_booth.webp' },
+            { id: 'pop_04_y2k_coquette',        group: 'pop',    label: '🎀 Y2K Pita Coquette',      short: 'Y2K Pita',     img: 'pop_04_y2k_coquette.webp',    thumb: 'pop_04_y2k_coquette.webp' },
+            { id: 'pop_02_santa_plush',         group: 'pop',    label: '🎅 Santa & Kado 3D',        short: 'Santa 3D',     img: 'pop_02_santa_plush.webp',     thumb: 'pop_02_santa_plush.webp' },
+            { id: 'pop_03_reindeer_sparkle',    group: 'pop',    label: '🦌 Bokeh Hangat Natal',     short: 'Bokeh Hangat', img: 'pop_03_reindeer_sparkle.webp',thumb: 'pop_03_reindeer_sparkle.webp' },
+            { id: 'pop_05_gingerbread_cafe',    group: 'pop',    label: '🍪 Cozy Cafe Natal',        short: 'Cozy Cafe',    img: 'pop_05_gingerbread_cafe.webp',thumb: 'pop_05_gingerbread_cafe.webp' },
+            { id: 'pop_06_angelic_halo',        group: 'pop',    label: '🕊️ Angelic Aura Halo',      short: 'Angelic',      img: 'pop_06_angelic_halo.webp',    thumb: 'pop_06_angelic_halo.webp' },
         ];
+        const LEGACY_FRAME_ALIAS = {
+            retro_polaroid: 'studio_royal_polaroid',
+            magazine_cover: 'studio_vogue_editorial',
+            minimal_classic: 'studio_emerald_gala',
+            pop_01_santa_beanie: 'pop_02_santa_plush',
+            pop_02_rudolph_antlers: 'pop_03_reindeer_sparkle',
+            pop_03_kawaii_snowman: 'pop_01_korean_booth',
+            pop_04_instax_y2k: 'pop_01_korean_booth',
+            pop_05_gingerbread_sweet: 'pop_05_gingerbread_cafe',
+            pop_06_neon_christmas: 'studio_neon_stage',
+            pop_07_angel_halo: 'pop_06_angelic_halo',
+            pop_08_comic_party: 'pop_04_y2k_coquette',
+            real_07_candy_bells: 'pop_05_gingerbread_cafe',
+            real_09_poinsettia_4corner: 'real_02_poinsettia_corners',
+            vec_01_botanical_poinsettia: 'real_02_poinsettia_corners',
+            vec_02_golden_hanging_stars: 'real_03_golden_baubles',
+            vec_03_holly_ribbon_corners: 'real_05_velvet_bow_holly',
+            vec_04_nordic_snowflakes: 'studio_frosted_glass',
+            vec_05_fairy_lights_swirl: 'real_01_fairy_lights',
+            vec_06_pine_cone_garland: 'real_04_garland_arch',
+            vec_07_bethlehem_celestial: 'pop_06_angelic_halo',
+            vec_08_candy_peppermint: 'pop_05_gingerbread_cafe',
+            vec_09_art_deco_natal: 'studio_emerald_gala',
+            vec_10_pembda_festive_crest: 'studio_emerald_gala',
+        };
+        function normalizeFrameId(frameId) {
+            if (!frameId) return 'real_03_golden_baubles';
+            const mapped = LEGACY_FRAME_ALIAS[frameId] || frameId;
+            return FRAMES.some(x => x.id === mapped) ? mapped : 'real_03_golden_baubles';
+        }
         let activeFrameGroup = 'all';
         const frameImgCache = {};
 
@@ -1106,21 +1128,21 @@
 
         function setFrameGroup(grp) {
             activeFrameGroup = grp;
-            ['all', 'pop', 'real', 'vector'].forEach(g => {
+            ['all', 'studio', 'real', 'pop'].forEach(g => {
                 const b = document.getElementById('fgBtn-' + g);
                 if (b) {
-                    b.className = 'shrink-0 px-2 py-0.5 rounded-lg border border-white/15 ' +
-                        (g === grp ? 'chip-active' : (g === 'pop' ? 'bg-[#041d12] text-[#f5d076]' : 'bg-[#041d12] text-slate-200'));
+                    b.className = 'shrink-0 px-2.5 py-0.5 rounded-lg border border-slate-300/20 ' +
+                        (g === grp ? 'chip-active' : (g === 'studio' ? 'bg-[#041d12] text-[#f5d076]' : 'bg-[#041d12] text-slate-200'));
                 }
             });
             renderPresetStrips();
         }
 
         function getOrLoadFrameImage(frameId, ratio = editorState.ratio) {
-            const def = FRAMES.find(x => x.id === frameId);
+            const def = FRAMES.find(x => x.id === normalizeFrameId(frameId));
             if (!def || !def.img) return null;
             const folder = getRatioFolder(ratio);
-            const cacheKey = `${folder}:${frameId}`;
+            const cacheKey = `${folder}:${def.id}`;
             if (frameImgCache[cacheKey]?.complete && frameImgCache[cacheKey].naturalWidth > 0) {
                 return frameImgCache[cacheKey];
             }
@@ -1135,14 +1157,17 @@
         }
 
         const FILTERS = [
+            { id: 'beauty_soft',     label: '✨ Beauty Glow' },
+            { id: 'golden_natal',    label: '🌟 Golden Studio' },
+            { id: 'clean_hd',        label: '💎 Clean Bright' },
             { id: 'original',        label: 'Original' },
             { id: 'bright_cheerful', label: '☀️ Bright Cheerful' },
-            { id: 'warm_glow',       label: '✨ Warm Glow' },
+            { id: 'warm_glow',       label: '🔥 Warm Glow' },
             { id: 'festive_crisp',   label: '🎄 Festive Crisp' },
             { id: 'snowy_soft',      label: '❄️ Snowy Soft' },
             { id: 'golden_hour',     label: '🌅 Golden Hour' },
             { id: 'candlelight',     label: '🕯️ Candlelight' },
-            { id: 'crystal_clear',   label: '💎 Crystal Clear' },
+            { id: 'crystal_clear',   label: '💠 Crystal HD' },
             { id: 'ruby_pop',        label: '❤️ Ruby Pop' },
             { id: 'rose_dream',      label: '🌸 Rose Dream' },
             { id: 'pine_matte',      label: '🌲 Pine Matte' },
@@ -1184,8 +1209,8 @@
 
         const editorState = {
             ratio: '9:16',
-            frame: 'none',
-            filter: 'original',
+            frame: 'real_03_golden_baubles',
+            filter: 'beauty_soft',
             effect: 'snow_bokeh',
             pose: 'Selfie Ceria',
             checkinMode: INITIAL_MODE === 'grup' ? 'grup' : 'mandiri',
@@ -1194,7 +1219,7 @@
                 snow: true,
                 bokeh: true,
                 vignette: false,
-                sticker_star: true,
+                sticker_star: false,
                 sticker_tree: false,
                 sticker_santa: false,
                 show_unit_badge: true,
@@ -1534,12 +1559,26 @@
 
         function renderPresetStrips() {
             const visibleFrames = getFilteredFrames();
-            document.getElementById('frameStrip').innerHTML = visibleFrames.map(f => `
-                <button type="button" onclick="setFrame('${f.id}')" data-frame="${f.id}"
-                        class="frame-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${editorState.frame === f.id ? 'chip-active' : 'border-slate-300/20 bg-[#041d12] text-slate-100'}">
-                    ${f.label}
-                </button>
-            `).join('');
+            const currentId = normalizeFrameId(editorState.frame);
+            const stripEl = document.getElementById('frameStrip');
+            stripEl.innerHTML = visibleFrames.map(f => {
+                const isSelected = currentId === f.id;
+                const thumbHtml = f.thumb
+                    ? `<img src="${FRAME_BASE_URL}/thumbs/${f.thumb}?v=${FRAME_ASSET_VER}" alt="${escapeHtml(f.short || f.label)}" loading="lazy" class="w-full h-[64px] rounded-lg object-cover border border-white/15 bg-[#062417]">`
+                    : `<div class="w-full h-[64px] rounded-lg border border-dashed border-white/25 bg-[#062417] flex flex-col items-center justify-center text-lg"><span>📷</span><span class="text-[8px] font-bold text-slate-300 mt-0.5">Original</span></div>`;
+                return `
+                    <button type="button" onclick="setFrame('${f.id}')" data-frame="${f.id}"
+                            class="frame-btn shrink-0 w-[60px] p-1 rounded-xl border text-center transition flex flex-col items-center gap-1 ${isSelected ? 'chip-active ring-2 ring-[#f5d076]' : 'border-white/15 bg-[#041d12] text-slate-100 hover:border-[#f5d076]/50'}">
+                        ${thumbHtml}
+                        <span class="w-full truncate text-[9px] font-extrabold leading-tight ${isSelected ? 'text-[#fef08a]' : 'text-slate-200'}">${escapeHtml(f.short || f.label)}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const activeBtn = stripEl.querySelector(`[data-frame="${currentId}"]`);
+            if (activeBtn) {
+                activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
 
             document.getElementById('filterStrip').innerHTML = FILTERS.map(f => `
                 <button type="button" onclick="setFilter('${f.id}')" data-filter="${f.id}"
@@ -1950,7 +1989,7 @@
         }
 
         function setFrame(f) {
-            editorState.frame = f;
+            editorState.frame = normalizeFrameId(f);
             renderPresetStrips();
             updateActiveDecorBadge();
             renderCanvas();
@@ -2009,10 +2048,13 @@
             if (rawImageObj) renderCanvas();
         }
 
-        // ====== HTML5 CANVAS ENGINE (8 FRAMES + 8 FILTERS + 6 EFFECTS) ======
+        // ====== UPGRADED STUDIO CANVAS ENGINE (20 CURATED FRAMES + BEAUTY FILTERS + 12 EFFECTS) ======
         function getCanvasFilterString() {
             const bright = parseInt(document.getElementById('ctrlBrightness').value || '100', 10);
             switch (editorState.filter) {
+                case 'beauty_soft':     return `brightness(${bright + 8}%) contrast(98%) saturate(110%)`;
+                case 'golden_natal':    return `brightness(${bright + 5}%) contrast(108%) saturate(128%) sepia(16%)`;
+                case 'clean_hd':        return `brightness(${bright + 7}%) contrast(114%) saturate(112%)`;
                 case 'bright_cheerful': return `brightness(${bright + 10}%) contrast(106%) saturate(118%)`;
                 case 'warm_glow':       return `brightness(${bright + 4}%) contrast(106%) saturate(124%) sepia(18%)`;
                 case 'festive_crisp':   return `brightness(${bright + 2}%) contrast(118%) saturate(134%)`;
@@ -2062,49 +2104,119 @@
             ctx.save();
             ctx.scale(SCALE, SCALE);
 
-            const f = editorState.frame;
+            const f = normalizeFrameId(editorState.frame);
             const frameDef = FRAMES.find(x => x.id === f);
             const isArtisticOverlay = Boolean(frameDef && frameDef.img);
-            const isLightCard = (f === 'retro_polaroid');
+            const isLightCard = (f === 'studio_royal_polaroid');
+            const isFilmStrip = (f === 'studio_kodak_film');
+            const isVogueCover = (f === 'studio_vogue_editorial');
 
-            // 1. Background Palette
+            // 1. Studio Backdrop Palette
             const bg = ctx.createLinearGradient(0, 0, isLandscape ? W : 0, H);
-            if (f === 'retro_polaroid') {
-                bg.addColorStop(0, '#7f1d1d');
-                bg.addColorStop(1, '#1e1b4b');
+            if (isLightCard) {
+                bg.addColorStop(0, '#042517');
+                bg.addColorStop(0.55, '#072e1d');
+                bg.addColorStop(1, '#310a12');
+            } else if (isFilmStrip) {
+                bg.addColorStop(0, '#121317');
+                bg.addColorStop(1, '#09090b');
             } else {
-                bg.addColorStop(0, '#3b0707');
-                bg.addColorStop(1, '#090d16');
+                bg.addColorStop(0, '#061a11');
+                bg.addColorStop(1, '#26090d');
             }
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, H);
 
-            // 2. Photo Viewport — Full-bleed natural canvas for all artistic frames (NO boxy straight corners!)
+            // 2. Photo Viewport & Studio Card Geometry
             let px = 0, py = 0, pw = W, ph = H;
-            if (f === 'retro_polaroid') {
-                const cm = isLandscape ? 90 : 64;
-                const ct = isStory ? 170 : (isLandscape ? 86 : 48);
+            let clipRadius = 0;
+            if (isLightCard) {
+                const cm = isLandscape ? 120 : 68;
+                const ct = isStory ? 156 : (isLandscape ? 82 : 76);
                 const cw = W - cm * 2;
-                const ch = isStory ? 1480 : (isLandscape ? 930 : 960);
+                const ch = isStory ? 1580 : (isLandscape ? 920 : 945);
                 ctx.save();
-                ctx.shadowColor = 'rgba(0,0,0,0.45)';
-                ctx.shadowBlur = 40;
-                ctx.fillStyle = '#fffdf7';
+                ctx.shadowColor = 'rgba(0,0,0,0.52)';
+                ctx.shadowBlur = 46;
+                ctx.shadowOffsetY = 14;
+                ctx.fillStyle = '#fffdf8';
                 ctx.beginPath();
-                ctx.roundRect(cm, ct, cw, ch, 24);
+                ctx.roundRect(cm, ct, cw, ch, 26);
                 ctx.fill();
                 ctx.restore();
-                px = cm + 36; py = ct + 32; pw = cw - 72; ph = isStory ? 1050 : (isLandscape ? 650 : 660);
+
+                // Gold foil inner border around ivory polaroid card
+                ctx.save();
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.72)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(cm + 10, ct + 10, cw - 20, ch - 20, 20);
+                ctx.stroke();
+                ctx.restore();
+
+                px = cm + 38;
+                py = ct + 38;
+                pw = cw - 76;
+                ph = isStory ? 1110 : (isLandscape ? 610 : 620);
+                clipRadius = 16;
+
+                // Gold festive stamp in bottom-right of white polaroid margin
+                ctx.save();
+                ctx.strokeStyle = 'rgba(185, 28, 28, 0.45)';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(cm + cw - 78, ct + ch - 68, 34, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(185, 28, 28, 0.72)';
+                ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('17 DES', cm + cw - 78, ct + ch - 70);
+                ctx.fillText('2026', cm + cw - 78, ct + ch - 54);
+                ctx.restore();
+            } else if (isFilmStrip) {
+                const marginX = isLandscape ? 86 : 94;
+                const marginY = isLandscape ? 94 : 88;
+                px = marginX;
+                py = marginY;
+                pw = W - marginX * 2;
+                ph = H - marginY * 2;
+                clipRadius = 14;
+
+                // Perforated cinema film sprocket holes
+                ctx.save();
+                ctx.fillStyle = '#e5e7eb';
+                if (isLandscape) {
+                    for (let hx = 56; hx < W - 64; hx += 68) {
+                        ctx.beginPath(); ctx.roundRect(hx, 26, 36, 40, 8); ctx.fill();
+                        ctx.beginPath(); ctx.roundRect(hx, H - 66, 36, 40, 8); ctx.fill();
+                    }
+                } else {
+                    for (let hy = 52; hy < H - 60; hy += 74) {
+                        ctx.beginPath(); ctx.roundRect(24, hy, 42, 42, 8); ctx.fill();
+                        ctx.beginPath(); ctx.roundRect(W - 66, hy, 42, 42, 8); ctx.fill();
+                    }
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.font = '800 18px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('PORTRA 400  •  PEMBDA NIAS  •  17 DEC 2026  •  FRAME 17A', W / 2, 54);
+                    ctx.fillText('★  NATAL KELUARGA BESAR PEMBDA  •  #SNAPHADIR2026  ★', W / 2, H - 34);
+                }
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(px - 4, py - 4, pw + 8, ph + 8, clipRadius + 2);
+                ctx.stroke();
+                ctx.restore();
             }
 
-            // 3. Draw Photo
+            // 3. Draw Photo + Portrait Beauty Glow
             const zoom = parseFloat(document.getElementById('ctrlZoom').value || '1');
             const offX = parseFloat(document.getElementById('ctrlOffsetX').value || '0') / 100;
             const offY = parseFloat(document.getElementById('ctrlOffsetY').value || '0') / 100;
 
             ctx.save();
             ctx.beginPath();
-            ctx.roundRect(px, py, pw, ph, f === 'retro_polaroid' ? 18 : 0);
+            ctx.roundRect(px, py, pw, ph, clipRadius);
             ctx.clip();
 
             ctx.filter = getCanvasFilterString();
@@ -2115,6 +2227,17 @@
             else { drawW = pw * zoom; drawH = drawW / imgAspect; }
             ctx.drawImage(rawImageObj, px + (pw - drawW) / 2 + offX * pw, py + (ph - drawH) / 2 + offY * ph, drawW, drawH);
             ctx.filter = 'none';
+
+            if (editorState.filter === 'beauty_soft' || editorState.filter === 'golden_natal') {
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+                const glow = ctx.createRadialGradient(px + pw * 0.5, py + ph * 0.36, pw * 0.05, px + pw * 0.5, py + ph * 0.36, Math.max(pw, ph) * 0.58);
+                glow.addColorStop(0, editorState.filter === 'beauty_soft' ? 'rgba(255, 236, 224, 0.16)' : 'rgba(255, 224, 178, 0.18)');
+                glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(px, py, pw, ph);
+                ctx.restore();
+            }
 
             // 4. Visual Effects inside photo
             if (editorState.opts.vignette) {
@@ -2220,15 +2343,15 @@
             }
 
             if (!isLightCard) {
-                const scrim = ctx.createLinearGradient(0, py + ph * 0.58, 0, py + ph);
+                const scrim = ctx.createLinearGradient(0, py + ph * 0.56, 0, py + ph);
                 scrim.addColorStop(0, 'rgba(0,0,0,0)');
-                scrim.addColorStop(1, 'rgba(15, 10, 12, 0.84)');
+                scrim.addColorStop(1, 'rgba(8, 12, 10, 0.86)');
                 ctx.fillStyle = scrim;
-                ctx.fillRect(px, py + ph * 0.58, pw, ph * 0.42);
+                ctx.fillRect(px, py + ph * 0.56, pw, ph * 0.44);
             }
             ctx.restore();
 
-            // 5. Draw dedicated ratio-specific Frame Overlay (9:16, 1:1, or 16:9 — 100% native aspect ratio, zero distortion!)
+            // 5. Seamless Ratio-Specific Frame Overlay (9:16, 1:1, or 16:9 — native aspect ratio)
             if (isArtisticOverlay) {
                 const artImg = getOrLoadFrameImage(f, editorState.ratio);
                 if (artImg) {
@@ -2238,63 +2361,91 @@
                 }
             }
 
-            // 6. Top Brand Pill + Logo (compact top-left in 16:9 Landscape)
-            ctx.save();
-            if (isLandscape) {
-                const pillX = f === 'retro_polaroid' ? 126 : 62;
-                const pillY = f === 'retro_polaroid' ? 22 : (f === 'minimal_classic' ? 24 : 58);
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-                ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.roundRect(pillX, pillY, 520, 56, 28);
-                ctx.fill();
-                ctx.stroke();
-                if (logoImgObj) ctx.drawImage(logoImgObj, pillX + 10, pillY + 7, 42, 42);
-                ctx.fillStyle = '#fde68a';
-                ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-                ctx.textAlign = 'left';
-                ctx.fillText('YAYASAN PERGURUAN PEMBDA NIAS', pillX + 64, pillY + 26);
-                ctx.fillStyle = '#e2e8f0';
-                ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-                ctx.fillText('NATAL KELUARGA BESAR • 17 DES 2026', pillX + 64, pillY + 46);
-            } else {
-                const pillY = f === 'retro_polaroid' ? (isStory ? 65 : 16) : (f === 'minimal_classic' ? 62 : 74);
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-                ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.roundRect(W / 2 - 330, pillY, 660, 72, 36);
-                ctx.fill();
-                ctx.stroke();
-                if (logoImgObj) ctx.drawImage(logoImgObj, W / 2 - 314, pillY + 10, 52, 52);
-                ctx.fillStyle = '#fde68a';
-                ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-                ctx.textAlign = 'left';
-                ctx.fillText('YAYASAN PERGURUAN PEMBDA NIAS', W / 2 - 246, pillY + 34);
-                ctx.fillStyle = '#e2e8f0';
-                ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-                ctx.fillText('PERAYAAN NATAL KELUARGA BESAR • 17 DES 2026', W / 2 - 246, pillY + 58);
-            }
-            ctx.restore();
-
-            if (f === 'magazine_cover') {
+            // 5B. Vogue Editorial Gold Cover Frame & Masthead
+            if (isVogueCover) {
                 ctx.save();
-                ctx.fillStyle = '#fde047';
-                ctx.font = `900 ${isLandscape ? 74 : 88}px "Cinzel", serif`;
+                ctx.strokeStyle = 'rgba(245, 208, 118, 0.92)';
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.roundRect(24, 24, W - 48, H - 48, 22); ctx.stroke();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.roundRect(36, 36, W - 72, H - 72, 16); ctx.stroke();
+
+                const topScrim = ctx.createLinearGradient(0, 0, 0, isLandscape ? 250 : 300);
+                topScrim.addColorStop(0, 'rgba(4, 18, 12, 0.72)');
+                topScrim.addColorStop(1, 'rgba(4, 18, 12, 0)');
+                ctx.fillStyle = topScrim;
+                ctx.fillRect(24, 24, W - 48, isLandscape ? 230 : 280);
+
+                ctx.fillStyle = '#fde68a';
+                ctx.font = `900 ${isLandscape ? 64 : 78}px "Cinzel", serif`;
                 ctx.textAlign = 'center';
                 ctx.shadowColor = 'rgba(0,0,0,0.65)';
-                ctx.shadowBlur = 18;
-                ctx.fillText('NATAL PEMBDA', W / 2, isLandscape ? 195 : 245);
-                ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText('EDISI SPESIAL 17 DESEMBER 2026 • PEMBDAHUB', W / 2, isLandscape ? 232 : 286);
+                ctx.shadowBlur = 16;
+                ctx.fillText('NATAL PEMBDA', W / 2, isLandscape ? 128 : 150);
+
+                ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+                ctx.fillStyle = '#fef3c7';
+                ctx.fillText('THE JOY OF CHRISTMAS  •  YAYASAN PERGURUAN PEMBDA NIAS', W / 2, isLandscape ? 162 : 186);
+
+                // Editorial Issue Pill on Left
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(185, 28, 28, 0.9)';
+                ctx.beginPath(); ctx.roundRect(54, isLandscape ? 182 : 206, 210, 32, 16); ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.font = '800 14px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('EDISI 17 DES 2026', 74, isLandscape ? 203 : 227);
+                ctx.restore();
+            }
+
+            // 6. Smart Non-Colliding Yayasan Brand Pill (compact, never obscures top garlands/bows)
+            const TOP_HEAVY_FRAMES = [
+                'real_01_fairy_lights', 'real_03_golden_baubles', 'real_04_garland_arch',
+                'real_05_velvet_bow_holly', 'real_08_winter_roses', 'real_10_gold_stars_pine',
+                'pop_06_angelic_halo'
+            ];
+            const isTopHeavy = TOP_HEAVY_FRAMES.includes(f);
+            if (!isVogueCover && !isFilmStrip) {
+                ctx.save();
+                const pillW = isLandscape ? 430 : 470;
+                const pillH = 44;
+                let pillX = W / 2 - pillW / 2;
+                let pillY;
+                if (isLightCard) {
+                    pillY = isLandscape ? 22 : (isStory ? 84 : 18);
+                } else if (isTopHeavy) {
+                    // Place compact crest cleanly in bottom-center crest slot so top ornaments shine 100% clear
+                    pillY = H - (isStory ? 66 : 56);
+                } else if (isLandscape) {
+                    pillX = 48;
+                    pillY = 40;
+                } else {
+                    pillY = f === 'studio_frosted_glass' ? 50 : 42;
+                }
+
+                ctx.fillStyle = 'rgba(4, 22, 14, 0.78)';
+                ctx.strokeStyle = 'rgba(245, 208, 118, 0.8)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, pillW, pillH, 22);
+                ctx.fill();
+                ctx.stroke();
+
+                if (logoImgObj) ctx.drawImage(logoImgObj, pillX + 9, pillY + 6, 32, 32);
+                ctx.fillStyle = '#fde68a';
+                ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('YAYASAN PERGURUAN PEMBDA NIAS', pillX + 50, pillY + 20);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('NATAL KELUARGA BESAR • 17 DES 2026', pillX + 50, pillY + 36);
                 ctx.restore();
             }
 
             // 7. Stickers
             ctx.save();
-            ctx.font = '68px sans-serif';
+            ctx.font = '64px sans-serif';
             ctx.textAlign = 'center';
             if (editorState.opts.sticker_star) ctx.fillText('⭐', W - 105, 195);
             if (editorState.opts.sticker_tree) ctx.fillText('🎄', 105, isStory ? 220 : 195);
@@ -2312,24 +2463,24 @@
                 ctx.font = `700 ${fontSize}px "${fontFamily}", sans-serif`;
                 ctx.textAlign = 'center';
                 let ty;
-                const isInstax = (f === 'pop_04_instax_y2k');
+                const bottomShift = isTopHeavy ? (isStory ? 34 : 26) : (isFilmStrip ? 42 : 0);
                 if (isLightCard) {
-                    ty = py + ph + (isStory ? 95 : 68);
+                    ty = py + ph + (isStory ? 84 : 58);
                 } else if (editorState.textPos === 'top') {
-                    ty = f === 'magazine_cover' ? 330 : 250;
+                    ty = isVogueCover ? (isLandscape ? 235 : 275) : (isTopHeavy ? (isStory ? 310 : 250) : 210);
                 } else if (editorState.textPos === 'center') {
                     ty = H * 0.52;
                 } else {
-                    ty = isInstax ? (isStory ? H - 415 : H - 305) : (isStory ? H - 360 : H - 245);
+                    ty = (isStory ? H - 355 : H - 240) - bottomShift;
                 }
 
                 if (!isLightCard && !textStyle.endsWith('_clean')) {
-                    const boxW = Math.min(W - 140, ctx.measureText(overlayText).width + 90);
-                    ctx.fillStyle = textStyle === 'red_gold' ? 'rgba(185, 28, 28, 0.88)' : 'rgba(15, 23, 42, 0.72)';
-                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
-                    ctx.lineWidth = 3;
+                    const boxW = Math.min(W - 160, ctx.measureText(overlayText).width + 84);
+                    ctx.fillStyle = textStyle === 'red_gold' ? 'rgba(185, 28, 28, 0.88)' : 'rgba(6, 26, 17, 0.76)';
+                    ctx.strokeStyle = 'rgba(245, 208, 118, 0.8)';
+                    ctx.lineWidth = 2.5;
                     ctx.beginPath();
-                    ctx.roundRect(W / 2 - boxW / 2, ty - fontSize - 8, boxW, fontSize + 36, 22);
+                    ctx.roundRect(W / 2 - boxW / 2, ty - fontSize - 6, boxW, fontSize + 34, 20);
                     ctx.fill();
                     ctx.stroke();
                 }
@@ -2337,7 +2488,7 @@
                 ctx.fillStyle = isLightCard ? '#991b1b' : (textStyle.startsWith('gold') ? '#fde047' : '#ffffff');
                 ctx.shadowColor = isLightCard ? 'transparent' : 'rgba(0,0,0,0.65)';
                 ctx.shadowBlur = 12;
-                ctx.fillText(overlayText, W / 2, ty, W - 180);
+                ctx.fillText(overlayText, W / 2, ty, W - 200);
                 ctx.restore();
             }
 
@@ -2352,22 +2503,26 @@
 
             ctx.save();
             ctx.textAlign = 'center';
-            const isInstaxFrame = (f === 'pop_04_instax_y2k');
-            const footerBaseY = isLightCard ? (py + ph + (isStory ? 165 : 120)) : (isInstaxFrame ? (isStory ? H - 320 : H - 230) : (isStory ? H - 265 : H - 170));
+            const bottomShiftFooter = isTopHeavy ? (isStory ? 34 : 26) : (isFilmStrip ? 42 : 0);
+            const footerBaseY = isLightCard
+                ? (py + ph + (isStory ? 148 : 108))
+                : ((isStory ? H - 262 : H - 170) - bottomShiftFooter);
             if (greeting) {
                 ctx.fillStyle = isLightCard ? '#334155' : '#f1f5f9';
                 ctx.font = 'italic 600 24px "Plus Jakarta Sans", sans-serif';
-                drawWrappedText(ctx, `"${greeting}"`, W / 2, footerBaseY, W - 210, 32, isStory ? 3 : 2);
+                drawWrappedText(ctx, `"${greeting}"`, W / 2, footerBaseY, W - 240, 32, isStory ? 3 : 2);
             }
-            const nameY = isLightCard ? (py + ph + (isStory ? 305 : 210)) : (isInstaxFrame ? (isStory ? H - 175 : H - 138) : (isStory ? H - 118 : H - 70));
+            const nameY = isLightCard
+                ? (py + ph + (isStory ? 286 : 194))
+                : ((isStory ? H - 122 : H - 72) - bottomShiftFooter);
             ctx.fillStyle = isLightCard ? '#0f172a' : '#fde68a';
-            ctx.font = '800 27px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText(memberNames, W / 2, nameY, W - 180);
+            ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(memberNames, W / 2, nameY, W - 240);
 
             if (editorState.opts.show_unit_badge) {
                 ctx.fillStyle = isLightCard ? '#64748b' : '#cbd5e1';
-                ctx.font = '700 19px "Plus Jakarta Sans", sans-serif';
-                ctx.fillText(`${unitBadgeText} • #NatalPembdaNias2026`, W / 2, nameY + 32, W - 180);
+                ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText(`${unitBadgeText} • #NatalPembdaNias2026`, W / 2, nameY + 30, W - 240);
             }
             ctx.restore();
             ctx.restore(); // restore SCALE
