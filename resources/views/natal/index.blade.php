@@ -169,7 +169,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <span class="font-royal text-xs sm:text-[13px] font-black uppercase tracking-wider text-[#f5d076] truncate drop-shadow">Natal Pembda {{ $eventYear }}</span>
-                        @if($isTestMode)
+                        @if($isTestMode && empty($isEventDay))
                             <span class="px-1.5 py-0.5 text-[9px] font-black rounded bg-rose-900/80 text-amber-200 border border-[#f5d076]/50">TEST</span>
                         @endif
                     </div>

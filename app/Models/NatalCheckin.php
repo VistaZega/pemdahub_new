@@ -317,7 +317,7 @@ class NatalCheckin extends Model
     /**
      * Find all active check-ins for a student in the current event year (latest mandiri + group photos).
      */
-    public static function findAllForStudent(int $studentId, ?int $year = null)
+    public static function findAllForStudent(int $studentId, ?int $year = null, bool $onlyEventDate = false)
     {
         try {
             if (!Schema::hasTable('natal_checkin_members')) {
@@ -330,16 +330,22 @@ class NatalCheckin extends Model
                 ->orderByDesc('natal_checkin_id')
                 ->pluck('natal_checkin_id')
                 ->unique()
-                ->take(6);
+                ->take(10);
 
             if ($checkinIds->isEmpty()) {
                 return collect();
             }
 
-            return self::with(['members', 'school'])
-                ->whereIn('id', $checkinIds)
-                ->orderByDesc('checked_in_at')
+            $query = self::with(['members', 'school'])
+                ->whereIn('id', $checkinIds);
+
+            if ($onlyEventDate) {
+                $query->whereDate('checked_in_at', self::getEventDate());
+            }
+
+            return $query->orderByDesc('checked_in_at')
                 ->orderByDesc('id')
+                ->limit(6)
                 ->get();
         } catch (\Throwable $e) {
             return collect();
@@ -349,15 +355,15 @@ class NatalCheckin extends Model
     /**
      * Find existing check-in for a student in the current event year.
      */
-    public static function findForStudent(int $studentId, ?int $year = null): ?self
+    public static function findForStudent(int $studentId, ?int $year = null, bool $onlyEventDate = false): ?self
     {
-        return self::findAllForStudent($studentId, $year)->first();
+        return self::findAllForStudent($studentId, $year, $onlyEventDate)->first();
     }
 
     /**
      * Find all active check-ins for an employee in the current event year (latest mandiri + group photos).
      */
-    public static function findAllForEmployee(int $employeeId, ?int $year = null)
+    public static function findAllForEmployee(int $employeeId, ?int $year = null, bool $onlyEventDate = false)
     {
         try {
             if (!Schema::hasTable('natal_checkin_members')) {
@@ -370,16 +376,22 @@ class NatalCheckin extends Model
                 ->orderByDesc('natal_checkin_id')
                 ->pluck('natal_checkin_id')
                 ->unique()
-                ->take(6);
+                ->take(10);
 
             if ($checkinIds->isEmpty()) {
                 return collect();
             }
 
-            return self::with(['members', 'school'])
-                ->whereIn('id', $checkinIds)
-                ->orderByDesc('checked_in_at')
+            $query = self::with(['members', 'school'])
+                ->whereIn('id', $checkinIds);
+
+            if ($onlyEventDate) {
+                $query->whereDate('checked_in_at', self::getEventDate());
+            }
+
+            return $query->orderByDesc('checked_in_at')
                 ->orderByDesc('id')
+                ->limit(6)
                 ->get();
         } catch (\Throwable $e) {
             return collect();
@@ -389,8 +401,8 @@ class NatalCheckin extends Model
     /**
      * Find existing check-in for an employee in the current event year.
      */
-    public static function findForEmployee(int $employeeId, ?int $year = null): ?self
+    public static function findForEmployee(int $employeeId, ?int $year = null, bool $onlyEventDate = false): ?self
     {
-        return self::findAllForEmployee($employeeId, $year)->first();
+        return self::findAllForEmployee($employeeId, $year, $onlyEventDate)->first();
     }
 }

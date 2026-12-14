@@ -282,9 +282,9 @@
         $myNatalMobileCheckin = null;
         if ($isNatalMobileActive) {
             if ($isStudentRole && !empty($student)) {
-                $myNatalMobileCheckin = \App\Models\NatalCheckin::findForStudent($student->id);
+                $myNatalMobileCheckin = \App\Models\NatalCheckin::findForStudent($student->id, null, $isNatalEventDay);
             } elseif ($isTeacherRole && !empty($employee)) {
-                $myNatalMobileCheckin = \App\Models\NatalCheckin::findForEmployee($employee->id);
+                $myNatalMobileCheckin = \App\Models\NatalCheckin::findForEmployee($employee->id, null, $isNatalEventDay);
             }
         }
     @endphp

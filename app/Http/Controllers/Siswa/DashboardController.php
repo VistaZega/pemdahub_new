@@ -291,7 +291,10 @@ class DashboardController extends Controller
 
         // Smart Event Switch: Absensi Perayaan Natal (17 Des 2026 / Test Mode)
         $isNatalActive = \App\Models\NatalCheckin::isEventActiveForDashboard(Auth::user());
-        $myNatalCheckin = $isNatalActive ? \App\Models\NatalCheckin::findForStudent($student->id) : null;
+        $isNatalEventDay = \App\Services\NatalAttendanceService::isActualEventDay();
+        $myNatalCheckin = $isNatalActive
+            ? \App\Models\NatalCheckin::findForStudent($student->id, null, $isNatalEventDay)
+            : null;
 
         $showReportCard = \App\Models\Setting::getValue('show_report_card', false);
         $dnaAnalysis = app(\App\Services\StudentDnaService::class)->analyze($student);

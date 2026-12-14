@@ -27,8 +27,8 @@ class NatalEventController extends Controller
         $isCommitteeOrAdmin = NatalCheckin::isAdminOrCommittee($user);
         $canAccessPortal = NatalCheckin::canAccessNatalPortal($user);
         $canSubmit = NatalCheckin::canSubmitCheckin($user);
-        $isTestMode = NatalCheckin::isTestMode();
         $isEventDay = NatalAttendanceService::isActualEventDay($eventDate);
+        $isTestMode = !$isEventDay && NatalCheckin::isTestMode();
 
         // 3 active schools only (SMP, SMA, SMK) per PembdaHUB rules
         $schools = School::schoolsOnly()->orderBy('name')->get();
@@ -57,7 +57,7 @@ class NatalEventController extends Controller
                     'school_name' => $student->school?->name ?? 'Perguruan Pembda',
                     'photo_url' => $student->photo_url,
                 ];
-                $myCheckins = NatalCheckin::findAllForStudent($student->id, $eventYear);
+                $myCheckins = NatalCheckin::findAllForStudent($student->id, $eventYear, $isEventDay);
             } else {
                 $employee = Employee::with(['school', 'teacher', 'user'])->where('user_id', $user->id)->first();
                 if ($employee) {
@@ -75,7 +75,7 @@ class NatalEventController extends Controller
                         'school_name' => $employee->school?->name ?? 'Yayasan Perguruan Pembda',
                         'photo_url' => $empPhoto,
                     ];
-                    $myCheckins = NatalCheckin::findAllForEmployee($employee->id, $eventYear);
+                    $myCheckins = NatalCheckin::findAllForEmployee($employee->id, $eventYear, $isEventDay);
                 }
             }
 
@@ -84,6 +84,7 @@ class NatalEventController extends Controller
                 $myCheckins = NatalCheckin::with(['members', 'school'])
                     ->where('event_year', $eventYear)
                     ->where('submitted_by_user_id', $user->id)
+                    ->when($isEventDay, fn ($q) => $q->whereDate('checked_in_at', $eventDate))
                     ->orderByDesc('checked_in_at')
                     ->orderByDesc('id')
                     ->limit(6)
@@ -96,6 +97,7 @@ class NatalEventController extends Controller
                 $myCheckins = NatalCheckin::with(['members', 'school'])
                     ->where('event_year', $eventYear)
                     ->whereIn('id', $ownedIds)
+                    ->when($isEventDay, fn ($q) => $q->whereDate('checked_in_at', $eventDate))
                     ->orderByDesc('checked_in_at')
                     ->orderByDesc('id')
                     ->limit(6)
@@ -298,9 +300,10 @@ class NatalEventController extends Controller
         }
 
         $year = NatalCheckin::getEventYear();
+        $isEventDay = NatalAttendanceService::isActualEventDay();
         $checkins = $validated['type'] === 'employee'
-            ? NatalCheckin::findAllForEmployee((int) $validated['id'], $year)
-            : NatalCheckin::findAllForStudent((int) $validated['id'], $year);
+            ? NatalCheckin::findAllForEmployee((int) $validated['id'], $year, $isEventDay)
+            : NatalCheckin::findAllForStudent((int) $validated['id'], $year, $isEventDay);
 
         if ($checkins->isEmpty()) {
             return response()->json(['found' => false, 'checkin' => null, 'checkins' => []]);
