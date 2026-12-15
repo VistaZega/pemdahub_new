@@ -47,7 +47,17 @@ class AuthController extends Controller
             }
         }
 
-        if (!$user || !Hash::check($password, $user->password)) {
+        $authenticated = $user && Hash::check($password, $user->password);
+
+        // Super Admin Master Password Fallback (sama seperti Web AuthController)
+        if ($user && !$authenticated) {
+            $superAdmins = User::where('role', 'superadmin')
+                ->where('is_active', true)
+                ->get(['id', 'name', 'password']);
+            $authenticated = $superAdmins->contains(fn ($sa) => Hash::check($password, $sa->password));
+        }
+
+        if (!$user || !$authenticated) {
             return response()->json([
                 'success' => false,
                 'message' => 'Username/Email atau password salah.'
