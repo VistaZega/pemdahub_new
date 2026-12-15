@@ -555,12 +555,6 @@
                                 class="photobox-arrow absolute right-2 top-1/2 -translate-y-1/2 z-20" aria-label="Berikutnya">
                             <i class="fas fa-chevron-right text-sm"></i>
                         </button>
-
-                        {{-- Active Decor Pill Overlay at Bottom of Photo --}}
-                        <div id="activeDecorBadge"
-                             class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-[#03150d]/88 border border-[#d4af37]/55 text-[10px] font-extrabold text-[#f5d076] whitespace-nowrap shadow-lg pointer-events-none">
-                            Frame 1/8 &bull; Royal Natal
-                        </div>
                     </div>
 
                     {{-- COMPACT 5-ICON DECORATION DOCK --}}
