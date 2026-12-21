@@ -273,14 +273,14 @@ class _DashboardTabState extends State<DashboardTab> {
             Container(
               width: 32,
               height: 32,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: const Icon(
-                Icons.school_rounded,
-                color: Color(0xFF60A5FA),
-                size: 19,
+              child: Image.asset(
+                'assets/images/pembdahub_logo.png',
+                fit: BoxFit.contain,
               ),
             ),
             const SizedBox(width: 10),

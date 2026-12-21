@@ -58,10 +58,10 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ],
               ),
-              child: const Icon(
-                Icons.school_rounded,
-                size: 46,
-                color: AppTheme.primary,
+              padding: const EdgeInsets.all(10),
+              child: Image.asset(
+                'assets/images/pembdahub_logo.png',
+                fit: BoxFit.contain,
               ),
             ),
             const SizedBox(height: 20),

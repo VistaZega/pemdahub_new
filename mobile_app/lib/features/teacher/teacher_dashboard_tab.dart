@@ -230,11 +230,23 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
         backgroundColor: AppTheme.primaryDark,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.school_rounded, color: Color(0xFF60A5FA), size: 22),
-            SizedBox(width: 8),
-            Text(
+            Container(
+              width: 30,
+              height: 30,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Image.asset(
+                'assets/images/pembdahub_logo.png',
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(width: 9),
+            const Text(
               'PembdaHUB Guru',
               style: TextStyle(
                 color: Colors.white,
