@@ -4,6 +4,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/role_switcher.dart';
 import '../../data/services/auth_service.dart';
+import '../../data/services/push_notification_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,6 +38,8 @@ class _LoginScreenState extends State<LoginScreen> {
         username: _usernameController.text,
         password: _passwordController.text,
       );
+      if (!mounted) return;
+      await PushNotificationService.syncForUser(user);
       if (!mounted) return;
       final Widget target = RoleRouter.buildHomeForUser(user);
       Navigator.of(context).pushReplacement(

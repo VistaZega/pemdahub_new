@@ -29,6 +29,36 @@ class Notification extends Model
         'read_at' => 'datetime',
     ];
 
+    /**
+     * Set true temporarily during bulk inserts that broadcast via FCM Topic.
+     */
+    public static bool $skipFcmPush = false;
+
+    protected static function booted(): void
+    {
+        static::created(function (self $notification) {
+            if (static::$skipFcmPush || empty($notification->user_id)) {
+                return;
+            }
+
+            try {
+                app(\App\Services\FcmService::class)->sendToUser(
+                    (int) $notification->user_id,
+                    (string) ($notification->title ?: 'PembdaHUB'),
+                    (string) ($notification->message ?: ''),
+                    [
+                        'notification_id' => (string) $notification->id,
+                        'type' => (string) ($notification->type ?? 'info'),
+                        'related_model' => (string) ($notification->related_model ?? ''),
+                        'related_id' => (string) ($notification->related_id ?? ''),
+                    ]
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::debug('FCM auto-push skipped: ' . $e->getMessage());
+            }
+        });
+    }
+
     protected const TYPES = [
         'info' => 'Informasi',
         'warning' => 'Peringatan',

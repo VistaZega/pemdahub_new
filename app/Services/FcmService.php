@@ -15,6 +15,12 @@ class FcmService
      */
     public function sendToUser(int $userId, string $title, string $body, array $data = []): bool
     {
+        $credentials = $this->loadServiceAccountCredentials();
+        $serverKey = config('services.firebase.server_key');
+        if (!$credentials && empty($serverKey)) {
+            return false;
+        }
+
         $tokens = DB::table('device_tokens')
             ->where('user_id', $userId)
             ->where('is_active', true)
@@ -25,20 +31,76 @@ class FcmService
             return false;
         }
 
-        // Prioritaskan FCM HTTP v1 jika Service Account JSON tersedia
-        $credentials = $this->loadServiceAccountCredentials();
         if ($credentials) {
             return $this->sendViaHttpV1($tokens, $title, $body, $data, $credentials);
         }
 
-        // Fallback ke Legacy FCM API jika masih memakai FIREBASE_SERVER_KEY
-        $serverKey = config('services.firebase.server_key');
-        if (!empty($serverKey)) {
-            return $this->sendViaLegacy($tokens, $title, $body, $data, $serverKey);
+        return $this->sendViaLegacy($tokens, $title, $body, $data, $serverKey);
+    }
+
+    /**
+     * Kirim push notification massal ke FCM Topic (misal: all_users, role_siswa, school_1).
+     */
+    public function sendToTopic(string $topic, string $title, string $body, array $data = []): bool
+    {
+        $credentials = $this->loadServiceAccountCredentials();
+        if (!$credentials) {
+            return false;
         }
 
-        Log::warning('FCM credentials (Service Account JSON / Server Key) belum dikonfigurasi.');
-        return false;
+        $accessToken = $this->getAccessToken($credentials);
+        if (!$accessToken) {
+            return false;
+        }
+
+        $projectId = config('services.firebase.project_id') ?: ($credentials['project_id'] ?? '');
+        if (empty($projectId)) {
+            return false;
+        }
+
+        $endpoint = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
+        $stringData = array_map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v), $data);
+        $channelId = $this->resolveChannelId($data['type'] ?? 'info');
+
+        $payload = [
+            'message' => [
+                'topic' => $topic,
+                'notification' => [
+                    'title' => $title,
+                    'body' => $body,
+                ],
+                'android' => [
+                    'priority' => 'HIGH',
+                    'notification' => [
+                        'channel_id' => $channelId,
+                        'sound' => 'default',
+                    ],
+                ],
+            ],
+        ];
+
+        if (!empty($stringData)) {
+            $payload['message']['data'] = $stringData;
+        }
+
+        $response = Http::withToken($accessToken)->timeout(10)->post($endpoint, $payload);
+        if (!$response->successful()) {
+            Log::error('FCM v1 Topic Send Error: ' . $response->body());
+            return false;
+        }
+
+        return true;
+    }
+
+    protected function resolveChannelId(string $type): string
+    {
+        return match ($type) {
+            'attendance' => 'pembdahub_attendance',
+            'assignment', 'grade', 'cbt', 'lms' => 'pembdahub_academic',
+            'live', 'meeting' => 'pembdahub_live',
+            'foundation', 'alert', 'bill' => 'pembdahub_foundation',
+            default => 'pembdahub_default',
+        };
     }
 
     /**
@@ -72,7 +134,7 @@ class FcmService
                     'android' => [
                         'priority' => 'HIGH',
                         'notification' => [
-                            'channel_id' => 'pembdahub_default',
+                            'channel_id' => $this->resolveChannelId($data['type'] ?? 'info'),
                             'sound' => 'default',
                         ],
                     ],

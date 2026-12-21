@@ -29,4 +29,25 @@ class UtilityService {
   static Future<void> markAllNotificationsRead() async {
     await ApiClient.post('/notifications/read-all');
   }
+
+  static Future<void> registerDeviceToken(
+    String token, {
+    String deviceName = 'Android PembdaHUB',
+  }) async {
+    await ApiClient.post(
+      '/notifications/device-token',
+      body: {
+        'token': token,
+        'device_name': deviceName,
+        'device_type': 'Android',
+      },
+    );
+  }
+
+  static Future<void> unregisterDeviceToken(String token) async {
+    await ApiClient.post(
+      '/notifications/device-token/unregister',
+      body: {'token': token},
+    );
+  }
 }

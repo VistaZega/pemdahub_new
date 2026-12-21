@@ -62,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Notifications
     Route::post('/notifications/device-token', [NotificationController::class, 'registerToken']);
+    Route::post('/notifications/device-token/unregister', [NotificationController::class, 'unregisterToken']);
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);

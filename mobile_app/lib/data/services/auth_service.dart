@@ -1,6 +1,7 @@
 import '../../core/network/api_client.dart';
 import '../../core/storage/auth_storage.dart';
 import '../models/student_models.dart';
+import 'push_notification_service.dart';
 
 class AuthService {
   static Future<UserProfile> login({
@@ -56,6 +57,7 @@ class AuthService {
   }
 
   static Future<void> logout() async {
+    await PushNotificationService.unregister();
     try {
       await ApiClient.post('/auth/logout');
     } catch (_) {

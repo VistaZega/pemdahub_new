@@ -3,6 +3,7 @@ import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/role_switcher.dart';
 import '../../data/services/auth_service.dart';
+import '../../data/services/push_notification_service.dart';
 import '../auth/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -25,6 +26,8 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (user != null) {
+      await PushNotificationService.syncForUser(user);
+      if (!mounted) return;
       final Widget target = RoleRouter.buildHomeForUser(user);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => target),

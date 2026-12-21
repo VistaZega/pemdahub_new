@@ -84,4 +84,24 @@ class NotificationController extends Controller
             'message' => 'Token registered successfully'
         ]);
     }
+
+    public function unregisterToken(Request $request)
+    {
+        $request->validate([
+            'token' => 'required|string',
+        ]);
+
+        DB::table('device_tokens')
+            ->where('device_token', $request->token)
+            ->where('user_id', $request->user()->id)
+            ->update([
+                'is_active' => false,
+                'updated_at' => now(),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Token unregistered successfully',
+        ]);
+    }
 }
