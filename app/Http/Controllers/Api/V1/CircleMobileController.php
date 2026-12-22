@@ -1002,7 +1002,7 @@ class CircleMobileController extends Controller
             ->values();
 
         $galleryMedia = CirclePostMedia::whereHas('post', function ($q) use ($targetUser) {
-                $q->where('user_id', $targetUser->id)->where('status', 'active');
+                $q->where('user_id', $targetUser->id)->active();
             })
             ->where('media_type', 'image')
             ->latest()
