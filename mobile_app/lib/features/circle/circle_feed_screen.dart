@@ -528,6 +528,7 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
+        titleSpacing: 4,
         title: _showSearch
             ? TextField(
                 controller: _searchCtrl,
@@ -542,15 +543,27 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
               )
             : const Row(
                 children: [
-                  PembdaCircleLogo(size: 30),
-                  SizedBox(width: 9),
-                  Text('PembdaCIRCLE'),
+                  PembdaCircleLogo(size: 26),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'PembdaCIRCLE',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ],
               ),
         actions: [
           IconButton(
             tooltip: _showSearch ? 'Tutup pencarian' : 'Cari',
-            icon: Icon(_showSearch ? Icons.close : Icons.search_rounded),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: Icon(_showSearch ? Icons.close : Icons.search_rounded, size: 22),
             onPressed: () {
               setState(() {
                 _showSearch = !_showSearch;
@@ -563,7 +576,9 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
           ),
           IconButton(
             tooltip: 'Top Talent Se-Pembda',
-            icon: const Icon(Icons.emoji_events_rounded),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: const Icon(Icons.emoji_events_rounded, size: 22),
             onPressed: () {
               Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
@@ -574,7 +589,9 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
           ),
           IconButton(
             tooltip: 'Wall Saya',
-            icon: const Icon(Icons.account_circle_rounded),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: const Icon(Icons.account_circle_rounded, size: 22),
             onPressed: () {
               Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
@@ -585,7 +602,9 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
           ),
           IconButton(
             tooltip: 'Komunitas & Grup',
-            icon: const Icon(Icons.groups_rounded),
+            padding: const EdgeInsets.only(left: 6, right: 10),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: const Icon(Icons.groups_rounded, size: 22),
             onPressed: _openCommunities,
           ),
         ],
@@ -761,6 +780,38 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     );
   }
 
+  Widget _buildAvatarCircle({
+    required String? url,
+    required String name,
+    double radius = 20,
+  }) {
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'W';
+    final fallback = CircleAvatar(
+      radius: radius,
+      backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: radius * 0.75,
+          color: AppTheme.primary,
+        ),
+      ),
+    );
+    if (url == null || url.trim().isEmpty) return fallback;
+    return ClipOval(
+      child: SizedBox(
+        width: radius * 2,
+        height: radius * 2,
+        child: Image.network(
+          url,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback,
+        ),
+      ),
+    );
+  }
+
   Widget _buildPostCard(CirclePostItem post) {
     final imageMedia =
         post.media.where((m) => m.mediaType == 'image' && m.url.isNotEmpty).toList();
@@ -790,23 +841,10 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                     ),
                   );
                 },
-                child: CircleAvatar(
+                child: _buildAvatarCircle(
+                  url: post.authorAvatar,
+                  name: post.authorName,
                   radius: 20,
-                  backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
-                  backgroundImage: post.authorAvatar != null
-                      ? NetworkImage(post.authorAvatar!)
-                      : null,
-                  child: post.authorAvatar == null
-                      ? Text(
-                          post.authorName.isNotEmpty
-                              ? post.authorName[0].toUpperCase()
-                              : 'W',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.primary,
-                          ),
-                        )
-                      : null,
                 ),
               ),
               const SizedBox(width: 10),

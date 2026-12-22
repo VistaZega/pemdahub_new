@@ -69,11 +69,19 @@ class _CircleLeaderboardScreenState extends State<CircleLeaderboardScreen> {
     return Scaffold(
       backgroundColor: AppTheme.surface,
       appBar: AppBar(
+        titleSpacing: 4,
         title: const Row(
           children: [
-            PembdaCircleLogo(size: 28),
+            PembdaCircleLogo(size: 26),
             SizedBox(width: 8),
-            Text('Top Talent Se-Pembda'),
+            Expanded(
+              child: Text(
+                'Top Talent Se-Pembda',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+              ),
+            ),
           ],
         ),
       ),
