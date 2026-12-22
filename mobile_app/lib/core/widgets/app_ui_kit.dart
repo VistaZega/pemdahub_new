@@ -9,6 +9,7 @@ class HubMenuItem {
   final Color color;
   final String? badge;
   final String? assetIcon;
+  final Widget? customIcon;
   final VoidCallback onTap;
 
   const HubMenuItem({
@@ -19,6 +20,7 @@ class HubMenuItem {
     this.subtitle,
     this.badge,
     this.assetIcon,
+    this.customIcon,
   });
 }
 
@@ -153,17 +155,18 @@ class HubIconGrid extends StatelessWidget {
                         color: item.color.withValues(alpha: 0.18),
                       ),
                     ),
-                    child: item.assetIcon != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset(
-                              item.assetIcon!,
-                              width: 48,
-                              height: 48,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        : Icon(item.icon, color: item.color, size: 23),
+                    child: item.customIcon ??
+                        (item.assetIcon != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: Image.asset(
+                                  item.assetIcon!,
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : Icon(item.icon, color: item.color, size: 23)),
                   ),
                   if (item.badge != null && item.badge!.isNotEmpty)
                     Positioned(

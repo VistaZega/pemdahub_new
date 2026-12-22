@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pembda_circle_logo.dart';
 import '../../data/models/circle_models.dart';
 import '../../data/services/circle_service.dart';
 import 'circle_communities_screen.dart';
@@ -537,19 +538,11 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                 ),
                 onSubmitted: (_) => _loadInitial(),
               )
-            : Row(
+            : const Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/images/pembda_circle_logo.png',
-                      width: 28,
-                      height: 28,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  const Text('PembdaCIRCLE'),
+                  PembdaCircleLogo(size: 30),
+                  SizedBox(width: 9),
+                  Text('PembdaCIRCLE'),
                 ],
               ),
         actions: [

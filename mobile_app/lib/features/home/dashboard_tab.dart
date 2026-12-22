@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_ui_kit.dart';
+import '../../core/widgets/pembda_circle_logo.dart';
 import '../../data/models/student_models.dart';
 import '../../data/services/student_service.dart';
 import '../academic/cbt_exam_list_screen.dart';
@@ -214,7 +215,7 @@ class _DashboardTabState extends State<DashboardTab> {
           items: [
             HubMenuItem(
               icon: Icons.auto_awesome_rounded,
-              assetIcon: 'assets/images/pembda_circle_logo.png',
+              customIcon: const PembdaCircleLogo(size: 48),
               label: 'PembdaCIRCLE',
               color: AppTheme.purple,
               onTap: () => _push(const CircleFeedScreen()),
@@ -981,24 +982,7 @@ class _DashboardTabState extends State<DashboardTab> {
           ),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    width: 1.5,
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10.5),
-                  child: Image.asset(
-                    'assets/images/pembda_circle_logo.png',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
+              const PembdaCircleLogo(size: 46),
               const SizedBox(width: 12),
               const Expanded(
                 child: Column(

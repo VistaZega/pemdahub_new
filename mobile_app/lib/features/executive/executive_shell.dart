@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_ui_kit.dart';
+import '../../core/widgets/pembda_circle_logo.dart';
 import '../../core/widgets/role_switcher.dart';
 import '../../data/models/executive_models.dart';
 import '../../data/models/student_models.dart';
@@ -497,7 +498,7 @@ class _ExecutiveShellState extends State<ExecutiveShell> {
                   ),
                   HubMenuItem(
                     icon: Icons.auto_awesome_rounded,
-                    assetIcon: 'assets/images/pembda_circle_logo.png',
+                    customIcon: const PembdaCircleLogo(size: 48),
                     label: 'PembdaCIRCLE',
                     color: AppTheme.purple,
                     onTap: () => Navigator.of(context).push<void>(

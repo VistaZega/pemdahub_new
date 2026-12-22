@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_ui_kit.dart';
+import '../../core/widgets/pembda_circle_logo.dart';
 import '../../core/widgets/role_switcher.dart';
 import '../../data/models/student_models.dart';
 import '../../data/models/teacher_models.dart';
@@ -200,7 +201,7 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
             ),
             HubMenuItem(
               icon: Icons.groups_rounded,
-              assetIcon: 'assets/images/pembda_circle_logo.png',
+              customIcon: const PembdaCircleLogo(size: 48),
               label: 'PembdaCIRCLE',
               color: AppTheme.purple,
               onTap: () => _push(const CircleFeedScreen()),
