@@ -294,6 +294,131 @@ class _CircleWallScreenState extends State<CircleWallScreen>
     }
   }
 
+  Future<void> _openEndorseSheet() async {
+    if (_data == null) return;
+    final p = _data!.profile;
+    final skillCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
+    bool saving = false;
+
+    const presets = [
+      'Leadership',
+      'Public Speaking',
+      'Karya Tulis Ilmiah',
+      'Elektronika & IoT',
+      'Desain Bangunan (CAD)',
+      'Programming / IT',
+      'Otomotif',
+    ];
+
+    final done = await showModalBottomSheet<CircleEndorsementItem>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            16,
+            18,
+            MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '🏅 Endorse Keahlian ${p.nickname}',
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Siswa akan menerima +50 Poin Reputasi & notifikasi resmi.',
+                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: presets
+                      .map(
+                        (s) => ActionChip(
+                          label: Text(s, style: const TextStyle(fontSize: 11.5)),
+                          onPressed: () => setSheetState(() => skillCtrl.text = s),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: skillCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Keahlian *',
+                    hintText: 'Contoh: Desain UI/UX, Arduino, Debat...',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: noteCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan Apresiasi Guru (Opsional)',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          if (skillCtrl.text.trim().isEmpty) return;
+                          setSheetState(() => saving = true);
+                          try {
+                            final item = await CircleService.endorseStudentSkill(
+                              studentUserId: p.userId,
+                              skillName: skillCtrl.text,
+                              note: noteCtrl.text,
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop(item);
+                          } catch (e) {
+                            setSheetState(() => saving = false);
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(content: Text('Gagal: $e')),
+                              );
+                            }
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF059669),
+                  ),
+                  icon: const Icon(Icons.workspace_premium_rounded, size: 18),
+                  label: Text(saving ? 'Menyimpan...' : 'Sahkan Keahlian (+50 Poin)'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (done != null && mounted) {
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('🏅 Keahlian "${done.skillName}" disahkan!'),
+        ),
+      );
+    }
+  }
+
   void _openOtherWall(int targetUserId) {
     if (_data != null && targetUserId == _data!.profile.userId) return;
     Navigator.of(context).push<void>(
@@ -327,6 +452,12 @@ class _CircleWallScreenState extends State<CircleWallScreen>
           ],
         ),
         actions: [
+          if (p != null && p.viewerCanEndorse)
+            IconButton(
+              tooltip: 'Endorse Keahlian (+50 Poin)',
+              icon: const Icon(Icons.workspace_premium_rounded),
+              onPressed: _openEndorseSheet,
+            ),
           if (p != null && !p.isOwner)
             IconButton(
               tooltip: 'Kirim Pesan (Chat)',
@@ -733,6 +864,18 @@ class _CircleWallScreenState extends State<CircleWallScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (data.profile.viewerCanEndorse) ...[
+          ElevatedButton.icon(
+            onPressed: _openEndorseSheet,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF059669),
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.workspace_premium_rounded),
+            label: const Text('Beri Endorsement Keahlian (+50 Poin)'),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (data.endorsements.isNotEmpty) ...[
           const Text(
             'Endorsement Keahlian dari Guru',

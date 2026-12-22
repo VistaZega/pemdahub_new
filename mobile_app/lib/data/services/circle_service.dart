@@ -254,6 +254,50 @@ class CircleService {
     return (data['insight'] ?? '').toString();
   }
 
+  static Future<CircleAiInsightData> getAiInsightData(int postId) async {
+    final response = await ApiClient.post('/circle/posts/$postId/ai-insight');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return CircleAiInsightData.fromJson(data);
+  }
+
+  static Future<Map<String, dynamic>> claimAiQuiz(int postId) async {
+    final response = await ApiClient.post('/circle/posts/$postId/ai-quiz-claim');
+    return (response['data'] as Map<String, dynamic>?) ?? {};
+  }
+
+  static Future<String> getAiSmartReply(int postId) async {
+    final response = await ApiClient.post('/circle/posts/$postId/ai-reply');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return (data['reply'] ?? '').toString();
+  }
+
+  static Future<String> getAiChatAssist(String topic) async {
+    final response = await ApiClient.post(
+      '/circle/messages/ai-assist',
+      body: {'topic': topic.trim()},
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return (data['answer'] ?? '').toString();
+  }
+
+  static Future<CircleEndorsementItem> endorseStudentSkill({
+    required int studentUserId,
+    required String skillName,
+    String? note,
+  }) async {
+    final response = await ApiClient.post(
+      '/circle/endorse',
+      body: {
+        'student_user_id': studentUserId,
+        'skill_name': skillName.trim(),
+        if (note != null && note.trim().isNotEmpty) 'endorsement_note': note.trim(),
+      },
+    );
+    return CircleEndorsementItem.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? {},
+    );
+  }
+
   static Future<Map<String, dynamic>> aiCompose({
     required String mode,
     required String topic,

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pembda_circle_logo.dart';
 import '../../data/models/circle_models.dart';
 import '../../data/services/circle_service.dart';
+import 'circle_ai_sheet.dart';
+import 'circle_comments_sheet.dart';
 import 'circle_communities_screen.dart';
 import 'circle_composer_sheet.dart';
 import 'circle_leaderboard_screen.dart';
@@ -35,7 +38,7 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
   bool _showSearch = false;
   final _searchCtrl = TextEditingController();
   final Map<int, TextEditingController> _riddleCtrls = {};
-  final Map<int, String> _aiInsightCache = {};
+  int? _burstPostId;
 
   static const List<Map<String, String>> _tabs = [
     {'key': 'all', 'label': '✨ FYP'},
@@ -166,239 +169,37 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
   }
 
   void _openStoryViewer(CircleStoryGroup group) {
-    int slideIndex = 0;
     showDialog<void>(
       context: context,
       barrierColor: Colors.black,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            final slide = group.items[slideIndex];
-            return Scaffold(
-              backgroundColor: const Color(0xFF0B1120),
-              body: GestureDetector(
-                onTapUp: (details) {
-                  final width = MediaQuery.of(ctx).size.width;
-                  if (details.localPosition.dx < width * 0.35) {
-                    if (slideIndex > 0) {
-                      setDialogState(() => slideIndex--);
-                    }
-                  } else {
-                    if (slideIndex < group.items.length - 1) {
-                      setDialogState(() => slideIndex++);
-                    } else {
-                      Navigator.of(ctx).pop();
-                    }
-                  }
-                },
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (slide.mediaUrl != null && slide.mediaUrl!.isNotEmpty)
-                      Image.network(
-                        slide.mediaUrl!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      )
-                    else
-                      Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF7C3AED), Color(0xFFEC4899)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                      ),
-                    SafeArea(
-                      child: Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                            child: Row(
-                              children: List.generate(
-                                group.items.length,
-                                (i) => Expanded(
-                                  child: Container(
-                                    height: 3,
-                                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                                    decoration: BoxDecoration(
-                                      color: i <= slideIndex
-                                          ? Colors.white
-                                          : Colors.white30,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Row(
-                              children: [
-                                _buildAvatarCircle(
-                                  url: group.authorAvatar,
-                                  name: group.authorName,
-                                  radius: 17,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        group.authorName,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13.5,
-                                        ),
-                                      ),
-                                      Text(
-                                        '${group.authorBadge} • ${slide.createdAtHuman}',
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                                  onPressed: () => Navigator.of(ctx).pop(),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Spacer(),
-                          if (slide.content.isNotEmpty ||
-                              (slide.moodEmoji?.isNotEmpty == true))
-                            Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.all(16),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.55),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (slide.moodEmoji?.isNotEmpty == true)
-                                    Text(
-                                      '${slide.moodEmoji} ${slide.moodText ?? ''}',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  if (slide.content.isNotEmpty)
-                                    Text(
-                                      slide.content,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 15,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _CircleStoryViewerDialog(group: group),
     );
   }
 
-  Future<void> _openAiInsightSheet(CirclePostItem post) async {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+  void _triggerDoubleTapLike(CirclePostItem post) {
+    HapticFeedback.mediumImpact();
+    setState(() => _burstPostId = post.id);
+    if (post.myReaction != 'lit') {
+      _react(post, 'lit');
+    }
+    Future<void>.delayed(const Duration(milliseconds: 650), () {
+      if (mounted && _burstPostId == post.id) {
+        setState(() => _burstPostId = null);
+      }
+    });
+  }
+
+  void _openAiInsightSheet(CirclePostItem post) {
+    showCircleAiInsightSheet(context, post);
+  }
+
+  void _openCommentsSheet(CirclePostItem post) {
+    showCircleCommentsSheet(
+      context,
+      post,
+      onCountUpdated: (newCount) => _replacePost(
+        post.copyWith(commentsCount: newCount),
       ),
-      builder: (_) {
-        return FutureBuilder<String>(
-          future: _aiInsightCache.containsKey(post.id)
-              ? Future.value(_aiInsightCache[post.id]!)
-              : CircleService.getAiInsight(post.id).then((val) {
-                  _aiInsightCache[post.id] = val;
-                  return val;
-                }),
-          builder: (_, snap) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppTheme.cardBorder,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          color: Color(0xFF7C3AED),
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Bedah Edukatif Pembda AI',
-                          style: TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (snap.connectionState == ConnectionState.waiting)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 28),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (snap.hasError)
-                      Text(
-                        'Gagal memuat analisis AI: ${snap.error}',
-                        style: const TextStyle(color: AppTheme.danger),
-                      )
-                    else
-                      SingleChildScrollView(
-                        child: Text(
-                          snap.data ?? '',
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            height: 1.5,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 
@@ -548,223 +349,13 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     }
   }
 
-  void _openCommentsSheet(CirclePostItem post) {
-    final commentCtrl = TextEditingController();
-    var currentFuture = CircleService.getComments(post.id);
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          ),
-          child: SizedBox(
-            height: MediaQuery.of(ctx).size.height * 0.65,
-            child: Column(
-              children: [
-                const SizedBox(height: 10),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(
-                    'Komentar (${post.commentsCount})',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: FutureBuilder<List<CircleCommentItem>>(
-                    future: currentFuture,
-                    builder: (_, snap) {
-                      if (snap.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (snap.hasError) {
-                        return Center(
-                          child: Text(
-                            snap.error.toString(),
-                            style: const TextStyle(color: AppTheme.textSecondary),
-                          ),
-                        );
-                      }
-                      final comments = snap.data ?? [];
-                      if (comments.isEmpty) {
-                        return const Center(
-                          child: Text(
-                            'Belum ada komentar. Jadilah yang pertama!',
-                            style: TextStyle(color: AppTheme.textSecondary),
-                          ),
-                        );
-                      }
-                      return ListView.separated(
-                        padding: const EdgeInsets.all(14),
-                        itemCount: comments.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) {
-                          final c = comments[i];
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CircleAvatar(
-                                radius: 16,
-                                backgroundColor:
-                                    AppTheme.primary.withValues(alpha: 0.12),
-                                backgroundImage: c.authorAvatar != null
-                                    ? NetworkImage(c.authorAvatar!)
-                                    : null,
-                                child: c.authorAvatar == null
-                                    ? Text(
-                                        c.authorName.isNotEmpty
-                                            ? c.authorName[0].toUpperCase()
-                                            : 'W',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppTheme.primary,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.surface,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            c.authorName,
-                                            style: const TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          Text(
-                                            c.createdAtHuman,
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              color: AppTheme.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        c.commentText,
-                                        style: const TextStyle(fontSize: 13),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: commentCtrl,
-                          decoration: InputDecoration(
-                            hintText: 'Tulis komentar positif...',
-                            isDense: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filled(
-                        onPressed: () async {
-                          final txt = commentCtrl.text.trim();
-                          if (txt.isEmpty) return;
-                          commentCtrl.clear();
-                          try {
-                            final res = await CircleService.addComment(
-                              post.id,
-                              txt,
-                            );
-                            final newCount =
-                                (res['comments_count'] as num?)?.toInt() ??
-                                    (post.commentsCount + 1);
-                            _replacePost(post.copyWith(commentsCount: newCount));
-                            setSheetState(() {
-                              currentFuture = CircleService.getComments(post.id);
-                            });
-                          } catch (e) {
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(e.toString())),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.send_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ).whenComplete(() => commentCtrl.dispose());
-  }
-
   void _openImagePreview(String url) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog(
+      builder: (_) => Dialog(
         backgroundColor: Colors.black,
-        insetPadding: EdgeInsets.zero,
-        child: Stack(
-          children: [
-            InteractiveViewer(
-              child: Center(
-                child: Image.network(url, fit: BoxFit.contain),
-              ),
-            ),
-            Positioned(
-              top: 32,
-              right: 16,
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 28),
-                onPressed: () => Navigator.of(ctx).pop(),
-              ),
-            ),
-          ],
+        child: InteractiveViewer(
+          child: Image.network(url, fit: BoxFit.contain),
         ),
       ),
     );
@@ -1410,12 +1001,36 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
           ],
           if (post.content.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(
-              post.content,
-              style: const TextStyle(
-                fontSize: 13.5,
-                height: 1.45,
-                color: AppTheme.textPrimary,
+            GestureDetector(
+              onDoubleTap: () => _triggerDoubleTapLike(post),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  (imageMedia.isEmpty &&
+                          post.poll == null &&
+                          post.battle == null &&
+                          post.riddle == null &&
+                          (post.interactiveType == 'pantun' ||
+                              post.content.length <= 220))
+                      ? _buildExpressiveCanvas(post)
+                      : Text(
+                          post.content,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            height: 1.45,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                  if (_burstPostId == post.id && imageMedia.isEmpty)
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.4, end: 1.3),
+                      duration: const Duration(milliseconds: 520),
+                      curve: Curves.elasticOut,
+                      builder: (_, scale, child) =>
+                          Transform.scale(scale: scale, child: child),
+                      child: const Text('🔥', style: TextStyle(fontSize: 64)),
+                    ),
+                ],
               ),
             ),
           ],
@@ -1431,28 +1046,45 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
           ],
           if (imageMedia.isNotEmpty) ...[
             const SizedBox(height: 10),
-            SizedBox(
-              height: 210,
-              child: PageView.builder(
-                itemCount: imageMedia.length,
-                itemBuilder: (_, idx) {
-                  final img = imageMedia[idx];
-                  return GestureDetector(
-                    onTap: () => _openImagePreview(img.url),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        img.url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: AppTheme.surface,
-                          alignment: Alignment.center,
-                          child: const Icon(Icons.broken_image_outlined),
-                        ),
-                      ),
+            GestureDetector(
+              onDoubleTap: () => _triggerDoubleTapLike(post),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    height: 210,
+                    child: PageView.builder(
+                      itemCount: imageMedia.length,
+                      itemBuilder: (_, idx) {
+                        final img = imageMedia[idx];
+                        return GestureDetector(
+                          onTap: () => _openImagePreview(img.url),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(
+                              img.url,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: AppTheme.surface,
+                                alignment: Alignment.center,
+                                child: const Icon(Icons.broken_image_outlined),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
+                  ),
+                  if (_burstPostId == post.id)
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.4, end: 1.35),
+                      duration: const Duration(milliseconds: 520),
+                      curve: Curves.elasticOut,
+                      builder: (_, scale, child) =>
+                          Transform.scale(scale: scale, child: child),
+                      child: const Text('🔥', style: TextStyle(fontSize: 80)),
+                    ),
+                ],
               ),
             ),
           ],
@@ -1842,6 +1474,46 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     );
   }
 
+  Widget _buildExpressiveCanvas(CirclePostItem post) {
+    final isPantun = post.interactiveType == 'pantun';
+    final colors = isPantun
+        ? const [Color(0xFF0F766E), Color(0xFF0284C7)]
+        : const [Color(0xFF4F46E5), Color(0xFF9333EA)];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          if (isPantun)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('🪶', style: TextStyle(fontSize: 22)),
+            ),
+          Text(
+            post.content,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: isPantun ? 15.5 : 16,
+              fontWeight: FontWeight.w700,
+              fontStyle: isPantun ? FontStyle.italic : FontStyle.normal,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _pill(String label, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1855,6 +1527,331 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
           fontSize: 10.5,
           fontWeight: FontWeight.w700,
           color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleStoryViewerDialog extends StatefulWidget {
+  final CircleStoryGroup group;
+
+  const _CircleStoryViewerDialog({required this.group});
+
+  @override
+  State<_CircleStoryViewerDialog> createState() =>
+      _CircleStoryViewerDialogState();
+}
+
+class _CircleStoryViewerDialogState extends State<_CircleStoryViewerDialog>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animCtrl;
+  final _replyCtrl = TextEditingController();
+  final _focusNode = FocusNode();
+  int _index = 0;
+  bool _sendingReply = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _nextSlide();
+        }
+      });
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus) {
+        _animCtrl.stop();
+      } else {
+        _animCtrl.forward();
+      }
+    });
+    _animCtrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _animCtrl.dispose();
+    _replyCtrl.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _nextSlide() {
+    if (_index < widget.group.items.length - 1) {
+      setState(() => _index++);
+      _animCtrl.forward(from: 0);
+    } else if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _prevSlide() {
+    if (_index > 0) {
+      setState(() => _index--);
+    }
+    _animCtrl.forward(from: 0);
+  }
+
+  Future<void> _sendReply() async {
+    final txt = _replyCtrl.text.trim();
+    if (txt.isEmpty || _sendingReply) return;
+    setState(() => _sendingReply = true);
+    try {
+      await CircleService.sendMessage(
+        receiverId: widget.group.userId,
+        message: '📸 Membalas Story: $txt',
+      );
+      if (!mounted) return;
+      _replyCtrl.clear();
+      _focusNode.unfocus();
+      setState(() => _sendingReply = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Balasan Story terkirim ke DM!')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sendingReply = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final group = widget.group;
+    final slide = group.items[_index];
+    final initial =
+        group.authorName.isNotEmpty ? group.authorName[0].toUpperCase() : 'W';
+    final fallbackAvatar = CircleAvatar(
+      radius: 17,
+      backgroundColor: Colors.white24,
+      child: Text(
+        initial,
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+      ),
+    );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B1120),
+      body: GestureDetector(
+        onLongPressStart: (_) => _animCtrl.stop(),
+        onLongPressEnd: (_) {
+          if (!_focusNode.hasFocus) _animCtrl.forward();
+        },
+        onTapUp: (details) {
+          if (_focusNode.hasFocus) {
+            _focusNode.unfocus();
+            return;
+          }
+          final w = MediaQuery.of(context).size.width;
+          if (details.localPosition.dx < w * 0.35) {
+            _prevSlide();
+          } else {
+            _nextSlide();
+          }
+        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (slide.mediaUrl != null && slide.mediaUrl!.isNotEmpty)
+              Image.network(
+                slide.mediaUrl!,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              )
+            else
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF7C3AED), Color(0xFFEC4899)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+              ),
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                    child: AnimatedBuilder(
+                      animation: _animCtrl,
+                      builder: (_, __) => Row(
+                        children: List.generate(
+                          group.items.length,
+                          (i) => Expanded(
+                            child: Container(
+                              height: 3,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.white30,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                              child: FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: i < _index
+                                    ? 1.0
+                                    : (i == _index ? _animCtrl.value : 0.0),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        group.authorAvatar != null &&
+                                group.authorAvatar!.isNotEmpty
+                            ? ClipOval(
+                                child: SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: Image.network(
+                                    group.authorAvatar!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        fallbackAvatar,
+                                  ),
+                                ),
+                              )
+                            : fallbackAvatar,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                group.authorName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              Text(
+                                '${group.authorBadge} • ${slide.createdAtHuman}',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  if (slide.content.isNotEmpty ||
+                      (slide.moodEmoji?.isNotEmpty == true))
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (slide.moodEmoji?.isNotEmpty == true)
+                            Text(
+                              '${slide.moodEmoji} ${slide.moodText ?? ''}',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          if (slide.content.isNotEmpty)
+                            Text(
+                              slide.content,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                height: 1.4,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      12,
+                      10,
+                      12,
+                      MediaQuery.of(context).viewInsets.bottom + 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _replyCtrl,
+                            focusNode: _focusNode,
+                            style: const TextStyle(color: Colors.white),
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _sendReply(),
+                            decoration: InputDecoration(
+                              hintText: 'Balas momen ini ke DM...',
+                              hintStyle: const TextStyle(color: Colors.white70),
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.black.withValues(alpha: 0.45),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: const BorderSide(
+                                  color: Colors.white38,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          onPressed: _sendingReply ? null : _sendReply,
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFFEC4899),
+                          ),
+                          icon: _sendingReply
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

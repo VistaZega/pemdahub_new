@@ -457,6 +457,128 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
     });
   }
 
+  Future<void> _openAiChatAssist() async {
+    final prefill = _messages.isNotEmpty ? _messages.last.message : '';
+    final topicCtrl = TextEditingController(text: prefill);
+    String? answer;
+    bool asking = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            14,
+            18,
+            MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, color: Color(0xFF7C3AED)),
+                    SizedBox(width: 8),
+                    Text(
+                      'Tanya Pembda AI di Chat',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: topicCtrl,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    hintText: 'Tulis soal atau topik yang sedang didiskusikan...',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  onPressed: asking
+                      ? null
+                      : () async {
+                          final q = topicCtrl.text.trim();
+                          if (q.isEmpty) return;
+                          setSheetState(() {
+                            asking = true;
+                            answer = null;
+                          });
+                          try {
+                            final res = await CircleService.getAiChatAssist(q);
+                            setSheetState(() {
+                              answer = res;
+                              asking = false;
+                            });
+                          } catch (e) {
+                            setSheetState(() {
+                              answer = 'Gagal menghubungi AI: $e';
+                              asking = false;
+                            });
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7C3AED),
+                  ),
+                  icon: asking
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: Text(asking ? 'Berpikir...' : 'Minta Penjelasan AI'),
+                ),
+                if (answer != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F3FF),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFDDD6FE)),
+                    ),
+                    child: Text(
+                      answer!,
+                      style: const TextStyle(fontSize: 13, height: 1.45),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      _msgCtrl.text = '🤖 Pembda AI: $answer';
+                      Navigator.of(ctx).pop();
+                    },
+                    icon: const Icon(Icons.reply_rounded, size: 18),
+                    label: const Text('Tempel ke Chat'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _send() async {
     final text = _msgCtrl.text.trim();
     if (text.isEmpty || _sending) return;
@@ -697,6 +819,14 @@ class _CircleChatScreenState extends State<CircleChatScreen> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Row(
                 children: [
+                  IconButton(
+                    tooltip: 'Tanya Pembda AI',
+                    onPressed: _openAiChatAssist,
+                    icon: const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: Color(0xFF7C3AED),
+                    ),
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _msgCtrl,

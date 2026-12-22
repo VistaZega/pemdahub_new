@@ -1201,12 +1201,20 @@ class CircleMobileController extends Controller
         $roleBadge = $targetUser->student?->classroom?->name
             ?: ($targetUser->teacher ? 'Guru Pembda' : ($targetUser->school?->name ?? 'Warga Pembda'));
 
+        $viewerCanEndorse = !$isOwner && $targetUser->student !== null && (
+            in_array($viewer->role, ['guru', 'kepala_sekolah', 'superadmin', 'admin_sekolah'], true)
+            || (method_exists($viewer, 'isGuru') && $viewer->isGuru())
+            || (method_exists($viewer, 'isSuperAdmin') && $viewer->isSuperAdmin())
+            || (method_exists($viewer, 'isAdminSekolah') && $viewer->isAdminSekolah())
+        );
+
         return response()->json([
             'success' => true,
             'data' => [
                 'profile' => [
                     'user_id' => (int) $targetUser->id,
                     'is_owner' => $isOwner,
+                    'viewer_can_endorse' => $viewerCanEndorse,
                     'username' => (string) ($profile->username ?: $targetUser->username),
                     'nickname' => (string) ($profile->nickname ?: explode(' ', (string) $targetUser->name)[0]),
                     'full_name' => (string) $targetUser->name,
@@ -1424,10 +1432,16 @@ class CircleMobileController extends Controller
     }
 
     /**
-     * Bedah AI: Analisis edukatif dari sebuah postingan PembdaCIRCLE.
+     * Bedah AI + Instant Mini-Quiz (+2 Poin Reputasi Akademik).
      */
     public function aiInsight(Request $request, CirclePost $post, GeminiService $gemini): JsonResponse
     {
+        $user = $request->user();
+        $alreadyClaimed = Schema::hasTable('reputation_logs') && ReputationLog::where('user_id', $user->id)
+            ->where('reference_type', 'CircleAiQuiz')
+            ->where('reference_id', $post->id)
+            ->exists();
+
         $title = trim((string) ($post->title ?? ''));
         $content = trim(strip_tags((string) ($post->content ?? '')));
         $category = (string) ($post->tab_category ?? 'wall');
@@ -1437,23 +1451,278 @@ class CircleMobileController extends Controller
             . "Analisis postingan edu-social berikut (kategori: {$category}, tipe interaktif: {$interactive}):\n"
             . ($title !== '' ? "Judul: {$title}\n" : '')
             . "Isi: {$content}\n\n"
-            . "Berikan penjelasan edukatif yang singkat, seru, dan mudah dipahami dalam Bahasa Indonesia (maksimal 140 kata total) dengan tepat 3 bagian:\n"
-            . "💡 Inti Ilmu & Konsep\n(1-2 kalimat menjelaskan konsep pelajaran, kejuruan, atau sastra yang terkait)\n\n"
-            . "🚀 Wawasan Tambahan\n(1 fakta unik atau penerapan nyata untuk pelajar)\n\n"
-            . "💬 Pemantik Diskusi\n(1 pertanyaan cerdas yang bisa dijawab teman-teman di kolom komentar)";
+            . "Balas HANYA dengan satu objek JSON valid tanpa markdown code fence, format persis:\n"
+            . "{\n"
+            . "  \"insight\": \"💡 Inti Ilmu & Konsep\\n(1-2 kalimat)\\n\\n🚀 Wawasan Tambahan\\n(1 fakta unik/penerapan nyata)\\n\\n💬 Pemantik Diskusi\\n(1 pertanyaan cerdas untuk komentar)\",\n"
+            . "  \"quiz\": {\n"
+            . "    \"question\": \"1 pertanyaan pilihan ganda singkat menguji pemahaman konsep dari postingan ini?\",\n"
+            . "    \"options\": [\"Pilihan A\", \"Pilihan B\", \"Pilihan C\", \"Pilihan D\"],\n"
+            . "    \"correct_index\": 0,\n"
+            . "    \"explanation\": \"Penjelasan singkat mengapa jawaban tersebut benar.\"\n"
+            . "  }\n"
+            . "}";
+
+        $insight = '';
+        $quiz = null;
 
         try {
-            $insight = trim($gemini->generateText($prompt));
+            $raw = trim($gemini->generateText($prompt));
+            $cleaned = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $raw);
+            $decoded = json_decode((string) $cleaned, true);
+            if (!is_array($decoded) && preg_match('/\{[\s\S]*\}/', (string) $cleaned, $matches)) {
+                $decoded = json_decode($matches[0], true);
+            }
+            if (is_array($decoded)) {
+                $insight = trim((string) ($decoded['insight'] ?? ''));
+                $rawQuiz = $decoded['quiz'] ?? null;
+                if (is_array($rawQuiz) && !empty($rawQuiz['question']) && is_array($rawQuiz['options'] ?? null)) {
+                    $opts = array_values(array_map(fn ($o) => trim((string) $o), array_slice($rawQuiz['options'], 0, 4)));
+                    if (count($opts) === 4) {
+                        $correctIdx = (int) ($rawQuiz['correct_index'] ?? 0);
+                        $quiz = [
+                            'question' => trim((string) $rawQuiz['question']),
+                            'options' => $opts,
+                            'correct_index' => ($correctIdx >= 0 && $correctIdx <= 3) ? $correctIdx : 0,
+                            'explanation' => trim((string) ($rawQuiz['explanation'] ?? 'Bagus! Memahami inti pesan adalah kunci belajar efektif.')),
+                        ];
+                    }
+                }
+            } elseif ($raw !== '') {
+                $insight = $raw;
+            }
         } catch (\Throwable $e) {
+            $insight = '';
+        }
+
+        if ($insight === '') {
             $insight = "💡 Inti Ilmu & Konsep\nPostingan ini mengajak warga Pembda untuk aktif berbagi gagasan, kreativitas, dan saling berdiskusi secara positif.\n\n"
                 . "🚀 Wawasan Tambahan\nKolaborasi dan refleksi singkat di lingkungan sekolah terbukti membantu pemahaman konsep jauh lebih kuat.\n\n"
                 . "💬 Pemantik Diskusi\nMenurutmu, hal baru apa yang paling menarik atau bisa dikembangkan lagi dari topik ini?";
+        }
+
+        if ($quiz === null) {
+            $quiz = [
+                'question' => 'Sikap terbaik saat menanggapi karya atau gagasan teman di PembdaCIRCLE adalah?',
+                'options' => [
+                    'Memberi apresiasi positif & masukan membangun',
+                    'Mengabaikan semua karya teman',
+                    'Menulis komentar yang tidak relevan',
+                    'Menyalin karya tanpa izin',
+                ],
+                'correct_index' => 0,
+                'explanation' => 'Apresiasi positif dan diskusi membangun membuat ekosistem belajar bersama semakin berkembang.',
+            ];
         }
 
         return response()->json([
             'success' => true,
             'data' => [
                 'insight' => $insight,
+                'quiz' => $quiz,
+                'already_claimed' => $alreadyClaimed,
+            ],
+        ]);
+    }
+
+    /**
+     * Klaim +2 Poin Reputasi Akademik setelah menjawab benar Mini-Kuis Pembda AI.
+     */
+    public function claimAiQuiz(Request $request, CirclePost $post): JsonResponse
+    {
+        $user = $request->user();
+
+        if (!Schema::hasTable('reputation_logs')) {
+            return response()->json([
+                'success' => true,
+                'data' => ['awarded' => false, 'points' => 0, 'message' => 'Jawaban benar!'],
+            ]);
+        }
+
+        $exists = ReputationLog::where('user_id', $user->id)
+            ->where('reference_type', 'CircleAiQuiz')
+            ->where('reference_id', $post->id)
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'awarded' => false,
+                    'points' => 0,
+                    'message' => 'Poin kuis untuk kiriman ini sudah pernah diklaim.',
+                ],
+            ]);
+        }
+
+        $isExcluded = $user->username === 'yulzega'
+            || str_contains(strtolower((string) $user->name), 'yulianus zega');
+
+        if (!$isExcluded) {
+            ReputationLog::create([
+                'user_id' => $user->id,
+                'points' => 2,
+                'category' => 'academic',
+                'reference_type' => 'CircleAiQuiz',
+                'reference_id' => $post->id,
+                'description' => 'Menjawab benar Mini-Kuis Pembda AI pada kiriman #' . $post->id,
+                'created_at' => now(),
+            ]);
+
+            $rep = Reputation::firstOrCreate(
+                ['user_id' => $user->id],
+                ['total_points' => 0, 'level_name' => 'Newbie']
+            );
+            $rep->total_points += 2;
+            $rep->updateLevel();
+            $rep->save();
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'awarded' => !$isExcluded,
+                'points' => $isExcluded ? 0 : 2,
+                'message' => $isExcluded
+                    ? 'Jawaban benar!'
+                    : 'Selamat! +2 Poin Reputasi Akademik berhasil ditambahkan!',
+            ],
+        ]);
+    }
+
+    /**
+     * AI Smart Reply / Balas Pantun Otomatis di kolom komentar.
+     */
+    public function aiSmartReply(Request $request, CirclePost $post, GeminiService $gemini): JsonResponse
+    {
+        $title = trim((string) ($post->title ?? ''));
+        $content = trim(strip_tags((string) ($post->content ?? '')));
+        $isPantun = $post->interactive_type === 'pantun';
+
+        $prompt = $isPantun
+            ? "Kamu adalah siswa kreatif Perguruan Pembda Nias. Balaslah pantun berikut dengan TEPAT 4 baris pantun balasan berima a-b-a-b dalam Bahasa Indonesia yang santun, cerdas, dan ceria. Balas HANYA isi 4 baris pantunnya tanpa kata pengantar atau tanda kutip:\n\n{$content}"
+            : "Kamu adalah teman belajar yang positif di Perguruan Pembda Nias. Buatkan 1 komentar balasan singkat (1-2 kalimat) yang suportif, cerdas, dan relevan dalam Bahasa Indonesia untuk postingan berikut. Balas HANYA teks komentarnya tanpa tanda kutip:\n"
+                . ($title !== '' ? "Judul: {$title}\n" : '')
+                . "Isi: {$content}";
+
+        try {
+            $reply = trim($gemini->generateText($prompt), " \t\n\r\"'");
+        } catch (\Throwable $e) {
+            $reply = '';
+        }
+
+        if ($reply === '') {
+            $reply = $isPantun
+                ? "Beli mangga di pasar lama,\nBawa pulang bersama kawan.\nPantunmu indah penuh makna,\nMari belajar saling mengingatkan!"
+                : "Keren sekali idemu! Sangat menginspirasi, yuk terus berkarya dan berbagi ilmu bersama.";
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => ['reply' => $reply],
+        ]);
+    }
+
+    /**
+     * Pembda AI Co-Pilot di dalam Obrolan DM.
+     */
+    public function aiChatAssist(Request $request, GeminiService $gemini): JsonResponse
+    {
+        $validated = $request->validate([
+            'topic' => 'required|string|max:600',
+        ]);
+
+        $topic = trim($validated['topic']);
+        $prompt = "Kamu adalah Pembda AI, teman belajar pintar di dalam obrolan diskusi siswa Perguruan Pembda Nias.\n"
+            . "Berikan penjelasan/bantuan singkat, jelas, dan mudah dipahami (maksimal 90 kata) dalam Bahasa Indonesia untuk topik/pertanyaan:\n\"{$topic}\"";
+
+        try {
+            $answer = trim($gemini->generateText($prompt));
+        } catch (\Throwable $e) {
+            $answer = "Coba pecahkan topik \"{$topic}\" menjadi langkah-langkah kecil: pahami konsep intinya dulu, cari 1 contoh nyata, lalu diskusikan kesimpulannya bersama teman!";
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => ['answer' => $answer],
+        ]);
+    }
+
+    /**
+     * Guru/Admin memberikan Endorsement Keahlian langsung dari Wall Siswa Android (+50 Poin).
+     */
+    public function storeEndorsement(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'student_user_id' => 'required|integer|exists:users,id',
+            'skill_name' => 'required|string|max:100',
+            'endorsement_note' => 'nullable|string|max:400',
+        ]);
+
+        $teacher = $request->user();
+        $allowed = in_array($teacher->role, ['guru', 'kepala_sekolah', 'superadmin', 'admin_sekolah'], true)
+            || (method_exists($teacher, 'isGuru') && $teacher->isGuru())
+            || (method_exists($teacher, 'isSuperAdmin') && $teacher->isSuperAdmin())
+            || (method_exists($teacher, 'isAdminSekolah') && $teacher->isAdminSekolah());
+
+        if (!$allowed) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Guru, Kepala Sekolah, atau Admin yang dapat mengesahkan keahlian siswa.',
+            ], 403);
+        }
+
+        $skillName = trim($validated['skill_name']);
+        $note = trim((string) ($validated['endorsement_note'] ?? ''));
+
+        $existing = CircleSkillEndorsement::where('student_user_id', $validated['student_user_id'])
+            ->where('teacher_user_id', $teacher->id)
+            ->whereRaw('LOWER(skill_name) = ?', [strtolower($skillName)])
+            ->first();
+
+        if ($existing) {
+            $existing->update(['endorsement_note' => $note !== '' ? $note : $existing->endorsement_note]);
+            $endorsement = $existing;
+        } else {
+            $endorsement = CircleSkillEndorsement::create([
+                'student_user_id' => $validated['student_user_id'],
+                'teacher_user_id' => $teacher->id,
+                'skill_name' => $skillName,
+                'endorsement_note' => $note !== '' ? $note : null,
+                'created_at' => now(),
+            ]);
+        }
+
+        try {
+            CirclePointService::awardSkillEndorsement($endorsement, $teacher);
+        } catch (\Throwable $e) {
+            // Abaikan jika gagal update poin
+        }
+
+        try {
+            Notification::create([
+                'user_id' => $validated['student_user_id'],
+                'type' => 'forum',
+                'title' => '🏅 Lencana Keahlian Disahkan! (+50 Poin)',
+                'message' => "Guru {$teacher->name} mengesahkan keahlian \"{$skillName}\" pada portofoliomu.",
+                'related_model' => 'CircleSkillEndorsement',
+                'related_id' => $endorsement->id,
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            // Abaikan jika gagal buat notifikasi
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $existing
+                ? 'Endorsement keahlian berhasil diperbarui!'
+                : 'Keahlian disahkan! Siswa mendapat +50 Poin Reputasi.',
+            'data' => [
+                'id' => (int) $endorsement->id,
+                'skill_name' => (string) $endorsement->skill_name,
+                'note' => (string) ($endorsement->endorsement_note ?? ''),
+                'teacher_name' => (string) $teacher->name,
+                'created_at_human' => 'baru saja',
             ],
         ]);
     }

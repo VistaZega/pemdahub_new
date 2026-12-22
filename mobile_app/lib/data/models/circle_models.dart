@@ -558,9 +558,57 @@ class CircleChatMessage {
   }
 }
 
+class CircleAiQuiz {
+  final String question;
+  final List<String> options;
+  final int correctIndex;
+  final String explanation;
+
+  const CircleAiQuiz({
+    required this.question,
+    required this.options,
+    required this.correctIndex,
+    required this.explanation,
+  });
+
+  factory CircleAiQuiz.fromJson(Map<String, dynamic> json) {
+    final rawOpts = (json['options'] as List?) ?? const [];
+    return CircleAiQuiz(
+      question: (json['question'] ?? '').toString(),
+      options: rawOpts.map((e) => e.toString()).toList(),
+      correctIndex: (json['correct_index'] as num?)?.toInt() ?? 0,
+      explanation: (json['explanation'] ?? '').toString(),
+    );
+  }
+}
+
+class CircleAiInsightData {
+  final String insight;
+  final CircleAiQuiz? quiz;
+  final bool alreadyClaimed;
+
+  const CircleAiInsightData({
+    required this.insight,
+    this.quiz,
+    this.alreadyClaimed = false,
+  });
+
+  factory CircleAiInsightData.fromJson(Map<String, dynamic> json) {
+    final rawQuiz = json['quiz'];
+    return CircleAiInsightData(
+      insight: (json['insight'] ?? '').toString(),
+      quiz: rawQuiz is Map<String, dynamic>
+          ? CircleAiQuiz.fromJson(rawQuiz)
+          : null,
+      alreadyClaimed: json['already_claimed'] == true,
+    );
+  }
+}
+
 class CircleWallProfile {
   final int userId;
   final bool isOwner;
+  final bool viewerCanEndorse;
   final String username;
   final String nickname;
   final String fullName;
@@ -585,6 +633,7 @@ class CircleWallProfile {
   const CircleWallProfile({
     required this.userId,
     required this.isOwner,
+    this.viewerCanEndorse = false,
     required this.username,
     required this.nickname,
     required this.fullName,
@@ -613,6 +662,7 @@ class CircleWallProfile {
     return CircleWallProfile(
       userId: (json['user_id'] as num?)?.toInt() ?? 0,
       isOwner: json['is_owner'] == true,
+      viewerCanEndorse: json['viewer_can_endorse'] == true,
       username: (json['username'] ?? '').toString(),
       nickname: (json['nickname'] ?? 'Siswa').toString(),
       fullName: (json['full_name'] ?? 'Siswa Pembda').toString(),
