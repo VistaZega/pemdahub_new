@@ -6,28 +6,28 @@ Setiap kali selesai melakukan pengerjaan fitur, perbaikan bug, atau perubahan ko
 2. Lakukan stage (`git add .`), commit, dan **push perubahan ke GitHub** (branch `main`).
 3. Beritahukan pengguna bahwa perubahan sudah berada di GitHub dan siap untuk dideploy via browser menggunakan URL:
    `https://perguruanpembda.com/git_pull_now.php?secret=pembda99`
-   *(⚠️ Catatan: Jangan sarankan menu Git di hPanel Hostinger karena sering gagal/tidak stabil. Gunakan selalu `git_pull_now.php`).*
+   *(⚠️ Catatan: Jangan sarankan Hostinger/hPanel karena server production sudah pindah ke server lokal sekolah).*
 
-## Infrastruktur Server Production (Hostinger)
+## Infrastruktur Server Production (Server Lokal Sekolah — Ubuntu + Cloudflare Tunnel + Tailscale)
 
-### Struktur Path di Server
-- **Base Path (Laravel root):** `/home/u474310197/domains/perguruanpembda.com/public_html/pembdahub`
-- **Public Path (web root):** `/home/u474310197/domains/perguruanpembda.com/public_html`
+### Identitas & Jaringan Server
+- **Server:** PC/Server Lokal Sekolah (Ubuntu Linux, hostname Tailscale: `pembdahub`)
+- **IP Tailscale:** `100.82.74.82`
+- **Akses Publik:** Cloudflare Tunnel ke `https://perguruanpembda.com`
+- **Base Path (Laravel root):** `/var/www/pembdahub`
+- **Public Path (web root):** `/var/www/pembdahub/public`
 - **APP_URL:** `https://perguruanpembda.com`
 - **APP_ENV:** `production`
 
 ### Pemetaan URL → Folder
-- URL `perguruanpembda.com/...` → diarahkan oleh `public_html/.htaccess` ke folder `pembdahub/public/`
+- URL `perguruanpembda.com/...` → diarahkan oleh web server ke folder `/var/www/pembdahub/public/`
 - **Semua route Laravel diakses TANPA prefix `/pembdahub/`**, contoh: `perguruanpembda.com/admin/dashboard`
 - File standalone PHP di `public/` bisa diakses langsung, contoh: `perguruanpembda.com/clear-cache.php`
 - ⚠️ URL `perguruanpembda.com/pembdahub/admin/...` adalah **SALAH** dan akan menghasilkan 404!
-- Penjelasan teknis: Apache merewrite `perguruanpembda.com/admin/...` → `pembdahub/public/admin/...` → `index.php` → Laravel menerima REQUEST_URI `/admin/...` → route cocok
 
-### Keterbatasan Server
-- **TIDAK ADA akses SSH** — semua operasi server harus dilakukan via:
-  - File PHP standalone di folder `public/` yang bisa diakses via browser (`git_pull_now.php`, `clear-cache.php`, `storage-sync.php`)
-  - File Manager di hPanel Hostinger (jika darurat)
-- **Tidak bisa menjalankan `php artisan` langsung** — harus via script PHP standalone atau route khusus
+### Akses & Operasi Server
+- **Akses SSH / SCP via Tailscale (`100.82.74.82`):** Tersedia selama Tailscale aktif — gunakan untuk transfer file sensitif yang tidak masuk GitHub (misal `.env`, `storage/app/firebase-service-account.json`) atau menjalankan `php artisan` jika diperlukan.
+- **Deploy Rutin & Cepat:** Tetap dapat dilakukan langsung via browser menggunakan `git_pull_now.php`, `clear-cache.php`, dan `storage-sync.php`.
 
 ## Checklist Wajib Saat Menambah Fitur Baru
 
@@ -39,13 +39,13 @@ Setiap kali selesai melakukan pengerjaan fitur, perbaikan bug, atau perubahan ko
 4. Jika route migration juga 404 (karena cache), gunakan file standalone `public/clear-cache.php`
 
 ### Jika terjadi error 404 setelah deploy:
-1. **Cek apakah route cache aktif** — jika ya, hapus file `bootstrap/cache/routes-v7.php` via File Manager atau `clear-cache.php`
+1. **Cek apakah route cache aktif** — jika ya, hapus file `bootstrap/cache/routes-v7.php` via SSH Tailscale atau `clear-cache.php`
 2. **Cek apakah tabel database ada** — 404 bisa terjadi karena tabel belum dimigrasi
 3. Gunakan script standalone `public/clear-cache.php?secret=pembda99` untuk diagnostik lengkap (cache, routes, tabel, path)
 4. File standalone PHP di `public/` TIDAK terpengaruh route cache karena langsung dihandle web server
 
 ### Tool Darurat yang Tersedia di `public/`:
-- `git_pull_now.php` — **Mekanisme Utama Deploy**: Tarik commit terbaru dari GitHub ke Hostinger, jalankan migrasi, dan bersihkan cache (akses: `perguruanpembda.com/git_pull_now.php?secret=pembda99`)
+- `git_pull_now.php` — **Mekanisme Utama Deploy**: Tarik commit terbaru dari GitHub ke server lokal sekolah, jalankan migrasi, dan bersihkan cache (akses: `perguruanpembda.com/git_pull_now.php?secret=pembda99`)
 - `storage-sync.php` — Tool sinkronisasi dan backup storage media/dokumen/LMS (akses: `perguruanpembda.com/storage-sync.php?secret=pembda2026storage`)
 - `clear-cache.php` — Hapus cache + diagnostik + jalankan migrasi (akses: `perguruanpembda.com/clear-cache.php?secret=pembda99`)
 - `run_cache_clear.php` — Clear cache saja (akses: `perguruanpembda.com/run_cache_clear.php?token=pembda2026clear`)
