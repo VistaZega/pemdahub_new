@@ -3,6 +3,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pembda_circle_logo.dart';
 import '../../data/models/circle_models.dart';
 import '../../data/services/circle_service.dart';
+import 'circle_messages_screen.dart';
 
 class CircleWallScreen extends StatefulWidget {
   final int? userId;
@@ -326,6 +327,23 @@ class _CircleWallScreenState extends State<CircleWallScreen>
           ],
         ),
         actions: [
+          if (p != null && !p.isOwner)
+            IconButton(
+              tooltip: 'Kirim Pesan (Chat)',
+              icon: const Icon(Icons.chat_rounded),
+              onPressed: () {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CircleChatScreen(
+                      contactId: p.userId,
+                      initialName: p.fullName,
+                      initialAvatar: p.avatar,
+                      initialSubtitle: '${p.roleBadge} • ${p.schoolName}',
+                    ),
+                  ),
+                );
+              },
+            ),
           if (p != null && p.isOwner)
             IconButton(
               tooltip: 'Edit Wall & Bio',

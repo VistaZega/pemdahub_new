@@ -247,4 +247,77 @@ class CircleService {
       (response['data'] as Map<String, dynamic>?) ?? {},
     );
   }
+
+  static Future<String> getAiInsight(int postId) async {
+    final response = await ApiClient.post('/circle/posts/$postId/ai-insight');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return (data['insight'] ?? '').toString();
+  }
+
+  static Future<Map<String, dynamic>> aiCompose({
+    required String mode,
+    required String topic,
+  }) async {
+    final response = await ApiClient.post(
+      '/circle/ai-compose',
+      body: {
+        'mode': mode,
+        'topic': topic.trim(),
+      },
+    );
+    return (response['data'] as Map<String, dynamic>?) ?? {};
+  }
+
+  static Future<Map<String, dynamic>> getInbox() async {
+    final response = await ApiClient.get('/circle/messages/inbox');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    final rawThreads = (data['threads'] as List?) ?? const [];
+    return {
+      'threads': rawThreads
+          .map((e) => CircleChatThread.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      'total_unread': (data['total_unread'] as num?)?.toInt() ?? 0,
+    };
+  }
+
+  static Future<Map<String, dynamic>> getConversation(int userId) async {
+    final response = await ApiClient.get('/circle/messages/conversation/$userId');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    final rawMsgs = (data['messages'] as List?) ?? const [];
+    return {
+      'contact': CircleChatContact.fromJson(
+        (data['contact'] as Map<String, dynamic>?) ?? {},
+      ),
+      'messages': rawMsgs
+          .map((e) => CircleChatMessage.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    };
+  }
+
+  static Future<CircleChatMessage> sendMessage({
+    required int receiverId,
+    required String message,
+  }) async {
+    final response = await ApiClient.post(
+      '/circle/messages/send',
+      body: {
+        'receiver_id': receiverId,
+        'message': message.trim(),
+      },
+    );
+    return CircleChatMessage.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? {},
+    );
+  }
+
+  static Future<List<CircleChatContact>> searchUsers(String query) async {
+    final response = await ApiClient.get(
+      '/circle/messages/search-users?q=${Uri.encodeQueryComponent(query.trim())}',
+    );
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    final raw = (data['users'] as List?) ?? const [];
+    return raw
+        .map((e) => CircleChatContact.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 }

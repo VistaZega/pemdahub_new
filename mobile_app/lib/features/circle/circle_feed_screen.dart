@@ -8,6 +8,8 @@ import '../../data/services/circle_service.dart';
 import 'circle_communities_screen.dart';
 import 'circle_composer_sheet.dart';
 import 'circle_leaderboard_screen.dart';
+import 'circle_messages_screen.dart';
+import 'circle_spotlight_screen.dart';
 import 'circle_wall_screen.dart';
 
 class CircleFeedScreen extends StatefulWidget {
@@ -19,7 +21,9 @@ class CircleFeedScreen extends StatefulWidget {
 
 class _CircleFeedScreenState extends State<CircleFeedScreen> {
   final List<CirclePostItem> _posts = [];
+  List<CircleStoryGroup> _stories = [];
   List<CircleCommunityItem> _myCommunities = [];
+  int _unreadDmCount = 0;
   int _page = 1;
   bool _hasMore = false;
   bool _loading = true;
@@ -31,6 +35,7 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
   bool _showSearch = false;
   final _searchCtrl = TextEditingController();
   final Map<int, TextEditingController> _riddleCtrls = {};
+  final Map<int, String> _aiInsightCache = {};
 
   static const List<Map<String, String>> _tabs = [
     {'key': 'all', 'label': '✨ FYP'},
@@ -81,6 +86,8 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
         _posts
           ..clear()
           ..addAll(res.posts);
+        _stories = res.stories;
+        _unreadDmCount = res.unreadDmCount;
         _myCommunities = res.myCommunities;
         _page = res.currentPage;
         _hasMore = res.hasMore;
@@ -128,7 +135,7 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     }
   }
 
-  Future<void> _openComposer() async {
+  Future<void> _openComposer({String initialMode = 'status'}) async {
     final created = await showModalBottomSheet<CirclePostItem>(
       context: context,
       isScrollControlled: true,
@@ -139,14 +146,260 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
       builder: (_) => CircleComposerSheet(
         communities: _myCommunities,
         initialCommunityId: _selectedCommunityId,
+        initialMode: initialMode,
       ),
     );
     if (created != null && mounted) {
-      setState(() => _posts.insert(0, created));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kiriman berhasil diterbitkan!')),
-      );
+      if (initialMode == 'story') {
+        await _loadInitial();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Story 24 jam berhasil dibagikan!')),
+        );
+      } else {
+        setState(() => _posts.insert(0, created));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Kiriman berhasil diterbitkan!')),
+        );
+      }
     }
+  }
+
+  void _openStoryViewer(CircleStoryGroup group) {
+    int slideIndex = 0;
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final slide = group.items[slideIndex];
+            return Scaffold(
+              backgroundColor: const Color(0xFF0B1120),
+              body: GestureDetector(
+                onTapUp: (details) {
+                  final width = MediaQuery.of(ctx).size.width;
+                  if (details.localPosition.dx < width * 0.35) {
+                    if (slideIndex > 0) {
+                      setDialogState(() => slideIndex--);
+                    }
+                  } else {
+                    if (slideIndex < group.items.length - 1) {
+                      setDialogState(() => slideIndex++);
+                    } else {
+                      Navigator.of(ctx).pop();
+                    }
+                  }
+                },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (slide.mediaUrl != null && slide.mediaUrl!.isNotEmpty)
+                      Image.network(
+                        slide.mediaUrl!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      )
+                    else
+                      Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF7C3AED), Color(0xFFEC4899)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                      ),
+                    SafeArea(
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                            child: Row(
+                              children: List.generate(
+                                group.items.length,
+                                (i) => Expanded(
+                                  child: Container(
+                                    height: 3,
+                                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                                    decoration: BoxDecoration(
+                                      color: i <= slideIndex
+                                          ? Colors.white
+                                          : Colors.white30,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Row(
+                              children: [
+                                _buildAvatarCircle(
+                                  url: group.authorAvatar,
+                                  name: group.authorName,
+                                  radius: 17,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        group.authorName,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${group.authorBadge} • ${slide.createdAtHuman}',
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          if (slide.content.isNotEmpty ||
+                              (slide.moodEmoji?.isNotEmpty == true))
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (slide.moodEmoji?.isNotEmpty == true)
+                                    Text(
+                                      '${slide.moodEmoji} ${slide.moodText ?? ''}',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  if (slide.content.isNotEmpty)
+                                    Text(
+                                      slide.content,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _openAiInsightSheet(CirclePostItem post) async {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) {
+        return FutureBuilder<String>(
+          future: _aiInsightCache.containsKey(post.id)
+              ? Future.value(_aiInsightCache[post.id]!)
+              : CircleService.getAiInsight(post.id).then((val) {
+                  _aiInsightCache[post.id] = val;
+                  return val;
+                }),
+          builder: (_, snap) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppTheme.cardBorder,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Color(0xFF7C3AED),
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Bedah Edukatif Pembda AI',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (snap.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (snap.hasError)
+                      Text(
+                        'Gagal memuat analisis AI: ${snap.error}',
+                        style: const TextStyle(color: AppTheme.danger),
+                      )
+                    else
+                      SingleChildScrollView(
+                        child: Text(
+                          snap.data ?? '',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            height: 1.5,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _openCommunities() async {
@@ -575,23 +828,53 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Top Talent Se-Pembda',
+            tooltip: 'Obrolan / DM',
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            icon: const Icon(Icons.emoji_events_rounded, size: 22),
+            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.forum_outlined, size: 22),
+                if (_unreadDmCount > 0)
+                  Positioned(
+                    right: -5,
+                    top: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.danger,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        _unreadDmCount > 9 ? '9+' : '$_unreadDmCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             onPressed: () {
-              Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CircleLeaderboardScreen(),
-                ),
-              );
+              Navigator.of(context)
+                  .push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CircleInboxScreen(),
+                    ),
+                  )
+                  .then((_) => _loadInitial());
             },
           ),
           IconButton(
             tooltip: 'Wall Saya',
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            icon: const Icon(Icons.account_circle_rounded, size: 22),
+            padding: const EdgeInsets.only(left: 6, right: 10),
+            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+            icon: const Icon(Icons.account_circle_rounded, size: 23),
             onPressed: () {
               Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
@@ -599,13 +882,6 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                 ),
               );
             },
-          ),
-          IconButton(
-            tooltip: 'Komunitas & Grup',
-            padding: const EdgeInsets.only(left: 6, right: 10),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            icon: const Icon(Icons.groups_rounded, size: 22),
-            onPressed: _openCommunities,
           ),
         ],
       ),
@@ -751,9 +1027,13 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                             )
                           : ListView.builder(
                               padding: const EdgeInsets.fromLTRB(12, 10, 12, 84),
-                              itemCount: _posts.length + (_hasMore ? 1 : 0),
+                              itemCount: _posts.length + 1 + (_hasMore ? 1 : 0),
                               itemBuilder: (context, index) {
-                                if (index == _posts.length) {
+                                if (index == 0) {
+                                  return _buildSuperHubHeader();
+                                }
+                                final postIdx = index - 1;
+                                if (postIdx == _posts.length) {
                                   return Padding(
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 12,
@@ -770,12 +1050,198 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                                     ),
                                   );
                                 }
-                                return _buildPostCard(_posts[index]);
+                                return _buildPostCard(_posts[postIdx]);
                               },
                             ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSuperHubHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _quickHubPill(
+                label: 'Mode Fokus',
+                icon: Icons.play_circle_fill_rounded,
+                color: const Color(0xFF0F172A),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          CircleSpotlightScreen(initialPosts: _posts),
+                    ),
+                  );
+                },
+              ),
+              _quickHubPill(
+                label: 'Top Talent',
+                icon: Icons.emoji_events_rounded,
+                color: const Color(0xFFD97706),
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CircleLeaderboardScreen(),
+                    ),
+                  );
+                },
+              ),
+              _quickHubPill(
+                label: 'Komunitas',
+                icon: Icons.groups_rounded,
+                color: AppTheme.primary,
+                onTap: _openCommunities,
+              ),
+              _quickHubPill(
+                label: 'Buat AI',
+                icon: Icons.auto_awesome_rounded,
+                color: const Color(0xFF7C3AED),
+                onTap: () => _openComposer(initialMode: 'portfolio'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 86,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: GestureDetector(
+                  onTap: () => _openComposer(initialMode: 'story'),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppTheme.primary.withValues(alpha: 0.35),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          color: AppTheme.primary,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Story 24j',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              ..._stories.map((g) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: GestureDetector(
+                    onTap: () => _openStoryViewer(g),
+                    child: SizedBox(
+                      width: 64,
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [
+                                  Color(0xFFEC4899),
+                                  Color(0xFF8B5CF6),
+                                  Color(0xFF06B6D4),
+                                ],
+                              ),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                              child: _buildAvatarCircle(
+                                url: g.authorAvatar,
+                                name: g.authorName,
+                                radius: 24,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            g.authorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+      ],
+    );
+  }
+
+  Widget _quickHubPill({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: color.withValues(alpha: 0.28)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1048,7 +1514,42 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _openAiInsightSheet(post),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F3FF),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFDDD6FE)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 13.5,
+                        color: Color(0xFF7C3AED),
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'AI',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF6D28D9),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               InkWell(
                 borderRadius: BorderRadius.circular(20),
                 onTap: () => _openCommentsSheet(post),

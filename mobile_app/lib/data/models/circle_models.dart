@@ -378,12 +378,16 @@ class CirclePostItem {
 
 class CircleFeedPage {
   final List<CirclePostItem> posts;
+  final List<CircleStoryGroup> stories;
+  final int unreadDmCount;
   final int currentPage;
   final bool hasMore;
   final List<CircleCommunityItem> myCommunities;
 
   const CircleFeedPage({
     required this.posts,
+    this.stories = const [],
+    this.unreadDmCount = 0,
     required this.currentPage,
     required this.hasMore,
     required this.myCommunities,
@@ -391,16 +395,165 @@ class CircleFeedPage {
 
   factory CircleFeedPage.fromJson(Map<String, dynamic> json) {
     final rawPosts = (json['posts'] as List?) ?? const [];
+    final rawStories = (json['stories'] as List?) ?? const [];
     final rawComms = (json['my_communities'] as List?) ?? const [];
     return CircleFeedPage(
       posts: rawPosts
           .map((e) => CirclePostItem.fromJson(e as Map<String, dynamic>))
           .toList(),
+      stories: rawStories
+          .map((e) => CircleStoryGroup.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      unreadDmCount: (json['unread_dm_count'] as num?)?.toInt() ?? 0,
       currentPage: (json['current_page'] as num?)?.toInt() ?? 1,
       hasMore: json['has_more'] == true,
       myCommunities: rawComms
           .map((e) => CircleCommunityItem.fromJson(e as Map<String, dynamic>))
           .toList(),
+    );
+  }
+}
+
+class CircleStorySlide {
+  final int id;
+  final String content;
+  final String? mediaUrl;
+  final String? moodEmoji;
+  final String? moodText;
+  final String createdAtHuman;
+
+  const CircleStorySlide({
+    required this.id,
+    required this.content,
+    required this.mediaUrl,
+    required this.moodEmoji,
+    required this.moodText,
+    required this.createdAtHuman,
+  });
+
+  factory CircleStorySlide.fromJson(Map<String, dynamic> json) {
+    return CircleStorySlide(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      content: (json['content'] ?? '').toString(),
+      mediaUrl: json['media_url']?.toString(),
+      moodEmoji: json['mood_emoji']?.toString(),
+      moodText: json['mood_text']?.toString(),
+      createdAtHuman: (json['created_at_human'] ?? 'baru saja').toString(),
+    );
+  }
+}
+
+class CircleStoryGroup {
+  final int userId;
+  final String authorName;
+  final String? authorAvatar;
+  final String authorBadge;
+  final List<CircleStorySlide> items;
+
+  const CircleStoryGroup({
+    required this.userId,
+    required this.authorName,
+    required this.authorAvatar,
+    required this.authorBadge,
+    required this.items,
+  });
+
+  factory CircleStoryGroup.fromJson(Map<String, dynamic> json) {
+    final rawItems = (json['items'] as List?) ?? const [];
+    return CircleStoryGroup(
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      authorName: (json['author_name'] ?? 'Warga Pembda').toString(),
+      authorAvatar: json['author_avatar']?.toString(),
+      authorBadge: (json['author_badge'] ?? '').toString(),
+      items: rawItems
+          .map((e) => CircleStorySlide.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class CircleChatContact {
+  final int userId;
+  final String name;
+  final String nickname;
+  final String? avatar;
+  final String roleBadge;
+  final String schoolName;
+
+  const CircleChatContact({
+    required this.userId,
+    required this.name,
+    required this.nickname,
+    required this.avatar,
+    required this.roleBadge,
+    required this.schoolName,
+  });
+
+  factory CircleChatContact.fromJson(Map<String, dynamic> json) {
+    return CircleChatContact(
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? 'Warga Pembda').toString(),
+      nickname: (json['nickname'] ?? 'Warga').toString(),
+      avatar: json['avatar']?.toString(),
+      roleBadge: (json['role_badge'] ?? '').toString(),
+      schoolName: (json['school_name'] ?? '').toString(),
+    );
+  }
+}
+
+class CircleChatThread {
+  final CircleChatContact contact;
+  final String lastMessage;
+  final String lastTime;
+  final bool isMe;
+  final int unreadCount;
+
+  const CircleChatThread({
+    required this.contact,
+    required this.lastMessage,
+    required this.lastTime,
+    required this.isMe,
+    required this.unreadCount,
+  });
+
+  factory CircleChatThread.fromJson(Map<String, dynamic> json) {
+    return CircleChatThread(
+      contact: CircleChatContact.fromJson(
+        (json['contact'] as Map<String, dynamic>?) ?? {},
+      ),
+      lastMessage: (json['last_message'] ?? '').toString(),
+      lastTime: (json['last_time'] ?? '').toString(),
+      isMe: json['is_me'] == true,
+      unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class CircleChatMessage {
+  final int id;
+  final int senderId;
+  final String message;
+  final String time;
+  final bool isMe;
+  final bool isRead;
+
+  const CircleChatMessage({
+    required this.id,
+    required this.senderId,
+    required this.message,
+    required this.time,
+    required this.isMe,
+    required this.isRead,
+  });
+
+  factory CircleChatMessage.fromJson(Map<String, dynamic> json) {
+    return CircleChatMessage(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      senderId: (json['sender_id'] as num?)?.toInt() ?? 0,
+      message: (json['message'] ?? '').toString(),
+      time: (json['time'] ?? '').toString(),
+      isMe: json['is_me'] == true,
+      isRead: json['is_read'] == true,
     );
   }
 }

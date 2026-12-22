@@ -19,6 +19,7 @@ use App\Models\CircleReaction;
 use App\Models\CircleRiddleGuess;
 use App\Models\CircleSkillEndorsement;
 use App\Models\FinalProject;
+use App\Models\Message;
 use App\Models\Notification;
 use App\Models\Reputation;
 use App\Models\ReputationLog;
@@ -27,6 +28,7 @@ use App\Models\StudentCounselingRecord;
 use App\Models\User;
 use App\Services\CircleCommunityService;
 use App\Services\CirclePointService;
+use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -64,7 +66,8 @@ class CircleMobileController extends Controller
         ])
             ->active()
             ->meaningful()
-            ->publicVisible();
+            ->publicVisible()
+            ->where('post_type', '!=', 'story');
 
         if ($communityId > 0) {
             $query->where('community_id', $communityId);
@@ -105,14 +108,60 @@ class CircleMobileController extends Controller
             });
         }
 
-        $paginator = $query
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('created_at')
-            ->paginate($perPage);
+        if ($tab === 'all') {
+            $query->orderByDesc('is_pinned')
+                ->orderByRaw(
+                    "(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) DESC, (likes_count * 2 + comments_count * 3 + CASE WHEN tab_category = 'portfolio' OR interactive_type != 'none' THEN 4 ELSE 0 END) DESC, created_at DESC",
+                    [now()->subDays(3)]
+                );
+        } else {
+            $query->orderByDesc('is_pinned')
+                ->orderByDesc('created_at');
+        }
+
+        $paginator = $query->paginate($perPage);
 
         $posts = $paginator->getCollection()
             ->map(fn (CirclePost $post) => $this->formatPost($post, (int) $user->id))
             ->values();
+
+        $stories = [];
+        if ($paginator->currentPage() === 1) {
+            $rawStories = CirclePost::with(['user.circleProfile', 'user.school', 'user.student.classroom', 'media'])
+                ->where('post_type', 'story')
+                ->where('expires_at', '>', now())
+                ->orderByDesc('created_at')
+                ->take(30)
+                ->get();
+
+            $stories = $rawStories->groupBy('user_id')->map(function ($items) {
+                $first = $items->first();
+                $author = $first?->user;
+                $badge = $author?->student?->classroom?->name ?: ($author?->school?->name ?? 'Warga Pembda');
+
+                return [
+                    'user_id' => (int) ($first?->user_id ?? 0),
+                    'author_name' => (string) ($author?->circleProfile?->nickname ?: ($author?->name ?? 'Warga Pembda')),
+                    'author_avatar' => $this->resolveUserAvatar($author),
+                    'author_badge' => (string) $badge,
+                    'items' => $items->map(fn (CirclePost $s) => [
+                        'id' => (int) $s->id,
+                        'content' => trim(strip_tags((string) ($s->content ?? ''))),
+                        'media_url' => $s->media->first()?->url,
+                        'mood_emoji' => $s->mood_emoji,
+                        'mood_text' => $s->mood_text,
+                        'created_at_human' => $s->created_at?->diffForHumans() ?? 'baru saja',
+                    ])->values()->all(),
+                ];
+            })->values()->all();
+        }
+
+        $unreadDmCount = 0;
+        if (Schema::hasTable('messages')) {
+            $unreadDmCount = Message::where('receiver_id', $user->id)
+                ->where('is_read', false)
+                ->count();
+        }
 
         $myCommunities = [];
         if (Schema::hasTable('circle_communities') && Schema::hasTable('circle_community_members')) {
@@ -129,6 +178,8 @@ class CircleMobileController extends Controller
             'success' => true,
             'data' => [
                 'posts' => $posts,
+                'stories' => $stories,
+                'unread_dm_count' => $unreadDmCount,
                 'current_page' => $paginator->currentPage(),
                 'has_more' => $paginator->hasMorePages(),
                 'my_communities' => $myCommunities,
@@ -232,7 +283,7 @@ class CircleMobileController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'mode' => 'required|in:status,portfolio,poll,battle,riddle',
+            'mode' => 'required|in:status,portfolio,poll,battle,riddle,pantun,story',
             'title' => 'nullable|string|max:255',
             'content' => 'nullable|string|max:5000',
             'community_id' => 'nullable|exists:circle_communities,id',
@@ -317,6 +368,23 @@ class CircleMobileController extends Controller
                 'raw_answer' => $answer,
                 'hint' => trim((string) ($validated['riddle_hint'] ?? '')),
             ];
+        } elseif ($mode === 'pantun') {
+            if (mb_strlen($cleanContent) < 15) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tuliskan bait pantun minimal 15 karakter.',
+                ], 422);
+            }
+            $interactiveType = 'pantun';
+        } elseif ($mode === 'story') {
+            if ($cleanContent === '' && !$hasMedia) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Story 24 jam wajib berisi teks atau foto.',
+                ], 422);
+            }
+            $tabCategory = 'wall';
+            $postType = 'story';
         } else {
             if ($cleanContent === '' && !$hasMedia) {
                 return response()->json([
@@ -339,6 +407,7 @@ class CircleMobileController extends Controller
             'mood_emoji' => $validated['mood_emoji'] ?? null,
             'mood_text' => $validated['mood_text'] ?? null,
             'visibility' => 'public',
+            'expires_at' => $mode === 'story' ? now()->addHours(24) : null,
         ]);
 
         if ($hasMedia) {
@@ -1352,5 +1421,356 @@ class CircleMobileController extends Controller
                 'entries' => $entries,
             ],
         ]);
+    }
+
+    /**
+     * Bedah AI: Analisis edukatif dari sebuah postingan PembdaCIRCLE.
+     */
+    public function aiInsight(Request $request, CirclePost $post, GeminiService $gemini): JsonResponse
+    {
+        $title = trim((string) ($post->title ?? ''));
+        $content = trim(strip_tags((string) ($post->content ?? '')));
+        $category = (string) ($post->tab_category ?? 'wall');
+        $interactive = (string) ($post->interactive_type ?? 'none');
+
+        $prompt = "Kamu adalah Pembda AI, asisten belajar ramah untuk siswa SMP, SMA, dan SMK Perguruan Pembda Nias.\n"
+            . "Analisis postingan edu-social berikut (kategori: {$category}, tipe interaktif: {$interactive}):\n"
+            . ($title !== '' ? "Judul: {$title}\n" : '')
+            . "Isi: {$content}\n\n"
+            . "Berikan penjelasan edukatif yang singkat, seru, dan mudah dipahami dalam Bahasa Indonesia (maksimal 140 kata total) dengan tepat 3 bagian:\n"
+            . "💡 Inti Ilmu & Konsep\n(1-2 kalimat menjelaskan konsep pelajaran, kejuruan, atau sastra yang terkait)\n\n"
+            . "🚀 Wawasan Tambahan\n(1 fakta unik atau penerapan nyata untuk pelajar)\n\n"
+            . "💬 Pemantik Diskusi\n(1 pertanyaan cerdas yang bisa dijawab teman-teman di kolom komentar)";
+
+        try {
+            $insight = trim($gemini->generateText($prompt));
+        } catch (\Throwable $e) {
+            $insight = "💡 Inti Ilmu & Konsep\nPostingan ini mengajak warga Pembda untuk aktif berbagi gagasan, kreativitas, dan saling berdiskusi secara positif.\n\n"
+                . "🚀 Wawasan Tambahan\nKolaborasi dan refleksi singkat di lingkungan sekolah terbukti membantu pemahaman konsep jauh lebih kuat.\n\n"
+                . "💬 Pemantik Diskusi\nMenurutmu, hal baru apa yang paling menarik atau bisa dikembangkan lagi dari topik ini?";
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'insight' => $insight,
+            ],
+        ]);
+    }
+
+    /**
+     * Asisten Kreator AI: Bantu menyusun draf postingan edukatif PembdaCIRCLE.
+     */
+    public function aiCompose(Request $request, GeminiService $gemini): JsonResponse
+    {
+        $validated = $request->validate([
+            'mode' => 'required|in:status,portfolio,poll,battle,riddle,pantun',
+            'topic' => 'required|string|max:300',
+        ]);
+
+        $mode = $validated['mode'];
+        $topic = trim($validated['topic']);
+
+        $schemaDesc = match ($mode) {
+            'portfolio' => '{"title": "Judul karya menarik (5-10 kata)", "content": "Deskripsi proses, tantangan, dan hasil karya yang menginspirasi (2-4 kalimat)"}',
+            'riddle' => '{"content": "Pertanyaan teka-teki edukatif yang seru (2-3 kalimat)", "riddle_answer": "1-2 kata kunci jawaban", "riddle_hint": "Petunjuk singkat tanpa membocorkan jawaban"}',
+            'poll' => '{"content": "Pengantar singkat yang mengajak voting", "poll_question": "Pertanyaan polling menarik", "poll_options": ["Pilihan 1", "Pilihan 2", "Pilihan 3", "Pilihan 4"]}',
+            'battle' => '{"content": "Pengantar singkat duel pendapat ilmiah/kreatif", "battle_a_title": "Opsi A singkat", "battle_b_title": "Opsi B singkat"}',
+            'pantun' => '{"title": "Pantun Edukatif ...", "content": "4 baris pantun berima a-b-a-b dipisah baris baru"}',
+            default => '{"title": "Judul singkat menarik", "content": "Status edukatif/inspiratif yang mengajak diskusi positif (2-3 kalimat)"}',
+        };
+
+        $prompt = "Kamu adalah Asisten Kreator PembdaCIRCLE untuk siswa SMP, SMA, dan SMK Perguruan Pembda Nias.\n"
+            . "Buatkan draf postingan mode '{$mode}' tentang topik: \"{$topic}\".\n"
+            . "Balas HANYA dengan satu objek JSON valid tanpa teks tambahan atau markdown code fence.\n"
+            . "Format JSON wajib:\n{$schemaDesc}";
+
+        $parsed = null;
+        try {
+            $raw = trim($gemini->generateText($prompt));
+            $cleaned = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $raw);
+            $decoded = json_decode((string) $cleaned, true);
+            if (is_array($decoded)) {
+                $parsed = $decoded;
+            } elseif (preg_match('/\{[\s\S]*\}/', (string) $cleaned, $matches)) {
+                $decoded = json_decode($matches[0], true);
+                if (is_array($decoded)) {
+                    $parsed = $decoded;
+                }
+            }
+        } catch (\Throwable $e) {
+            $parsed = null;
+        }
+
+        if (!is_array($parsed)) {
+            $parsed = match ($mode) {
+                'riddle' => [
+                    'content' => "Tantangan seputar {$topic}: Aku selalu membantu siswa memahami konsep penting saat belajar maupun praktikum. Siapakah aku?",
+                    'riddle_answer' => 'Buku',
+                    'riddle_hint' => 'Biasanya ada di meja belajar dan perpustakaan.',
+                ],
+                'poll' => [
+                    'content' => "Yuk ikut polling singkat tentang {$topic}!",
+                    'poll_question' => "Bagaimana pendapatmu tentang {$topic}?",
+                    'poll_options' => ['Sangat Seru', 'Menantang', 'Butuh Praktik Lebih', 'Ingin Diskusi Bareng'],
+                ],
+                'battle' => [
+                    'content' => "Duel opini seru seputar {$topic}! Pilih tim kamu di bawah.",
+                    'battle_a_title' => 'Belajar Teori Dulu',
+                    'battle_b_title' => 'Langsung Praktik',
+                ],
+                'pantun' => [
+                    'title' => "Pantun {$topic}",
+                    'content' => "Pagi cerah pergi ke sekolah,\nSemangat belajar tak pernah lelah.\nTopik {$topic} mari kita telaah,\nIlmu bertambah hidup pun berkah.",
+                ],
+                default => [
+                    'title' => "Catatan Seru: {$topic}",
+                    'content' => "Hari ini aku lagi mendalami tentang {$topic}. Menurut teman-teman di Perguruan Pembda, tips terbaik untuk menguasainya apa ya?",
+                ],
+            };
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $parsed,
+        ]);
+    }
+
+    /**
+     * Daftar Inbox Direct Message (Chat Pribadi PembdaCIRCLE).
+     */
+    public function inbox(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $authId = (int) $user->id;
+
+        if (!Schema::hasTable('messages')) {
+            return response()->json([
+                'success' => true,
+                'data' => ['threads' => [], 'total_unread' => 0],
+            ]);
+        }
+
+        $recentMessages = Message::where('sender_id', $authId)
+            ->orWhere('receiver_id', $authId)
+            ->latest('id')
+            ->take(150)
+            ->get(['id', 'sender_id', 'receiver_id', 'created_at']);
+
+        $contactIds = $recentMessages->map(fn ($msg) => (int) $msg->sender_id === $authId ? (int) $msg->receiver_id : (int) $msg->sender_id)
+            ->unique()
+            ->filter(fn ($id) => $id > 0 && $id !== $authId)
+            ->take(30)
+            ->values();
+
+        $threads = [];
+        foreach ($contactIds as $contactId) {
+            $contact = User::with(['circleProfile', 'student.classroom', 'student.school', 'teacher.school', 'school'])->find($contactId);
+            if (!$contact) {
+                continue;
+            }
+
+            $lastMsg = Message::where(function ($q) use ($authId, $contactId) {
+                $q->where('sender_id', $authId)->where('receiver_id', $contactId);
+            })->orWhere(function ($q) use ($authId, $contactId) {
+                $q->where('sender_id', $contactId)->where('receiver_id', $authId);
+            })->latest('id')->first();
+
+            $unread = Message::where('sender_id', $contactId)
+                ->where('receiver_id', $authId)
+                ->where('is_read', false)
+                ->count();
+
+            $threads[] = [
+                'contact' => $this->formatChatContact($contact),
+                'last_message' => $lastMsg ? Str::limit((string) $lastMsg->message, 60) : '',
+                'last_time' => $lastMsg && $lastMsg->created_at ? $lastMsg->created_at->diffForHumans(null, true) : '',
+                'is_me' => $lastMsg ? ((int) $lastMsg->sender_id === $authId) : false,
+                'unread_count' => $unread,
+            ];
+        }
+
+        $totalUnread = Message::where('receiver_id', $authId)
+            ->where('is_read', false)
+            ->count();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'threads' => $threads,
+                'total_unread' => $totalUnread,
+            ],
+        ]);
+    }
+
+    /**
+     * Ambil riwayat percakapan 1-on-1 dengan user lain.
+     */
+    public function conversation(Request $request, int $userId): JsonResponse
+    {
+        $authId = (int) $request->user()->id;
+        $target = User::with(['circleProfile', 'student.classroom', 'student.school', 'teacher.school', 'school'])->find($userId);
+
+        if (!$target) {
+            return response()->json(['success' => false, 'message' => 'Pengguna tidak ditemukan.'], 404);
+        }
+
+        Message::where('sender_id', $userId)
+            ->where('receiver_id', $authId)
+            ->where('is_read', false)
+            ->update([
+                'is_read' => true,
+                'read_at' => now(),
+            ]);
+
+        $messages = Message::where(function ($q) use ($authId, $userId) {
+            $q->where('sender_id', $authId)->where('receiver_id', $userId);
+        })->orWhere(function ($q) use ($authId, $userId) {
+            $q->where('sender_id', $userId)->where('receiver_id', $authId);
+        })
+            ->orderByDesc('id')
+            ->take(100)
+            ->get()
+            ->reverse()
+            ->values()
+            ->map(fn (Message $m) => [
+                'id' => (int) $m->id,
+                'sender_id' => (int) $m->sender_id,
+                'message' => (string) $m->message,
+                'time' => $m->created_at ? $m->created_at->format('H:i') : '',
+                'is_me' => (int) $m->sender_id === $authId,
+                'is_read' => (bool) $m->is_read,
+            ])
+            ->all();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'contact' => $this->formatChatContact($target),
+                'messages' => $messages,
+            ],
+        ]);
+    }
+
+    /**
+     * Kirim pesan pribadi (DM) dan picu notifikasi FCM otomatis.
+     */
+    public function sendMessage(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'receiver_id' => 'required|integer|exists:users,id',
+            'message' => 'required|string|max:2000',
+        ]);
+
+        $sender = $request->user();
+        $authId = (int) $sender->id;
+        $receiverId = (int) $validated['receiver_id'];
+
+        if ($authId === $receiverId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak bisa mengirim pesan ke diri sendiri.',
+            ], 422);
+        }
+
+        $text = trim($validated['message']);
+        if ($text === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesan tidak boleh kosong.',
+            ], 422);
+        }
+
+        $msg = Message::create([
+            'sender_id' => $authId,
+            'receiver_id' => $receiverId,
+            'message' => $text,
+            'is_read' => false,
+        ]);
+
+        try {
+            $senderNick = $sender->circleProfile?->nickname ?: explode(' ', (string) $sender->name)[0];
+            Notification::create([
+                'user_id' => $receiverId,
+                'type' => 'forum',
+                'title' => "💬 Pesan baru dari {$senderNick}",
+                'message' => Str::limit($text, 80),
+                'related_model' => 'User',
+                'related_id' => $authId,
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            // Abaikan error notifikasi
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => (int) $msg->id,
+                'sender_id' => (int) $msg->sender_id,
+                'message' => (string) $msg->message,
+                'time' => $msg->created_at ? $msg->created_at->format('H:i') : date('H:i'),
+                'is_me' => true,
+                'is_read' => false,
+            ],
+        ]);
+    }
+
+    /**
+     * Cari siswa/guru se-Perguruan Pembda Nias untuk memulai obrolan baru.
+     */
+    public function searchUsers(Request $request): JsonResponse
+    {
+        $authId = (int) $request->user()->id;
+        $query = trim((string) $request->query('q', ''));
+        if (mb_strlen($query) < 2) {
+            return response()->json([
+                'success' => true,
+                'data' => ['users' => []],
+            ]);
+        }
+
+        $users = User::with(['circleProfile', 'student.classroom', 'student.school', 'teacher.school', 'school'])
+            ->where('id', '!=', $authId)
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                    ->orWhere('username', 'like', "%{$query}%")
+                    ->orWhereHas('circleProfile', function ($cq) use ($query) {
+                        $cq->where('nickname', 'like', "%{$query}%")
+                            ->orWhere('username', 'like', "%{$query}%");
+                    });
+            })
+            ->take(20)
+            ->get()
+            ->map(fn (User $u) => $this->formatChatContact($u))
+            ->values()
+            ->all();
+
+        return response()->json([
+            'success' => true,
+            'data' => ['users' => $users],
+        ]);
+    }
+
+    protected function formatChatContact(User $u): array
+    {
+        $schoolName = (string) ($u->student?->school?->name ?? $u->teacher?->school?->name ?? $u->school?->name ?? 'Perguruan Pembda Nias');
+        $roleBadge = match ($u->role) {
+            'guru' => 'Guru',
+            'pegawai' => 'Pegawai',
+            'siswa', 'student' => (string) ($u->student?->classroom?->name ?: 'Siswa'),
+            'superadmin' => 'Admin',
+            'kepala_sekolah' => 'Kepala Sekolah',
+            default => 'Warga Pembda',
+        };
+
+        return [
+            'user_id' => (int) $u->id,
+            'name' => (string) $u->name,
+            'nickname' => (string) ($u->circleProfile?->nickname ?: explode(' ', (string) $u->name)[0]),
+            'avatar' => $this->resolveUserAvatar($u),
+            'role_badge' => $roleBadge,
+            'school_name' => $schoolName,
+        ];
     }
 }

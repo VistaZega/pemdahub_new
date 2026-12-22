@@ -10,11 +10,13 @@ import '../../data/services/circle_service.dart';
 class CircleComposerSheet extends StatefulWidget {
   final List<CircleCommunityItem> communities;
   final int? initialCommunityId;
+  final String initialMode;
 
   const CircleComposerSheet({
     super.key,
     required this.communities,
     this.initialCommunityId,
+    this.initialMode = 'status',
   });
 
   @override
@@ -28,7 +30,9 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
   String? _moodText;
   String? _imagePath;
   bool _submitting = false;
+  bool _aiGenerating = false;
 
+  final _aiTopicCtrl = TextEditingController();
   final _titleCtrl = TextEditingController();
   final _contentCtrl = TextEditingController();
   final _pollQuestionCtrl = TextEditingController();
@@ -43,7 +47,9 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
 
   static const List<Map<String, String>> _modes = [
     {'key': 'status', 'label': '💬 Status'},
+    {'key': 'story', 'label': '📸 Story 24j'},
     {'key': 'portfolio', 'label': '🏆 Portofolio'},
+    {'key': 'pantun', 'label': '🪶 Pantun'},
     {'key': 'poll', 'label': '📊 Polling'},
     {'key': 'battle', 'label': '⚔️ Battle'},
     {'key': 'riddle', 'label': '🧩 Teka-Teki'},
@@ -61,10 +67,12 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
   void initState() {
     super.initState();
     _selectedCommunityId = widget.initialCommunityId;
+    _mode = widget.initialMode;
   }
 
   @override
   void dispose() {
+    _aiTopicCtrl.dispose();
     _titleCtrl.dispose();
     _contentCtrl.dispose();
     _pollQuestionCtrl.dispose();
@@ -82,6 +90,75 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
     final result = await FilePicker.platform.pickFiles(type: FileType.image);
     if (result != null && result.files.single.path != null) {
       setState(() => _imagePath = result.files.single.path);
+    }
+  }
+
+  Future<void> _generateWithAi() async {
+    final topic = _aiTopicCtrl.text.trim();
+    if (topic.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ketik topik atau mata pelajaran dulu ya!')),
+      );
+      return;
+    }
+    if (_aiGenerating || _mode == 'story') return;
+    setState(() => _aiGenerating = true);
+    try {
+      final res = await CircleService.aiCompose(mode: _mode, topic: topic);
+      if (!mounted) return;
+      setState(() {
+        if (res['title'] != null && res['title'].toString().isNotEmpty) {
+          _titleCtrl.text = res['title'].toString();
+        }
+        if (res['content'] != null && res['content'].toString().isNotEmpty) {
+          _contentCtrl.text = res['content'].toString();
+        }
+        if (_mode == 'poll') {
+          if (res['poll_question'] != null) {
+            _pollQuestionCtrl.text = res['poll_question'].toString();
+          }
+          final rawOpts = res['poll_options'];
+          if (rawOpts is List && rawOpts.isNotEmpty) {
+            for (final c in _pollOptionCtrls) {
+              c.dispose();
+            }
+            _pollOptionCtrls
+              ..clear()
+              ..addAll(
+                rawOpts
+                    .take(5)
+                    .map((o) => TextEditingController(text: o.toString())),
+              );
+          }
+        } else if (_mode == 'battle') {
+          if (res['battle_a_title'] != null) {
+            _battleACtrl.text = res['battle_a_title'].toString();
+          }
+          if (res['battle_b_title'] != null) {
+            _battleBCtrl.text = res['battle_b_title'].toString();
+          }
+        } else if (_mode == 'riddle') {
+          if (res['riddle_answer'] != null) {
+            _riddleAnswerCtrl.text = res['riddle_answer'].toString();
+          }
+          if (res['riddle_hint'] != null) {
+            _riddleHintCtrl.text = res['riddle_hint'].toString();
+          }
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Draf dari Pembda AI siap! Silakan edit lalu posting.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membuat draf AI: $e'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _aiGenerating = false);
     }
   }
 
@@ -196,9 +273,86 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            if (widget.communities.isNotEmpty) ...[
+            if (_mode != 'story') ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF5F3FF), Color(0xFFFDF2F8)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFDDD6FE)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.auto_awesome_rounded, size: 17, color: Color(0xFF7C3AED)),
+                        SizedBox(width: 6),
+                        Text(
+                          'Asisten Kreator Pembda AI',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF5B21B6),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _aiTopicCtrl,
+                            decoration: InputDecoration(
+                              hintText: 'Contoh: Hukum Newton, Arduino, Pantun ujian...',
+                              hintStyle: const TextStyle(fontSize: 12),
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFDDD6FE)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: _aiGenerating ? null : _generateWithAi,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF7C3AED),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
+                          child: _aiGenerating
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Buat Otomatis',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (widget.communities.isNotEmpty && _mode != 'story') ...[
               DropdownButtonFormField<int?>(
-                value: _selectedCommunityId,
+                initialValue: _selectedCommunityId,
                 decoration: InputDecoration(
                   labelText: 'Bagikan ke Ruang (Opsional)',
                   isDense: true,
@@ -222,12 +376,16 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
               ),
               const SizedBox(height: 10),
             ],
-            if (_mode == 'portfolio') ...[
+            if (_mode == 'portfolio' || _mode == 'pantun') ...[
               TextField(
                 controller: _titleCtrl,
                 decoration: InputDecoration(
-                  labelText: 'Judul Karya Portofolio *',
-                  hintText: 'Misal: Desain Rumah Minimalis 3D',
+                  labelText: _mode == 'pantun'
+                      ? 'Judul Pantun (Opsional)'
+                      : 'Judul Karya Portofolio *',
+                  hintText: _mode == 'pantun'
+                      ? 'Misal: Pantun Semangat Ujian'
+                      : 'Misal: Desain Rumah Minimalis 3D',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -237,16 +395,22 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
             ],
             TextField(
               controller: _contentCtrl,
-              maxLines: _mode == 'status' || _mode == 'portfolio' ? 4 : 3,
+              maxLines: _mode == 'status' || _mode == 'portfolio' || _mode == 'pantun' ? 4 : 3,
               decoration: InputDecoration(
                 labelText: _mode == 'riddle'
                     ? 'Pertanyaan Teka-Teki *'
                     : (_mode == 'portfolio'
                         ? 'Ceritakan proses & karyamu *'
-                        : 'Apa yang ingin kamu bagikan?'),
+                        : (_mode == 'pantun'
+                            ? 'Bait Pantun (4 baris) *'
+                            : (_mode == 'story'
+                                ? 'Caption Story 24 Jam'
+                                : 'Apa yang ingin kamu bagikan?'))),
                 hintText: _mode == 'riddle'
                     ? 'Tulis teka-teki logika atau pengetahuan seru...'
-                    : 'Tulis pemikiran, cerita, atau update kegiatan...',
+                    : (_mode == 'story'
+                        ? 'Bagikan momen belajarmu hari ini (hilang dalam 24 jam)...'
+                        : 'Tulis pemikiran, cerita, atau update kegiatan...'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
