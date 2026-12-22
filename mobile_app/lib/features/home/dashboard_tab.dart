@@ -189,7 +189,7 @@ class _DashboardTabState extends State<DashboardTab> {
             ),
             HubMenuItem(
               icon: Icons.psychology_rounded,
-              label: 'DNA 360Â°',
+              label: 'DNA 360°',
               color: AppTheme.indigo,
               onTap: () => _push(const StudentDnaScreen()),
             ),
@@ -214,6 +214,7 @@ class _DashboardTabState extends State<DashboardTab> {
           items: [
             HubMenuItem(
               icon: Icons.auto_awesome_rounded,
+              assetIcon: 'assets/images/pembda_circle_logo.png',
               label: 'PembdaCIRCLE',
               color: AppTheme.purple,
               onTap: () => _push(const CircleFeedScreen()),
@@ -832,7 +833,7 @@ class _DashboardTabState extends State<DashboardTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ðŸ”´ PembdaTEMU LIVE${m.liveCount > 1 ? ' (${m.liveCount} kelas)' : ''}',
+                      '🔴 PembdaTEMU LIVE${m.liveCount > 1 ? ' (${m.liveCount} kelas)' : ''}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12.5,
@@ -840,7 +841,7 @@ class _DashboardTabState extends State<DashboardTab> {
                       ),
                     ),
                     Text(
-                      '${m.activeCourseTitle ?? 'Kelas Live'}${m.activeTeacherName != null ? ' â€¢ ${m.activeTeacherName}' : ''}',
+                      '${m.activeCourseTitle ?? 'Kelas Live'}${m.activeTeacherName != null ? ' • ${m.activeTeacherName}' : ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -922,7 +923,7 @@ class _DashboardTabState extends State<DashboardTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ðŸ“… PembdaTEMU Terjadwal${m.scheduledCount > 1 ? ' (${m.scheduledCount})' : ''}',
+                        '📅 PembdaTEMU Terjadwal${m.scheduledCount > 1 ? ' (${m.scheduledCount})' : ''}',
                         style: const TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 12,
@@ -930,7 +931,7 @@ class _DashboardTabState extends State<DashboardTab> {
                         ),
                       ),
                       Text(
-                        '${m.nextScheduledCourseTitle ?? ''} â€¢ ${m.nextScheduledAt ?? ''}',
+                        '${m.nextScheduledCourseTitle ?? ''} • ${m.nextScheduledAt ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -984,13 +985,18 @@ class _DashboardTabState extends State<DashboardTab> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Colors.white,
-                  size: 24,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10.5),
+                  child: Image.asset(
+                    'assets/images/pembda_circle_logo.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1008,7 +1014,7 @@ class _DashboardTabState extends State<DashboardTab> {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'CONNECT â€¢ CREATE â€¢ GROW â€” Karya, Polling, Battle & Komunitas',
+                      'CONNECT • CREATE • GROW — Karya, Polling, Battle & Komunitas',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1446,7 +1452,7 @@ class _DashboardTabState extends State<DashboardTab> {
                     const SizedBox(height: 3),
                     Text(
                       '${item.teacherName}'
-                      '${item.classroomName.isNotEmpty ? ' â€¢ ${item.classroomName}' : ''}',
+                      '${item.classroomName.isNotEmpty ? ' • ${item.classroomName}' : ''}',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary,

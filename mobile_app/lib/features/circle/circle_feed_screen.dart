@@ -537,7 +537,21 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                 ),
                 onSubmitted: (_) => _loadInitial(),
               )
-            : const Text('PembdaCIRCLE'),
+            : Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/images/pembda_circle_logo.png',
+                      width: 28,
+                      height: 28,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  const Text('PembdaCIRCLE'),
+                ],
+              ),
         actions: [
           IconButton(
             tooltip: _showSearch ? 'Tutup pencarian' : 'Cari',

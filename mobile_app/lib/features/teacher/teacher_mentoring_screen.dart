@@ -119,7 +119,7 @@ class _TeacherMentoringScreenState extends State<TeacherMentoringScreen>
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             subtitle: Text(
-              '${p.classroomName} â€¢ ${p.dudiName}\nTotal Jurnal: ${p.totalLogsCount} â€¢ Menunggu ACC: ${p.pendingLogsCount}',
+              '${p.classroomName} • ${p.dudiName}\nTotal Jurnal: ${p.totalLogsCount} • Menunggu ACC: ${p.pendingLogsCount}',
               style: const TextStyle(fontSize: 12, height: 1.4),
             ),
             trailing: p.pendingLogsCount > 0
@@ -181,7 +181,7 @@ class _TeacherMentoringScreenState extends State<TeacherMentoringScreen>
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             subtitle: Text(
-              '${fp.studentName} (${fp.classroomName})\nTahap: ${fp.currentStage.toUpperCase()} â€¢ Menunggu Review: ${fp.pendingLogsCount}',
+              '${fp.studentName} (${fp.classroomName})\nTahap: ${fp.currentStage.toUpperCase()} • Menunggu Review: ${fp.pendingLogsCount}',
               style: const TextStyle(fontSize: 12, height: 1.4),
             ),
             trailing: fp.pendingLogsCount > 0
@@ -532,7 +532,7 @@ class _FinalProjectLogsReviewScreenState
                     Row(
                       children: [
                         Text(
-                          '${l.logDate} â€¢ ${l.stage.toUpperCase()}',
+                          '${l.logDate} • ${l.stage.toUpperCase()}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -661,7 +661,7 @@ class _PklDudiMonitoringTabState extends State<_PklDudiMonitoringTab> {
                       ),
                       title: Text((g['dudi_name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        '${g['total_students']} Siswa${g['shift'] != null ? ' â€¢ Shift ${g['shift']}' : ''}\n'
+                        '${g['total_students']} Siswa${g['shift'] != null ? ' • Shift ${g['shift']}' : ''}\n'
                         'Kunjungan Monitoring: ${g['visit_count']}x',
                       ),
                       isThreeLine: true,
@@ -993,7 +993,7 @@ class _ExaminerProjectsTabState extends State<_ExaminerProjectsTab> {
                   title: Text((p['student_name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text(
                     '${p['title']}\nPembimbing: ${p['advisor_name']}'
-                    '${p['grade'] != null ? ' â€¢ Nilai: ${p['grade']}' : ' â€¢ Belum dinilai'}',
+                    '${p['grade'] != null ? ' • Nilai: ${p['grade']}' : ' • Belum dinilai'}',
                   ),
                   isThreeLine: true,
                   trailing: ElevatedButton(

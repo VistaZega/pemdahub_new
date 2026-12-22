@@ -497,6 +497,7 @@ class _ExecutiveShellState extends State<ExecutiveShell> {
                   ),
                   HubMenuItem(
                     icon: Icons.auto_awesome_rounded,
+                    assetIcon: 'assets/images/pembda_circle_logo.png',
                     label: 'PembdaCIRCLE',
                     color: AppTheme.purple,
                     onTap: () => Navigator.of(context).push<void>(

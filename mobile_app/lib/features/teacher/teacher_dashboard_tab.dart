@@ -200,6 +200,7 @@ class _TeacherDashboardTabState extends State<TeacherDashboardTab> {
             ),
             HubMenuItem(
               icon: Icons.groups_rounded,
+              assetIcon: 'assets/images/pembda_circle_logo.png',
               label: 'PembdaCIRCLE',
               color: AppTheme.purple,
               onTap: () => _push(const CircleFeedScreen()),
