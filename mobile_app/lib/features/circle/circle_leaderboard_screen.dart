@@ -1,0 +1,259 @@
+import 'package:flutter/material.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pembda_circle_logo.dart';
+import '../../data/models/circle_models.dart';
+import '../../data/services/circle_service.dart';
+import 'circle_wall_screen.dart';
+
+class CircleLeaderboardScreen extends StatefulWidget {
+  const CircleLeaderboardScreen({super.key});
+
+  @override
+  State<CircleLeaderboardScreen> createState() => _CircleLeaderboardScreenState();
+}
+
+class _CircleLeaderboardScreenState extends State<CircleLeaderboardScreen> {
+  CircleLeaderboardData? _data;
+  bool _loading = true;
+  String? _error;
+  int? _selectedSchoolId;
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await CircleService.getLeaderboard(
+        schoolId: _selectedSchoolId,
+        query: _searchCtrl.text,
+      );
+      if (!mounted) return;
+      setState(() {
+        _data = res;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  void _openWall(int userId) {
+    if (userId <= 0) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => CircleWallScreen(userId: userId),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.surface,
+      appBar: AppBar(
+        title: const Row(
+          children: [
+            PembdaCircleLogo(size: 28),
+            SizedBox(width: 8),
+            Text('Top Talent Se-Pembda'),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _searchCtrl,
+                  onSubmitted: (_) => _load(),
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama atau username siswa...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      onPressed: _load,
+                    ),
+                    isDense: true,
+                  ),
+                ),
+                if (_data != null && _data!.schools.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: const Text('Semua Unit'),
+                            selected: _selectedSchoolId == null,
+                            onSelected: (_) {
+                              setState(() => _selectedSchoolId = null);
+                              _load();
+                            },
+                          ),
+                        ),
+                        ..._data!.schools.map((s) => Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(s.name),
+                                selected: _selectedSchoolId == s.id,
+                                onSelected: (_) {
+                                  setState(() => _selectedSchoolId = s.id);
+                                  _load();
+                                },
+                              ),
+                            )),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null || _data == null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_error ?? 'Gagal memuat leaderboard'),
+                            const SizedBox(height: 10),
+                            ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
+                          ],
+                        ),
+                      )
+                    : _data!.entries.isEmpty
+                        ? const Center(child: Text('Tidak ada data siswa ditemukan.'))
+                        : RefreshIndicator(
+                            onRefresh: _load,
+                            child: ListView.builder(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: _data!.entries.length,
+                              itemBuilder: (context, index) {
+                                final e = _data!.entries[index];
+                                final isTop3 = e.rank <= 3;
+                                final badgeColor = e.rank == 1
+                                    ? const Color(0xFFF59E0B)
+                                    : (e.rank == 2
+                                        ? const Color(0xFF64748B)
+                                        : (e.rank == 3
+                                            ? const Color(0xFFB45309)
+                                            : AppTheme.primary));
+
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isTop3
+                                          ? badgeColor.withValues(alpha: 0.45)
+                                          : AppTheme.cardBorder,
+                                    ),
+                                  ),
+                                  child: ListTile(
+                                    onTap: () => _openWall(e.userId),
+                                    leading: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 28,
+                                          height: 28,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: badgeColor.withValues(alpha: 0.14),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            '#${e.rank}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: badgeColor,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        CircleAvatar(
+                                          backgroundImage:
+                                              e.avatar != null ? NetworkImage(e.avatar!) : null,
+                                          child: e.avatar == null
+                                              ? Text(e.nickname.isNotEmpty
+                                                  ? e.nickname[0].toUpperCase()
+                                                  : 'S')
+                                              : null,
+                                        ),
+                                      ],
+                                    ),
+                                    title: Text(
+                                      e.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${e.classroomName.isNotEmpty ? '${e.classroomName} • ' : ''}${e.schoolName}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 11.5),
+                                    ),
+                                    trailing: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          '${e.totalPoints} pt',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13.5,
+                                            color: badgeColor,
+                                          ),
+                                        ),
+                                        Text(
+                                          e.levelName,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            color: AppTheme.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+          ),
+        ],
+      ),
+    );
+  }
+}

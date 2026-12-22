@@ -404,3 +404,333 @@ class CircleFeedPage {
     );
   }
 }
+
+class CircleWallProfile {
+  final int userId;
+  final bool isOwner;
+  final String username;
+  final String nickname;
+  final String fullName;
+  final String? avatar;
+  final String schoolName;
+  final String classroomName;
+  final String roleBadge;
+  final String bio;
+  final String themeColor;
+  final String moodEmoji;
+  final String moodText;
+  final String stickyNoteText;
+  final List<String> passions;
+  final int viewsCount;
+  final int totalPoints;
+  final String levelName;
+  final int rank;
+  final int circlePoints;
+  final int academicPoints;
+  final int achievementPoints;
+
+  const CircleWallProfile({
+    required this.userId,
+    required this.isOwner,
+    required this.username,
+    required this.nickname,
+    required this.fullName,
+    required this.avatar,
+    required this.schoolName,
+    required this.classroomName,
+    required this.roleBadge,
+    required this.bio,
+    required this.themeColor,
+    required this.moodEmoji,
+    required this.moodText,
+    required this.stickyNoteText,
+    required this.passions,
+    required this.viewsCount,
+    required this.totalPoints,
+    required this.levelName,
+    required this.rank,
+    required this.circlePoints,
+    required this.academicPoints,
+    required this.achievementPoints,
+  });
+
+  factory CircleWallProfile.fromJson(Map<String, dynamic> json) {
+    final bd = (json['points_breakdown'] as Map<String, dynamic>?) ?? {};
+    final rawPassions = (json['passions'] as List?) ?? const [];
+    return CircleWallProfile(
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      isOwner: json['is_owner'] == true,
+      username: (json['username'] ?? '').toString(),
+      nickname: (json['nickname'] ?? 'Siswa').toString(),
+      fullName: (json['full_name'] ?? 'Siswa Pembda').toString(),
+      avatar: json['avatar']?.toString(),
+      schoolName: (json['school_name'] ?? 'Perguruan Pembda').toString(),
+      classroomName: (json['classroom_name'] ?? '').toString(),
+      roleBadge: (json['role_badge'] ?? '').toString(),
+      bio: (json['bio'] ?? '').toString(),
+      themeColor: (json['theme_color'] ?? 'purple').toString(),
+      moodEmoji: (json['mood_emoji'] ?? '').toString(),
+      moodText: (json['mood_text'] ?? '').toString(),
+      stickyNoteText: (json['sticky_note_text'] ?? '').toString(),
+      passions: rawPassions.map((e) => e.toString()).toList(),
+      viewsCount: (json['views_count'] as num?)?.toInt() ?? 0,
+      totalPoints: (json['total_points'] as num?)?.toInt() ?? 0,
+      levelName: (json['level_name'] ?? 'Newbie').toString(),
+      rank: (json['rank'] as num?)?.toInt() ?? 1,
+      circlePoints: (bd['circle'] as num?)?.toInt() ?? 0,
+      academicPoints: (bd['academic'] as num?)?.toInt() ?? 0,
+      achievementPoints: (bd['achievement'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class CircleAchievementItem {
+  final String kind;
+  final String title;
+  final String subtitle;
+  final String date;
+
+  const CircleAchievementItem({
+    required this.kind,
+    required this.title,
+    required this.subtitle,
+    required this.date,
+  });
+
+  factory CircleAchievementItem.fromJson(Map<String, dynamic> json) {
+    return CircleAchievementItem(
+      kind: (json['kind'] ?? 'Prestasi').toString(),
+      title: (json['title'] ?? '').toString(),
+      subtitle: (json['subtitle'] ?? '').toString(),
+      date: (json['date'] ?? '').toString(),
+    );
+  }
+}
+
+class CircleEndorsementItem {
+  final int id;
+  final String skillName;
+  final String note;
+  final String teacherName;
+  final String createdAtHuman;
+
+  const CircleEndorsementItem({
+    required this.id,
+    required this.skillName,
+    required this.note,
+    required this.teacherName,
+    required this.createdAtHuman,
+  });
+
+  factory CircleEndorsementItem.fromJson(Map<String, dynamic> json) {
+    return CircleEndorsementItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      skillName: (json['skill_name'] ?? '').toString(),
+      note: (json['note'] ?? '').toString(),
+      teacherName: (json['teacher_name'] ?? 'Guru').toString(),
+      createdAtHuman: (json['created_at_human'] ?? '').toString(),
+    );
+  }
+}
+
+class CircleGuestbookItem {
+  final int id;
+  final int senderUserId;
+  final String senderName;
+  final String? senderAvatar;
+  final String senderBadge;
+  final String stickerEmoji;
+  final String stickerLabel;
+  final String message;
+  final bool isPinned;
+  final String createdAtHuman;
+  final bool canDelete;
+
+  const CircleGuestbookItem({
+    required this.id,
+    required this.senderUserId,
+    required this.senderName,
+    required this.senderAvatar,
+    required this.senderBadge,
+    required this.stickerEmoji,
+    required this.stickerLabel,
+    required this.message,
+    required this.isPinned,
+    required this.createdAtHuman,
+    required this.canDelete,
+  });
+
+  factory CircleGuestbookItem.fromJson(Map<String, dynamic> json) {
+    return CircleGuestbookItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      senderUserId: (json['sender_user_id'] as num?)?.toInt() ?? 0,
+      senderName: (json['sender_name'] ?? 'Warga Pembda').toString(),
+      senderAvatar: json['sender_avatar']?.toString(),
+      senderBadge: (json['sender_badge'] ?? '').toString(),
+      stickerEmoji: (json['sticker_emoji'] ?? '✨').toString(),
+      stickerLabel: (json['sticker_label'] ?? '').toString(),
+      message: (json['message'] ?? '').toString(),
+      isPinned: json['is_pinned'] == true,
+      createdAtHuman: (json['created_at_human'] ?? '').toString(),
+      canDelete: json['can_delete'] == true,
+    );
+  }
+}
+
+class CircleVisitorItem {
+  final int userId;
+  final String name;
+  final String? avatar;
+  final String badge;
+  final int visitCount;
+  final String lastVisitedHuman;
+
+  const CircleVisitorItem({
+    required this.userId,
+    required this.name,
+    required this.avatar,
+    required this.badge,
+    required this.visitCount,
+    required this.lastVisitedHuman,
+  });
+
+  factory CircleVisitorItem.fromJson(Map<String, dynamic> json) {
+    return CircleVisitorItem(
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? 'Warga Pembda').toString(),
+      avatar: json['avatar']?.toString(),
+      badge: (json['badge'] ?? '').toString(),
+      visitCount: (json['visit_count'] as num?)?.toInt() ?? 1,
+      lastVisitedHuman: (json['last_visited_human'] ?? '').toString(),
+    );
+  }
+}
+
+class CircleWallData {
+  final CircleWallProfile profile;
+  final List<CircleCommunityItem> communities;
+  final List<CirclePostItem> wallPosts;
+  final List<CirclePostItem> portfolioPosts;
+  final List<CircleMediaItem> galleryMedia;
+  final List<CircleAchievementItem> achievements;
+  final List<CircleEndorsementItem> endorsements;
+  final List<CircleGuestbookItem> guestbook;
+  final List<CircleVisitorItem> recentVisitors;
+
+  const CircleWallData({
+    required this.profile,
+    required this.communities,
+    required this.wallPosts,
+    required this.portfolioPosts,
+    required this.galleryMedia,
+    required this.achievements,
+    required this.endorsements,
+    required this.guestbook,
+    required this.recentVisitors,
+  });
+
+  factory CircleWallData.fromJson(Map<String, dynamic> json) {
+    return CircleWallData(
+      profile: CircleWallProfile.fromJson(
+        (json['profile'] as Map<String, dynamic>?) ?? {},
+      ),
+      communities: ((json['communities'] as List?) ?? const [])
+          .map((e) => CircleCommunityItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      wallPosts: ((json['wall_posts'] as List?) ?? const [])
+          .map((e) => CirclePostItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      portfolioPosts: ((json['portfolio_posts'] as List?) ?? const [])
+          .map((e) => CirclePostItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      galleryMedia: ((json['gallery_media'] as List?) ?? const [])
+          .map((e) => CircleMediaItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      achievements: ((json['achievements'] as List?) ?? const [])
+          .map((e) => CircleAchievementItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      endorsements: ((json['endorsements'] as List?) ?? const [])
+          .map((e) => CircleEndorsementItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      guestbook: ((json['guestbook'] as List?) ?? const [])
+          .map((e) => CircleGuestbookItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      recentVisitors: ((json['recent_visitors'] as List?) ?? const [])
+          .map((e) => CircleVisitorItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class CircleLeaderboardSchool {
+  final int id;
+  final String name;
+
+  const CircleLeaderboardSchool({required this.id, required this.name});
+
+  factory CircleLeaderboardSchool.fromJson(Map<String, dynamic> json) {
+    return CircleLeaderboardSchool(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? '').toString(),
+    );
+  }
+}
+
+class CircleLeaderboardEntry {
+  final int rank;
+  final int userId;
+  final String name;
+  final String nickname;
+  final String? avatar;
+  final String schoolName;
+  final String classroomName;
+  final int totalPoints;
+  final String levelName;
+  final int viewsCount;
+
+  const CircleLeaderboardEntry({
+    required this.rank,
+    required this.userId,
+    required this.name,
+    required this.nickname,
+    required this.avatar,
+    required this.schoolName,
+    required this.classroomName,
+    required this.totalPoints,
+    required this.levelName,
+    required this.viewsCount,
+  });
+
+  factory CircleLeaderboardEntry.fromJson(Map<String, dynamic> json) {
+    return CircleLeaderboardEntry(
+      rank: (json['rank'] as num?)?.toInt() ?? 1,
+      userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? 'Siswa Pembda').toString(),
+      nickname: (json['nickname'] ?? 'Siswa').toString(),
+      avatar: json['avatar']?.toString(),
+      schoolName: (json['school_name'] ?? '').toString(),
+      classroomName: (json['classroom_name'] ?? '').toString(),
+      totalPoints: (json['total_points'] as num?)?.toInt() ?? 0,
+      levelName: (json['level_name'] ?? 'Newbie').toString(),
+      viewsCount: (json['views_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class CircleLeaderboardData {
+  final List<CircleLeaderboardSchool> schools;
+  final List<CircleLeaderboardEntry> entries;
+
+  const CircleLeaderboardData({required this.schools, required this.entries});
+
+  factory CircleLeaderboardData.fromJson(Map<String, dynamic> json) {
+    return CircleLeaderboardData(
+      schools: ((json['schools'] as List?) ?? const [])
+          .map((e) => CircleLeaderboardSchool.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      entries: ((json['entries'] as List?) ?? const [])
+          .map((e) => CircleLeaderboardEntry.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

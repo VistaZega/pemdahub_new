@@ -7,6 +7,8 @@ import '../../data/models/circle_models.dart';
 import '../../data/services/circle_service.dart';
 import 'circle_communities_screen.dart';
 import 'circle_composer_sheet.dart';
+import 'circle_leaderboard_screen.dart';
+import 'circle_wall_screen.dart';
 
 class CircleFeedScreen extends StatefulWidget {
   const CircleFeedScreen({super.key});
@@ -560,6 +562,28 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
             },
           ),
           IconButton(
+            tooltip: 'Top Talent Se-Pembda',
+            icon: const Icon(Icons.emoji_events_rounded),
+            onPressed: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CircleLeaderboardScreen(),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Wall Saya',
+            icon: const Icon(Icons.account_circle_rounded),
+            onPressed: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CircleWallScreen(),
+                ),
+              );
+            },
+          ),
+          IconButton(
             tooltip: 'Komunitas & Grup',
             icon: const Icon(Icons.groups_rounded),
             onPressed: _openCommunities,
@@ -758,23 +782,32 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
-                backgroundImage: post.authorAvatar != null
-                    ? NetworkImage(post.authorAvatar!)
-                    : null,
-                child: post.authorAvatar == null
-                    ? Text(
-                        post.authorName.isNotEmpty
-                            ? post.authorName[0].toUpperCase()
-                            : 'W',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.primary,
-                        ),
-                      )
-                    : null,
+              GestureDetector(
+                onTap: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CircleWallScreen(userId: post.userId),
+                    ),
+                  );
+                },
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
+                  backgroundImage: post.authorAvatar != null
+                      ? NetworkImage(post.authorAvatar!)
+                      : null,
+                  child: post.authorAvatar == null
+                      ? Text(
+                          post.authorName.isNotEmpty
+                              ? post.authorName[0].toUpperCase()
+                              : 'W',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.primary,
+                          ),
+                        )
+                      : null,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -784,14 +817,23 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
-                            post.authorName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textPrimary,
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => CircleWallScreen(userId: post.userId),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              post.authorName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primary,
+                              ),
                             ),
                           ),
                         ),

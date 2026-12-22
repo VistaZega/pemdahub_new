@@ -318,5 +318,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/polls/{poll}/vote', [CircleMobileController::class, 'votePoll']);
         Route::post('/posts/{post}/battle-vote', [CircleMobileController::class, 'voteBattle']);
         Route::post('/posts/{post}/riddle-guess', [CircleMobileController::class, 'guessRiddle']);
+        Route::post('/posts/{post}/pin', [CircleMobileController::class, 'togglePinPost']);
+        Route::get('/profile/{userId?}', [CircleMobileController::class, 'profile'])->whereNumber('userId');
+        Route::post('/profile/update', [CircleMobileController::class, 'updateProfile']);
+        Route::post('/guestbook', [CircleMobileController::class, 'storeGuestbook']);
+        Route::post('/guestbook/{entry}/delete', [CircleMobileController::class, 'destroyGuestbook']);
+        Route::get('/leaderboard', [CircleMobileController::class, 'leaderboard']);
     });
 });

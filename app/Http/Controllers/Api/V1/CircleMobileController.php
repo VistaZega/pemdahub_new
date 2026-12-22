@@ -12,9 +12,18 @@ use App\Models\CirclePollOption;
 use App\Models\CirclePollVote;
 use App\Models\CirclePost;
 use App\Models\CirclePostMedia;
+use App\Models\CircleProfile;
+use App\Models\CircleProfileGuestbook;
+use App\Models\CircleProfileVisitor;
 use App\Models\CircleReaction;
 use App\Models\CircleRiddleGuess;
+use App\Models\CircleSkillEndorsement;
+use App\Models\FinalProject;
 use App\Models\Notification;
+use App\Models\Reputation;
+use App\Models\ReputationLog;
+use App\Models\School;
+use App\Models\StudentCounselingRecord;
 use App\Models\User;
 use App\Services\CircleCommunityService;
 use App\Services\CirclePointService;
@@ -896,5 +905,452 @@ class CircleMobileController extends Controller
             return null;
         }
         return str_starts_with($photo, 'http') ? $photo : asset('storage/' . ltrim($photo, '/'));
+    }
+
+    /**
+     * Wall Siswa / Profil Publik PembdaCIRCLE (@username / userId).
+     */
+    public function profile(Request $request, ?int $userId = null): JsonResponse
+    {
+        $viewer = $request->user();
+        $targetUserId = $userId ?: (int) $viewer->id;
+        $targetUser = User::with(['student.classroom', 'student.major', 'teacher', 'school'])->find($targetUserId);
+
+        if (!$targetUser) {
+            return response()->json(['success' => false, 'message' => 'Profil tidak ditemukan.'], 404);
+        }
+
+        CirclePost::expireStaleLivePosts();
+        $profile = CircleProfile::getOrCreateForUser($targetUser);
+
+        try {
+            app(CircleCommunityService::class)->syncUserCommunities($targetUser);
+        } catch (\Throwable $e) {
+            // Abaikan jika sinkronisasi komunitas gagal sementara
+        }
+
+        $isOwner = (int) $viewer->id === (int) $targetUser->id;
+
+        if (!$isOwner) {
+            try {
+                $profile->increment('views_count');
+                if (Schema::hasTable('circle_profile_visitors')) {
+                    $visitorRecord = CircleProfileVisitor::firstOrNew([
+                        'circle_profile_id' => $profile->id,
+                        'visitor_user_id' => $viewer->id,
+                    ]);
+                    $visitorRecord->visit_count = ($visitorRecord->visit_count ?? 0) + 1;
+                    $visitorRecord->last_visited_at = now();
+                    $visitorRecord->save();
+
+                    CirclePointService::awardUniqueVisitor($profile, $visitorRecord, $viewer);
+                }
+            } catch (\Throwable $e) {
+                // Abaikan error pencatatan kunjungan
+            }
+        }
+
+        $reputation = Reputation::firstOrCreate(
+            ['user_id' => $targetUser->id],
+            ['total_points' => 0, 'level_name' => 'Newbie']
+        );
+        $userRank = Reputation::where('total_points', '>', $reputation->total_points)->count() + 1;
+
+        $circlePoints = 0;
+        $academicPoints = 0;
+        $achievementPoints = 0;
+        if (Schema::hasTable('reputation_logs')) {
+            $logsByCat = ReputationLog::where('user_id', $targetUser->id)
+                ->selectRaw('category, SUM(points) as sum_points')
+                ->groupBy('category')
+                ->get();
+            foreach ($logsByCat as $row) {
+                $meta = CirclePointService::getCategoryBadgeMeta((string) $row->category);
+                if ($meta['group'] === 'circle') {
+                    $circlePoints += (int) $row->sum_points;
+                } elseif ($meta['group'] === 'academic') {
+                    $academicPoints += (int) $row->sum_points;
+                } elseif ($meta['group'] === 'achievement') {
+                    $achievementPoints += (int) $row->sum_points;
+                }
+            }
+        }
+
+        $wallPosts = CirclePost::with(['user.circleProfile', 'user.school', 'user.student.classroom', 'community', 'media', 'reactions', 'poll.options', 'poll.votes', 'battleVotes', 'solvedBy'])
+            ->where('user_id', $targetUser->id)
+            ->where('tab_category', 'wall')
+            ->where('post_type', '!=', 'story')
+            ->active()
+            ->meaningful()
+            ->orderByDesc('is_pinned')
+            ->latest()
+            ->take(25)
+            ->get()
+            ->map(fn (CirclePost $p) => $this->formatPost($p, (int) $viewer->id))
+            ->values();
+
+        $portfolioPosts = CirclePost::with(['user.circleProfile', 'user.school', 'user.student.classroom', 'community', 'media', 'reactions', 'poll.options', 'poll.votes', 'battleVotes', 'solvedBy'])
+            ->where('user_id', $targetUser->id)
+            ->where('tab_category', 'portfolio')
+            ->active()
+            ->meaningful()
+            ->orderByDesc('is_pinned')
+            ->latest()
+            ->take(25)
+            ->get()
+            ->map(fn (CirclePost $p) => $this->formatPost($p, (int) $viewer->id))
+            ->values();
+
+        $galleryMedia = CirclePostMedia::whereHas('post', function ($q) use ($targetUser) {
+                $q->where('user_id', $targetUser->id)->where('status', 'active');
+            })
+            ->where('media_type', 'image')
+            ->latest()
+            ->take(30)
+            ->get()
+            ->map(fn (CirclePostMedia $m) => [
+                'id' => (int) $m->id,
+                'url' => (string) $m->url,
+                'thumbnail_url' => (string) ($m->thumbnail_url ?: $m->url),
+            ])
+            ->values();
+
+        $achievements = [];
+        if ($targetUser->student) {
+            $studentId = $targetUser->student->id;
+            if (class_exists(StudentCounselingRecord::class) && Schema::hasTable('student_counseling_records')) {
+                $recs = StudentCounselingRecord::where('student_id', $studentId)
+                    ->where('record_type', 'penghargaan')
+                    ->latest('incident_date')
+                    ->take(10)
+                    ->get();
+                foreach ($recs as $r) {
+                    $achievements[] = [
+                        'kind' => 'Prestasi',
+                        'title' => (string) ($r->title ?: $r->description ?: 'Penghargaan Siswa'),
+                        'subtitle' => (string) ($r->level ?: $r->category ?: 'Penghargaan'),
+                        'date' => $r->incident_date ? (string) $r->incident_date : '',
+                    ];
+                }
+            }
+            if (class_exists(FinalProject::class) && Schema::hasTable('final_projects')) {
+                $fps = FinalProject::where('student_id', $studentId)
+                    ->whereIn('status', ['submitted', 'approved', 'graded'])
+                    ->latest()
+                    ->take(6)
+                    ->get();
+                foreach ($fps as $fp) {
+                    $achievements[] = [
+                        'kind' => $fp->type === 'penelitian_ilmiah' ? 'Penelitian SMA' : 'Project SMK',
+                        'title' => (string) $fp->title,
+                        'subtitle' => $fp->final_score ? ('Nilai: ' . round((float) $fp->final_score)) : ucfirst((string) $fp->status),
+                        'date' => $fp->created_at?->format('d M Y') ?? '',
+                    ];
+                }
+            }
+        }
+
+        $endorsements = [];
+        if (Schema::hasTable('circle_skill_endorsements')) {
+            $endorsements = CircleSkillEndorsement::with('teacher')
+                ->where('student_user_id', $targetUser->id)
+                ->latest('created_at')
+                ->take(15)
+                ->get()
+                ->map(fn (CircleSkillEndorsement $e) => [
+                    'id' => (int) $e->id,
+                    'skill_name' => (string) $e->skill_name,
+                    'note' => (string) ($e->endorsement_note ?? ''),
+                    'teacher_name' => (string) ($e->teacher?->name ?? 'Guru Pembda'),
+                    'created_at_human' => $e->created_at?->diffForHumans() ?? '',
+                ])
+                ->values()
+                ->all();
+        }
+
+        $guestbook = [];
+        if (Schema::hasTable('circle_profile_guestbooks')) {
+            $guestbook = CircleProfileGuestbook::with(['sender.circleProfile', 'sender.student.classroom', 'sender.school'])
+                ->where('circle_profile_id', $profile->id)
+                ->orderByDesc('is_pinned')
+                ->latest()
+                ->take(30)
+                ->get()
+                ->map(function (CircleProfileGuestbook $g) use ($viewer, $isOwner) {
+                    $sender = $g->sender;
+                    return [
+                        'id' => (int) $g->id,
+                        'sender_user_id' => (int) $g->sender_user_id,
+                        'sender_name' => (string) ($sender?->circleProfile?->nickname ?: $sender?->name ?: 'Warga Pembda'),
+                        'sender_avatar' => $this->resolveUserAvatar($sender),
+                        'sender_badge' => (string) ($sender?->student?->classroom?->name ?: ($sender?->school?->name ?: '')),
+                        'sticker_emoji' => (string) ($g->sticker_emoji ?: '✨'),
+                        'sticker_label' => (string) ($g->sticker_label ?: ''),
+                        'message' => (string) ($g->message ?? ''),
+                        'is_pinned' => (bool) $g->is_pinned,
+                        'created_at_human' => $g->created_at?->diffForHumans() ?? 'baru saja',
+                        'can_delete' => $isOwner || (int) $g->sender_user_id === (int) $viewer->id,
+                    ];
+                })
+                ->values()
+                ->all();
+        }
+
+        $visitors = [];
+        if (Schema::hasTable('circle_profile_visitors')) {
+            $visitors = CircleProfileVisitor::with(['visitor.circleProfile', 'visitor.student.classroom', 'visitor.school'])
+                ->where('circle_profile_id', $profile->id)
+                ->latest('last_visited_at')
+                ->take(15)
+                ->get()
+                ->map(function (CircleProfileVisitor $v) {
+                    $vis = $v->visitor;
+                    return [
+                        'user_id' => (int) $v->visitor_user_id,
+                        'name' => (string) ($vis?->circleProfile?->nickname ?: $vis?->name ?: 'Warga Pembda'),
+                        'avatar' => $this->resolveUserAvatar($vis),
+                        'badge' => (string) ($vis?->student?->classroom?->name ?: ($vis?->school?->name ?: '')),
+                        'visit_count' => (int) $v->visit_count,
+                        'last_visited_human' => $v->last_visited_at?->diffForHumans() ?? '',
+                    ];
+                })
+                ->values()
+                ->all();
+        }
+
+        $communities = [];
+        if (Schema::hasTable('circle_communities')) {
+            $communities = $targetUser->circleCommunities()
+                ->orderByDesc('is_official')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (CircleCommunity $c) => $this->formatCommunity($c, true))
+                ->values()
+                ->all();
+        }
+
+        $roleBadge = $targetUser->student?->classroom?->name
+            ?: ($targetUser->teacher ? 'Guru Pembda' : ($targetUser->school?->name ?? 'Warga Pembda'));
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'profile' => [
+                    'user_id' => (int) $targetUser->id,
+                    'is_owner' => $isOwner,
+                    'username' => (string) ($profile->username ?: $targetUser->username),
+                    'nickname' => (string) ($profile->nickname ?: explode(' ', (string) $targetUser->name)[0]),
+                    'full_name' => (string) $targetUser->name,
+                    'avatar' => $this->resolveUserAvatar($targetUser),
+                    'school_name' => (string) ($targetUser->school?->name ?? 'Perguruan Pembda Nias'),
+                    'classroom_name' => (string) ($targetUser->student?->classroom?->name ?? ''),
+                    'role_badge' => (string) $roleBadge,
+                    'bio' => (string) ($profile->bio ?? ''),
+                    'theme_color' => (string) ($profile->theme_color ?: 'purple'),
+                    'mood_emoji' => (string) ($profile->mood_emoji ?? ''),
+                    'mood_text' => (string) ($profile->mood_text ?? ''),
+                    'sticky_note_text' => (string) ($profile->sticky_note_text ?? ''),
+                    'passions' => is_array($profile->passions) ? array_values($profile->passions) : [],
+                    'views_count' => (int) ($profile->views_count ?? 0),
+                    'total_points' => (int) $reputation->total_points,
+                    'level_name' => (string) ($reputation->level_name ?: 'Newbie'),
+                    'rank' => (int) $userRank,
+                    'points_breakdown' => [
+                        'circle' => $circlePoints,
+                        'academic' => $academicPoints,
+                        'achievement' => $achievementPoints,
+                    ],
+                ],
+                'communities' => $communities,
+                'wall_posts' => $wallPosts,
+                'portfolio_posts' => $portfolioPosts,
+                'gallery_media' => $galleryMedia,
+                'achievements' => $achievements,
+                'endorsements' => $endorsements,
+                'guestbook' => $guestbook,
+                'recent_visitors' => $visitors,
+            ],
+        ]);
+    }
+
+    /**
+     * Perbarui profil Wall PembdaCIRCLE milik user login.
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nickname' => 'nullable|string|max:40',
+            'bio' => 'nullable|string|max:300',
+            'mood_emoji' => 'nullable|string|max:16',
+            'mood_text' => 'nullable|string|max:80',
+            'sticky_note_text' => 'nullable|string|max:160',
+            'theme_color' => 'nullable|string|max:24',
+            'passions' => 'nullable|array|max:8',
+            'passions.*' => 'string|max:30',
+        ]);
+
+        $profile = CircleProfile::getOrCreateForUser($request->user());
+        $profile->fill([
+            'nickname' => $validated['nickname'] ?? $profile->nickname,
+            'bio' => $validated['bio'] ?? $profile->bio,
+            'mood_emoji' => $validated['mood_emoji'] ?? $profile->mood_emoji,
+            'mood_text' => $validated['mood_text'] ?? $profile->mood_text,
+            'sticky_note_text' => $validated['sticky_note_text'] ?? $profile->sticky_note_text,
+            'theme_color' => $validated['theme_color'] ?? $profile->theme_color,
+            'passions' => $validated['passions'] ?? $profile->passions,
+        ]);
+        $profile->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil Wall PembdaCIRCLE berhasil diperbarui.',
+        ]);
+    }
+
+    /**
+     * Kirim catatan & stiker ke Buku Tamu Wall Siswa.
+     */
+    public function storeGuestbook(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'target_user_id' => 'required|integer|exists:users,id',
+            'sticker_emoji' => 'nullable|string|max:16',
+            'sticker_label' => 'nullable|string|max:40',
+            'message' => 'required|string|max:280',
+        ]);
+
+        $sender = $request->user();
+        $targetUser = User::findOrFail((int) $validated['target_user_id']);
+        $profile = CircleProfile::getOrCreateForUser($targetUser);
+
+        $entry = CircleProfileGuestbook::create([
+            'circle_profile_id' => $profile->id,
+            'sender_user_id' => $sender->id,
+            'sticker_emoji' => $validated['sticker_emoji'] ?? '✨',
+            'sticker_label' => $validated['sticker_label'] ?? 'Keren!',
+            'message' => trim($validated['message']),
+            'is_pinned' => false,
+        ]);
+
+        if ((int) $sender->id !== (int) $targetUser->id) {
+            try {
+                $senderNick = $sender->circleProfile?->nickname ?: explode(' ', (string) $sender->name)[0];
+                Notification::create([
+                    'user_id' => $targetUser->id,
+                    'type' => 'forum',
+                    'title' => "💌 {$senderNick} menulis di Wall kamu!",
+                    'message' => ($entry->sticker_emoji ?: '✨') . ' ' . Str::limit($entry->message, 90),
+                    'related_model' => 'CircleProfileGuestbook',
+                    'related_id' => $entry->id,
+                    'is_read' => false,
+                ]);
+            } catch (\Throwable $e) {
+                // Abaikan jika gagal buat notifikasi
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesan berhasil ditempel di Wall!',
+            'data' => [
+                'id' => (int) $entry->id,
+                'sender_user_id' => (int) $sender->id,
+                'sender_name' => (string) ($sender->circleProfile?->nickname ?: $sender->name),
+                'sender_avatar' => $this->resolveUserAvatar($sender),
+                'sender_badge' => (string) ($sender->student?->classroom?->name ?: ''),
+                'sticker_emoji' => (string) $entry->sticker_emoji,
+                'sticker_label' => (string) ($entry->sticker_label ?? ''),
+                'message' => (string) $entry->message,
+                'is_pinned' => false,
+                'created_at_human' => 'baru saja',
+                'can_delete' => true,
+            ],
+        ]);
+    }
+
+    /**
+     * Hapus catatan Buku Tamu Wall.
+     */
+    public function destroyGuestbook(Request $request, CircleProfileGuestbook $entry): JsonResponse
+    {
+        $userId = (int) $request->user()->id;
+        $ownerId = (int) ($entry->circleProfile?->user_id ?? 0);
+        if ($userId !== (int) $entry->sender_user_id && $userId !== $ownerId) {
+            return response()->json(['success' => false, 'message' => 'Tidak memiliki izin menghapus catatan ini.'], 403);
+        }
+        $entry->delete();
+        return response()->json(['success' => true, 'message' => 'Catatan buku tamu dihapus.']);
+    }
+
+    /**
+     * Pin / Unpin postingan di Wall Siswa.
+     */
+    public function togglePinPost(Request $request, CirclePost $post): JsonResponse
+    {
+        if ((int) $post->user_id !== (int) $request->user()->id) {
+            return response()->json(['success' => false, 'message' => 'Hanya pemilik postingan yang dapat menyematkan.'], 403);
+        }
+        $post->is_pinned = !$post->is_pinned;
+        $post->save();
+        return response()->json([
+            'success' => true,
+            'data' => ['is_pinned' => (bool) $post->is_pinned],
+        ]);
+    }
+
+    /**
+     * Leaderboard Top Talent & Siswa Eksis Se-Perguruan Pembda Nias.
+     */
+    public function leaderboard(Request $request): JsonResponse
+    {
+        $schoolId = $request->integer('school_id');
+        $search = trim((string) $request->query('q', ''));
+
+        $schools = School::schoolsOnly()
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($s) => ['id' => (int) $s->id, 'name' => (string) $s->name])
+            ->values();
+
+        $query = Reputation::with(['user.circleProfile', 'user.school', 'user.student.classroom'])
+            ->whereHas('user', function ($uq) use ($schoolId, $search) {
+                $uq->where('role', 'student');
+                if ($schoolId > 0) {
+                    $uq->where('school_id', $schoolId);
+                }
+                if ($search !== '') {
+                    $uq->where(function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
+                    });
+                }
+            })
+            ->orderByDesc('total_points')
+            ->take(30)
+            ->get();
+
+        $entries = $query->values()->map(function (Reputation $rep, int $idx) {
+            $u = $rep->user;
+            return [
+                'rank' => $idx + 1,
+                'user_id' => (int) ($u?->id ?? 0),
+                'name' => (string) ($u?->name ?? 'Siswa Pembda'),
+                'nickname' => (string) ($u?->circleProfile?->nickname ?: explode(' ', (string) ($u?->name ?? 'Siswa'))[0]),
+                'avatar' => $this->resolveUserAvatar($u),
+                'school_name' => (string) ($u?->school?->name ?? 'Perguruan Pembda'),
+                'classroom_name' => (string) ($u?->student?->classroom?->name ?? ''),
+                'total_points' => (int) $rep->total_points,
+                'level_name' => (string) ($rep->level_name ?: 'Newbie'),
+                'views_count' => (int) ($u?->circleProfile?->views_count ?? 0),
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'schools' => $schools,
+                'entries' => $entries,
+            ],
+        ]);
     }
 }

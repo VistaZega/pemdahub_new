@@ -170,4 +170,81 @@ class CircleService {
       ...data,
     };
   }
+
+  static Future<CircleWallData> getWall({int? userId}) async {
+    final path = userId != null && userId > 0
+        ? '/circle/profile/$userId'
+        : '/circle/profile';
+    final response = await ApiClient.get(path);
+    return CircleWallData.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? {},
+    );
+  }
+
+  static Future<void> updateWallProfile({
+    String? nickname,
+    String? bio,
+    String? moodEmoji,
+    String? moodText,
+    String? stickyNoteText,
+    String? themeColor,
+  }) async {
+    await ApiClient.post(
+      '/circle/profile/update',
+      body: {
+        if (nickname != null) 'nickname': nickname.trim(),
+        if (bio != null) 'bio': bio.trim(),
+        if (moodEmoji != null) 'mood_emoji': moodEmoji,
+        if (moodText != null) 'mood_text': moodText.trim(),
+        if (stickyNoteText != null) 'sticky_note_text': stickyNoteText.trim(),
+        if (themeColor != null) 'theme_color': themeColor,
+      },
+    );
+  }
+
+  static Future<CircleGuestbookItem> storeGuestbook({
+    required int targetUserId,
+    required String message,
+    String stickerEmoji = '✨',
+    String stickerLabel = 'Keren!',
+  }) async {
+    final response = await ApiClient.post(
+      '/circle/guestbook',
+      body: {
+        'target_user_id': targetUserId,
+        'message': message.trim(),
+        'sticker_emoji': stickerEmoji,
+        'sticker_label': stickerLabel,
+      },
+    );
+    return CircleGuestbookItem.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? {},
+    );
+  }
+
+  static Future<void> deleteGuestbook(int entryId) async {
+    await ApiClient.post('/circle/guestbook/$entryId/delete');
+  }
+
+  static Future<bool> togglePinPost(int postId) async {
+    final response = await ApiClient.post('/circle/posts/$postId/pin');
+    final data = (response['data'] as Map<String, dynamic>?) ?? {};
+    return data['is_pinned'] == true;
+  }
+
+  static Future<CircleLeaderboardData> getLeaderboard({
+    int? schoolId,
+    String? query,
+  }) async {
+    final params = <String>[
+      if (schoolId != null && schoolId > 0) 'school_id=$schoolId',
+      if (query != null && query.trim().isNotEmpty)
+        'q=${Uri.encodeQueryComponent(query.trim())}',
+    ];
+    final qs = params.isEmpty ? '' : '?${params.join('&')}';
+    final response = await ApiClient.get('/circle/leaderboard$qs');
+    return CircleLeaderboardData.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? {},
+    );
+  }
 }
