@@ -223,12 +223,32 @@ class _CircleWallScreenState extends State<CircleWallScreen>
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: moodEmojis.map((em) {
                         final active = selectedMoodEmoji == em;
-                        return ChoiceChip(
-                          label: Text(em, style: const TextStyle(fontSize: 16)),
-                          selected: active,
-                          onSelected: (_) => setSheetState(() => selectedMoodEmoji = em),
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => setSheetState(() => selectedMoodEmoji = em),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? const Color(0xFFFFF1F2)
+                                  : const Color(0xFFFAF7F2),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: active
+                                    ? const Color(0xFFF43F5E)
+                                    : const Color(0xFFEDE5D8),
+                                width: active ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Text(em, style: const TextStyle(fontSize: 16)),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -242,14 +262,48 @@ class _CircleWallScreenState extends State<CircleWallScreen>
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 6,
+                      runSpacing: 8,
                       children: themes.map((t) {
                         final active = selectedTheme == t.$1;
-                        return ChoiceChip(
-                          avatar: CircleAvatar(backgroundColor: t.$3, radius: 8),
-                          label: Text(t.$2),
-                          selected: active,
-                          onSelected: (_) => setSheetState(() => selectedTheme = t.$1),
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => setSheetState(() => selectedTheme = t.$1),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? t.$3.withValues(alpha: 0.14)
+                                  : const Color(0xFFFAF7F2),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: active ? t.$3 : const Color(0xFFEDE5D8),
+                                width: active ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircleAvatar(backgroundColor: t.$3, radius: 6),
+                                const SizedBox(width: 6),
+                                Text(
+                                  t.$2,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: active
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: active
+                                        ? t.$3
+                                        : const Color(0xFF475569),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -434,7 +488,7 @@ class _CircleWallScreenState extends State<CircleWallScreen>
     final grad = _themeGradient(p?.themeColor ?? 'purple');
 
     return Scaffold(
-      backgroundColor: AppTheme.surface,
+      backgroundColor: const Color(0xFFFAF7F2),
       appBar: AppBar(
         backgroundColor: grad.first,
         foregroundColor: Colors.white,
@@ -741,17 +795,46 @@ class _CircleWallScreenState extends State<CircleWallScreen>
               ),
               const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: _stickers.map((s) {
                   final active = _selectedStickerEmoji == s.$1;
-                  return ChoiceChip(
-                    label: Text('${s.$1} ${s.$2}', style: const TextStyle(fontSize: 12)),
-                    selected: active,
-                    onSelected: (_) => setState(() {
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => setState(() {
                       _selectedStickerEmoji = s.$1;
                       _selectedStickerLabel = s.$2;
                     }),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: active
+                            ? const LinearGradient(
+                                colors: [Color(0xFFE11D48), Color(0xFF7C3AED)],
+                              )
+                            : null,
+                        color: active ? null : const Color(0xFFFAF7F2),
+                        borderRadius: BorderRadius.circular(20),
+                        border: active
+                            ? null
+                            : Border.all(color: const Color(0xFFEDE5D8)),
+                      ),
+                      child: Text(
+                        '${s.$1} ${s.$2}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              active ? FontWeight.w800 : FontWeight.w600,
+                          color: active
+                              ? Colors.white
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ),
                   );
                 }).toList(),
               ),

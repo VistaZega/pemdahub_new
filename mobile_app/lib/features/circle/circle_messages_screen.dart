@@ -124,9 +124,18 @@ class _CircleInboxScreenState extends State<CircleInboxScreen> {
     final isQuerying = _searchCtrl.text.trim().length >= 2;
 
     return Scaffold(
-      backgroundColor: AppTheme.surface,
+      backgroundColor: const Color(0xFFFAF7F2),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: AppTheme.textPrimary,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         titleSpacing: 4,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFEDE5D8)),
+        ),
         title: const Row(
           children: [
             PembdaCircleLogo(size: 26),
@@ -136,7 +145,11 @@ class _CircleInboxScreenState extends State<CircleInboxScreen> {
                 'Obrolan Pembda',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
               ),
             ),
           ],

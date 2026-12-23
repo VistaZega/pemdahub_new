@@ -67,9 +67,18 @@ class _CircleLeaderboardScreenState extends State<CircleLeaderboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surface,
+      backgroundColor: const Color(0xFFFAF7F2),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: AppTheme.textPrimary,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         titleSpacing: 4,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFEDE5D8)),
+        ),
         title: const Row(
           children: [
             PembdaCircleLogo(size: 26),
@@ -79,7 +88,11 @@ class _CircleLeaderboardScreenState extends State<CircleLeaderboardScreen> {
                 'Top Talent Se-Pembda',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
               ),
             ),
           ],
@@ -112,28 +125,24 @@ class _CircleLeaderboardScreenState extends State<CircleLeaderboardScreen> {
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: const Text('Semua Unit'),
-                            selected: _selectedSchoolId == null,
-                            onSelected: (_) {
-                              setState(() => _selectedSchoolId = null);
+                        _unitCapsule(
+                          label: 'Semua Unit',
+                          selected: _selectedSchoolId == null,
+                          onTap: () {
+                            setState(() => _selectedSchoolId = null);
+                            _load();
+                          },
+                        ),
+                        ..._data!.schools.map(
+                          (s) => _unitCapsule(
+                            label: s.name,
+                            selected: _selectedSchoolId == s.id,
+                            onTap: () {
+                              setState(() => _selectedSchoolId = s.id);
                               _load();
                             },
                           ),
                         ),
-                        ..._data!.schools.map((s) => Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(s.name),
-                                selected: _selectedSchoolId == s.id,
-                                onSelected: (_) {
-                                  setState(() => _selectedSchoolId = s.id);
-                                  _load();
-                                },
-                              ),
-                            )),
                       ],
                     ),
                   ),
@@ -179,6 +188,46 @@ class _CircleLeaderboardScreenState extends State<CircleLeaderboardScreen> {
                           ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _unitCapsule({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(
+                    colors: [Color(0xFFE11D48), Color(0xFF7C3AED)],
+                  )
+                : null,
+            color: selected ? null : const Color(0xFFFAF7F2),
+            borderRadius: BorderRadius.circular(20),
+            border: selected
+                ? null
+                : Border.all(color: const Color(0xFFEDE5D8)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? Colors.white : const Color(0xFF475569),
+            ),
+          ),
+        ),
       ),
     );
   }

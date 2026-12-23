@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,6 +40,7 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
   bool _showSearch = false;
   final _searchCtrl = TextEditingController();
   final Map<int, TextEditingController> _riddleCtrls = {};
+  final Map<int, int> _mediaPageIndex = {};
   int? _burstPostId;
 
   static const List<Map<String, String>> _tabs = [
@@ -138,18 +141,22 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     }
   }
 
-  Future<void> _openComposer({String initialMode = 'status'}) async {
+  Future<void> _openComposer({
+    String initialMode = 'status',
+    String? initialContent,
+  }) async {
     final created = await showModalBottomSheet<CirclePostItem>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => CircleComposerSheet(
         communities: _myCommunities,
         initialCommunityId: _selectedCommunityId,
         initialMode: initialMode,
+        initialContent: initialContent,
       ),
     );
     if (created != null && mounted) {
@@ -367,47 +374,194 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  ({IconData icon, String title, String desc}) _todayChallenge() {
+    switch (DateTime.now().weekday) {
+      case DateTime.monday:
+        return (
+          icon: Icons.wb_twilight_rounded,
+          title: 'Senin Menyala',
+          desc:
+              'Apa target terbesarmu yang ingin kamu capai di kelas atau bengkel/lab minggu ini?',
+        );
+      case DateTime.tuesday:
+        return (
+          icon: Icons.build_rounded,
+          title: 'Selasa Ngulik',
+          desc: 'Spill sudut bengkel, meja praktek, atau layar komputermu sekarang!',
+        );
+      case DateTime.wednesday:
+        return (
+          icon: Icons.local_cafe_rounded,
+          title: 'Rabu Bestie',
+          desc:
+              'Momen santai di kantin atau obrolan terlucu bareng kawan satu meja hari ini!',
+        );
+      case DateTime.thursday:
+        return (
+          icon: Icons.lightbulb_rounded,
+          title: 'Kamis Ide',
+          desc:
+              'Satu ide atau hal baru yang lagi penasaran banget ingin kamu ciptakan atau pelajari!',
+        );
+      case DateTime.friday:
+        return (
+          icon: Icons.auto_awesome_rounded,
+          title: 'Jumat Penuh Berkah',
+          desc:
+              'Nasihat, kutipan keren, atau ucapan terima kasih buat guru atau sahabatmu hari ini!',
+        );
+      case DateTime.saturday:
+        return (
+          icon: Icons.sports_soccer_rounded,
+          title: 'Sabtu Kreasi & Ekskul',
+          desc:
+              'Pamer momen kegiatan ekskul, sanggar, olahraga, atau akhir pekan produktifmu!',
+        );
+      default:
+        return (
+          icon: Icons.battery_charging_full_rounded,
+          title: 'Minggu Recharging',
+          desc:
+              'Persiapan apa yang sudah beres buat sekolah besok? Buku, seragam, atau semangat baru?',
+        );
+    }
+  }
+
+  Widget _roundHeaderAction({
+    required Widget child,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Color bgColor = const Color(0xFFF8F4EC),
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onPressed,
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bgColor,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFEDE5D8)),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surface,
+      backgroundColor: const Color(0xFFFAF7F2),
       appBar: AppBar(
-        titleSpacing: 4,
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF0F172A),
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+        titleSpacing: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFEDE5D8)),
+        ),
         title: _showSearch
-            ? TextField(
-                controller: _searchCtrl,
-                autofocus: true,
-                style: const TextStyle(color: Colors.white, fontSize: 15),
-                decoration: const InputDecoration(
-                  hintText: 'Cari karya, siswa, atau grup...',
-                  hintStyle: TextStyle(color: Colors.white70),
-                  border: InputBorder.none,
+            ? Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: TextField(
+                  controller: _searchCtrl,
+                  autofocus: true,
+                  style: const TextStyle(
+                    color: Color(0xFF0F172A),
+                    fontSize: 14,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Cari karya, siswa, atau grup...',
+                    hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+                    filled: true,
+                    fillColor: const Color(0xFFFAF7F2),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: const BorderSide(color: Color(0xFFEDE5D8)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: const BorderSide(color: Color(0xFFEDE5D8)),
+                    ),
+                  ),
+                  onSubmitted: (_) => _loadInitial(),
                 ),
-                onSubmitted: (_) => _loadInitial(),
               )
-            : const Row(
+            : Row(
                 children: [
-                  PembdaCircleLogo(size: 26),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'PembdaCIRCLE',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
+                  const PembdaCircleLogo(size: 30),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Pembda',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0F172A),
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF1F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFBCFE8)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE11D48),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Flexible(
+                            child: Text(
+                              'CIRCLE',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.8,
+                                color: Color(0xFFBE185D),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
         actions: [
-          IconButton(
+          _roundHeaderAction(
             tooltip: _showSearch ? 'Tutup pencarian' : 'Cari',
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            icon: Icon(_showSearch ? Icons.close : Icons.search_rounded, size: 22),
             onPressed: () {
               setState(() {
                 _showSearch = !_showSearch;
@@ -417,40 +571,17 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                 }
               });
             },
-          ),
-          IconButton(
-            tooltip: 'Obrolan / DM',
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.forum_outlined, size: 22),
-                if (_unreadDmCount > 0)
-                  Positioned(
-                    right: -5,
-                    top: -4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.danger,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        _unreadDmCount > 9 ? '9+' : '$_unreadDmCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+            child: Icon(
+              _showSearch ? Icons.close_rounded : Icons.search_rounded,
+              size: 19,
+              color: const Color(0xFF0F172A),
             ),
+          ),
+          _roundHeaderAction(
+            tooltip: 'Obrolan / DM',
+            bgColor: _unreadDmCount > 0
+                ? const Color(0xFFFFF1F2)
+                : const Color(0xFFF8F4EC),
             onPressed: () {
               Navigator.of(context)
                   .push<void>(
@@ -460,32 +591,93 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                   )
                   .then((_) => _loadInitial());
             },
-          ),
-          IconButton(
-            tooltip: 'Wall Saya',
-            padding: const EdgeInsets.only(left: 6, right: 10),
-            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-            icon: const Icon(Icons.account_circle_rounded, size: 23),
-            onPressed: () {
-              Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CircleWallScreen(),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(
+                  Icons.forum_rounded,
+                  size: 19,
+                  color: Color(0xFF7C3AED),
                 ),
-              );
-            },
+                if (_unreadDmCount > 0)
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE11D48),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.2),
+                      ),
+                      child: Text(
+                        _unreadDmCount > 9 ? '9+' : '$_unreadDmCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: _roundHeaderAction(
+              tooltip: 'Wall Saya',
+              bgColor: const Color(0xFFF5F3FF),
+              onPressed: () {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const CircleWallScreen(),
+                  ),
+                );
+              },
+              child: const Icon(
+                Icons.person_rounded,
+                size: 20,
+                color: Color(0xFFBE185D),
+              ),
+            ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openComposer,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Posting'),
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFE11D48), Color(0xFF7C3AED)],
+          ),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFE11D48).withValues(alpha: 0.30),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: FloatingActionButton.extended(
+          onPressed: _openComposer,
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text(
+            'Posting',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
       ),
       body: Column(
         children: [
           Container(
             color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -494,67 +686,47 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: const Text('Semua Ruang'),
-                            selected: _selectedCommunityId == null,
-                            visualDensity: VisualDensity.compact,
-                            onSelected: (_) {
-                              setState(() => _selectedCommunityId = null);
-                              _loadInitial();
-                            },
-                          ),
+                        _capsuleFilter(
+                          label: 'Semua Ruang',
+                          selected: _selectedCommunityId == null,
+                          activeColor: const Color(0xFF7C3AED),
+                          onTap: () {
+                            setState(() => _selectedCommunityId = null);
+                            _loadInitial();
+                          },
                         ),
                         ..._myCommunities.map((c) {
                           final selected = _selectedCommunityId == c.id;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              label: Text('${c.icon} ${c.name}'),
-                              selected: selected,
-                              visualDensity: VisualDensity.compact,
-                              onSelected: (_) {
-                                setState(
-                                  () => _selectedCommunityId =
-                                      selected ? null : c.id,
-                                );
-                                _loadInitial();
-                              },
-                            ),
+                          return _capsuleFilter(
+                            label: '${c.icon} ${c.name}',
+                            selected: selected,
+                            activeColor: const Color(0xFF7C3AED),
+                            onTap: () {
+                              setState(
+                                () => _selectedCommunityId =
+                                    selected ? null : c.id,
+                              );
+                              _loadInitial();
+                            },
                           );
                         }),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                 ],
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: _tabs.map((t) {
                       final selected = _activeTab == t['key'];
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: FilterChip(
-                          label: Text(t['label']!),
-                          selected: selected,
-                          visualDensity: VisualDensity.compact,
-                          onSelected: (_) {
-                            setState(() => _activeTab = t['key']!);
-                            _loadInitial();
-                          },
-                          selectedColor:
-                              AppTheme.primary.withValues(alpha: 0.14),
-                          labelStyle: TextStyle(
-                            fontSize: 12,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
-                            color: selected
-                                ? AppTheme.primary
-                                : AppTheme.textSecondary,
-                          ),
-                        ),
+                      return _capsuleTab(
+                        label: t['label']!,
+                        selected: selected,
+                        onTap: () {
+                          setState(() => _activeTab = t['key']!);
+                          _loadInitial();
+                        },
                       );
                     }).toList(),
                   ),
@@ -562,7 +734,7 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTheme.cardBorder),
+          const Divider(height: 1, color: Color(0xFFEDE5D8)),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _loadInitial,
@@ -651,10 +823,89 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
     );
   }
 
+  Widget _capsuleTab({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(
+                    colors: [Color(0xFFE11D48), Color(0xFF7C3AED)],
+                  )
+                : null,
+            color: selected ? null : const Color(0xFFFAF7F2),
+            borderRadius: BorderRadius.circular(22),
+            border: selected
+                ? null
+                : Border.all(color: const Color(0xFFEDE5D8)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? Colors.white : const Color(0xFF475569),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _capsuleFilter({
+    required String label,
+    required bool selected,
+    required Color activeColor,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 7),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected
+                ? activeColor.withValues(alpha: 0.12)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? activeColor : const Color(0xFFEDE5D8),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? activeColor : const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSuperHubHeader() {
+    final challenge = _todayChallenge();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // 1. Quick Feature Navigation Bar
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -687,115 +938,476 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
               _quickHubPill(
                 label: 'Komunitas',
                 icon: Icons.groups_rounded,
-                color: AppTheme.primary,
+                color: const Color(0xFF2563EB),
                 onTap: _openCommunities,
-              ),
-              _quickHubPill(
-                label: 'Buat AI',
-                icon: Icons.auto_awesome_rounded,
-                color: const Color(0xFF7C3AED),
-                onTap: () => _openComposer(initialMode: 'portfolio'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 86,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
+        const SizedBox(height: 12),
+
+        // 2. Card Kilas 24 Jam (Instagram/PembdaCIRCLE Style)
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFEDE5D8)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: GestureDetector(
-                  onTap: () => _openComposer(initialMode: 'story'),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppTheme.primary.withValues(alpha: 0.35),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          color: AppTheme.primary,
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Story 24j',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+              Row(
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1F2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.bolt_rounded,
+                      color: Color(0xFFE11D48),
+                      size: 16,
+                    ),
                   ),
-                ),
-              ),
-              ..._stories.map((g) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: GestureDetector(
-                    onTap: () => _openStoryViewer(g),
-                    child: SizedBox(
-                      width: 64,
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [
-                                  Color(0xFFEC4899),
-                                  Color(0xFF8B5CF6),
-                                  Color(0xFF06B6D4),
-                                ],
-                              ),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: _buildAvatarCircle(
-                                url: g.authorAvatar,
-                                name: g.authorName,
-                                radius: 24,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            g.authorName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Kilas 24 Jam',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1F2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFBCFE8)),
+                    ),
+                    child: Text(
+                      '${_stories.length} aktif',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFBE185D),
                       ),
                     ),
                   ),
-                );
-              }),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 88,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: GestureDetector(
+                        onTap: () => _openComposer(initialMode: 'story'),
+                        child: Column(
+                          children: [
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                CustomPaint(
+                                  painter: const _DashedCirclePainter(
+                                    color: Color(0xFFF43F5E),
+                                  ),
+                                  child: const SizedBox(
+                                    width: 60,
+                                    height: 60,
+                                    child: Center(
+                                      child: CircleAvatar(
+                                        radius: 25,
+                                        backgroundColor: Color(0xFFFFF1F2),
+                                        child: Icon(
+                                          Icons.add_a_photo_rounded,
+                                          color: Color(0xFFE11D48),
+                                          size: 22,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  right: -1,
+                                  bottom: -1,
+                                  child: Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE11D48),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.add_rounded,
+                                      color: Colors.white,
+                                      size: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              '+ Kilas',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFBE185D),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    ..._stories.map((g) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: GestureDetector(
+                          onTap: () => _openStoryViewer(g),
+                          child: SizedBox(
+                            width: 64,
+                            child: Column(
+                              children: [
+                                Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(2.8),
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            Color(0xFFF43F5E),
+                                            Color(0xFFA855F7),
+                                            Color(0xFF0EA5E9),
+                                            Color(0xFFF59E0B),
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: const BoxDecoration(
+                                          color: Colors.white,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: _buildAvatarCircle(
+                                          url: g.authorAvatar,
+                                          name: g.authorName,
+                                          radius: 25,
+                                        ),
+                                      ),
+                                    ),
+                                    if (g.items.length > 1)
+                                      Positioned(
+                                        right: -1,
+                                        bottom: -1,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 5,
+                                            vertical: 1.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE11D48),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 1.8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '${g.items.length}',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  g.authorName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
+
+        // 3. Inline Quick-Post Card ("Ruang Ekspresi")
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFEDE5D8)),
+          ),
+          child: Column(
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(24),
+                onTap: () => _openComposer(initialMode: 'status'),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFFE11D48), Color(0xFF7C3AED)],
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.edit_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF7F2),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: const Color(0xFFEDE5D8)),
+                        ),
+                        child: const Text(
+                          'Bagikan karya, pantun, atau kuis serumu...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Color(0xFFF1EAE0)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _composerShortcut(
+                    label: 'Karya',
+                    icon: Icons.workspace_premium_rounded,
+                    color: const Color(0xFF7C3AED),
+                    onTap: () => _openComposer(initialMode: 'portfolio'),
+                  ),
+                  _composerShortcut(
+                    label: 'Pantun',
+                    icon: Icons.auto_stories_rounded,
+                    color: const Color(0xFF0284C7),
+                    onTap: () => _openComposer(initialMode: 'pantun'),
+                  ),
+                  _composerShortcut(
+                    label: 'Polling',
+                    icon: Icons.poll_rounded,
+                    color: const Color(0xFF059669),
+                    onTap: () => _openComposer(initialMode: 'poll'),
+                  ),
+                  _composerShortcut(
+                    label: 'Buat AI',
+                    icon: Icons.auto_awesome_rounded,
+                    color: const Color(0xFFE11D48),
+                    onTap: () => _openComposer(initialMode: 'portfolio'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 4. Daily Challenge Card ("Tantangan Hari Ini")
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFFFEF3C7),
+                Color(0xFFFCE7F3),
+                Color(0xFFE0F2FE),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFF9A8D4)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFBCFE8)),
+                ),
+                child: Icon(
+                  challenge.icon,
+                  color: const Color(0xFFE11D48),
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'TANTANGAN HARI INI',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                          color: Color(0xFFFDE047),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      challenge.title,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      challenge.desc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        height: 1.35,
+                        color: Color(0xFF334155),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: () => _openComposer(
+                  initialMode: 'status',
+                  initialContent: '#TantanganPembda (${challenge.title}): ',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F172A),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  minimumSize: Size.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'Ikutan',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
       ],
+    );
+  }
+
+  Widget _composerShortcut({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -811,16 +1423,16 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: color.withValues(alpha: 0.28)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15, color: color),
+              Icon(icon, size: 15.5, color: color),
               const SizedBox(width: 5),
               Text(
                 label,
@@ -874,15 +1486,15 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
         post.media.where((m) => m.mediaType == 'image' && m.url.isNotEmpty).toList();
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: post.isLive
               ? AppTheme.danger.withValues(alpha: 0.45)
-              : AppTheme.cardBorder,
+              : const Color(0xFFEDE5D8),
         ),
       ),
       child: Column(
@@ -898,10 +1510,22 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                     ),
                   );
                 },
-                child: _buildAvatarCircle(
-                  url: post.authorAvatar,
-                  name: post.authorName,
-                  radius: 20,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: post.isLive
+                          ? AppTheme.danger
+                          : const Color(0xFFFBCFE8),
+                      width: 1.8,
+                    ),
+                  ),
+                  child: _buildAvatarCircle(
+                    url: post.authorAvatar,
+                    name: post.authorName,
+                    radius: 20,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -916,7 +1540,8 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                             onTap: () {
                               Navigator.of(context).push<void>(
                                 MaterialPageRoute<void>(
-                                  builder: (_) => CircleWallScreen(userId: post.userId),
+                                  builder: (_) =>
+                                      CircleWallScreen(userId: post.userId),
                                 ),
                               );
                             },
@@ -925,9 +1550,9 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.primary,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
                               ),
                             ),
                           ),
@@ -1052,20 +1677,22 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                 alignment: Alignment.center,
                 children: [
                   SizedBox(
-                    height: 210,
+                    height: 270,
                     child: PageView.builder(
                       itemCount: imageMedia.length,
+                      onPageChanged: (i) =>
+                          setState(() => _mediaPageIndex[post.id] = i),
                       itemBuilder: (_, idx) {
                         final img = imageMedia[idx];
                         return GestureDetector(
                           onTap: () => _openImagePreview(img.url),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                             child: Image.network(
                               img.url,
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => Container(
-                                color: AppTheme.surface,
+                                color: const Color(0xFFFAF7F2),
                                 alignment: Alignment.center,
                                 child: const Icon(Icons.broken_image_outlined),
                               ),
@@ -1075,6 +1702,29 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                       },
                     ),
                   ),
+                  if (imageMedia.length > 1)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.58),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          '${(_mediaPageIndex[post.id] ?? 0) + 1} / ${imageMedia.length}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (_burstPostId == post.id)
                     TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0.4, end: 1.35),
@@ -1100,7 +1750,7 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
             const SizedBox(height: 10),
             _buildRiddleWidget(post, post.riddle!),
           ],
-          const Divider(height: 20, color: AppTheme.cardBorder),
+          const Divider(height: 22, color: Color(0xFFF1EAE0)),
           Row(
             children: [
               Expanded(
@@ -1111,24 +1761,25 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                       final active = post.myReaction == r['key'];
                       final cnt = post.reactionCounts[r['key']] ?? 0;
                       return Padding(
-                        padding: const EdgeInsets.only(right: 4),
+                        padding: const EdgeInsets.only(right: 5),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
                           onTap: () => _react(post, r['key']!),
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                              horizontal: 9,
+                              vertical: 5,
                             ),
                             decoration: BoxDecoration(
                               color: active
-                                  ? AppTheme.primary.withValues(alpha: 0.14)
-                                  : AppTheme.surface,
+                                  ? const Color(0xFFFFF1F2)
+                                  : const Color(0xFFFAF7F2),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: active
-                                    ? AppTheme.primary
-                                    : AppTheme.cardBorder,
+                                    ? const Color(0xFFF43F5E)
+                                    : const Color(0xFFEDE5D8),
                               ),
                             ),
                             child: Text(
@@ -1137,6 +1788,9 @@ class _CircleFeedScreenState extends State<CircleFeedScreen> {
                                 fontSize: 12,
                                 fontWeight:
                                     active ? FontWeight.w800 : FontWeight.w600,
+                                color: active
+                                    ? const Color(0xFFBE185D)
+                                    : const Color(0xFF334155),
                               ),
                             ),
                           ),
@@ -1856,4 +2510,40 @@ class _CircleStoryViewerDialogState extends State<_CircleStoryViewerDialog>
       ),
     );
   }
+}
+
+class _DashedCirclePainter extends CustomPainter {
+  final Color color;
+
+  const _DashedCirclePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = (size.width / 2) - 1.5;
+    final center = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+
+    const dashCount = 16;
+    const sweepAngle = (2 * math.pi) / dashCount;
+    const dashFraction = 0.56;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    for (int i = 0; i < dashCount; i++) {
+      canvas.drawArc(
+        rect,
+        i * sweepAngle,
+        sweepAngle * dashFraction,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

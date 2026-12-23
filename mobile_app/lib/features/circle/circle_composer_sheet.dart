@@ -11,12 +11,14 @@ class CircleComposerSheet extends StatefulWidget {
   final List<CircleCommunityItem> communities;
   final int? initialCommunityId;
   final String initialMode;
+  final String? initialContent;
 
   const CircleComposerSheet({
     super.key,
     required this.communities,
     this.initialCommunityId,
     this.initialMode = 'status',
+    this.initialContent,
   });
 
   @override
@@ -68,6 +70,9 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
     super.initState();
     _selectedCommunityId = widget.initialCommunityId;
     _mode = widget.initialMode;
+    if (widget.initialContent != null && widget.initialContent!.isNotEmpty) {
+      _contentCtrl.text = widget.initialContent!;
+    }
   }
 
   @override
@@ -254,18 +259,43 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
                 children: _modes.map((m) {
                   final selected = _mode == m['key'];
                   return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(m['label']!),
-                      selected: selected,
-                      onSelected: (_) => setState(() => _mode = m['key']!),
-                      selectedColor: AppTheme.primary.withValues(alpha: 0.14),
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        color:
-                            selected ? AppTheme.primary : AppTheme.textSecondary,
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      onTap: () => setState(() => _mode = m['key']!),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: selected
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFE11D48),
+                                    Color(0xFF7C3AED),
+                                  ],
+                                )
+                              : null,
+                          color: selected ? null : const Color(0xFFFAF7F2),
+                          borderRadius: BorderRadius.circular(22),
+                          border: selected
+                              ? null
+                              : Border.all(color: const Color(0xFFEDE5D8)),
+                        ),
+                        child: Text(
+                          m['label']!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                selected ? FontWeight.w800 : FontWeight.w600,
+                            color: selected
+                                ? Colors.white
+                                : const Color(0xFF475569),
+                          ),
+                        ),
                       ),
                     ),
                   );
@@ -522,16 +552,45 @@ class _CircleComposerSheetState extends State<CircleComposerSheet> {
                 children: _moods.map((m) {
                   final selected = _moodEmoji == m['emoji'];
                   return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text('${m['emoji']} ${m['text']}'),
-                      selected: selected,
-                      onSelected: (val) {
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () {
                         setState(() {
-                          _moodEmoji = val ? m['emoji'] : null;
-                          _moodText = val ? m['text'] : null;
+                          _moodEmoji = selected ? null : m['emoji'];
+                          _moodText = selected ? null : m['text'];
                         });
                       },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? const Color(0xFFFFF1F2)
+                              : const Color(0xFFFAF7F2),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: selected
+                                ? const Color(0xFFF43F5E)
+                                : const Color(0xFFEDE5D8),
+                          ),
+                        ),
+                        child: Text(
+                          '${m['emoji']} ${m['text']}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                selected ? FontWeight.w800 : FontWeight.w600,
+                            color: selected
+                                ? const Color(0xFFBE185D)
+                                : const Color(0xFF475569),
+                          ),
+                        ),
+                      ),
                     ),
                   );
                 }).toList(),
