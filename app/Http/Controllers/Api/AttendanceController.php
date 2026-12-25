@@ -62,42 +62,49 @@ class AttendanceController extends Controller
             return response()->json(['status' => 'error', 'message' => 'API Key invalid'], 401);
         }
 
-        $schoolIds = \App\Models\School::schoolsOnly()->pluck('id');
+        try {
+            $schoolIds = \App\Models\School::schoolsOnly()->pluck('id');
 
-        $students = \App\Models\Student::with([
-                'school:id,name,type',
-                'applicant:id,photo_path',
-                'user:id,photo',
-                'studentClasses' => function ($q) {
-                    $q->where('status', 'aktif')->latest('id')->with('classroom:id,class_name');
-                },
-            ])
-            ->whereIn('school_id', $schoolIds)
-            ->where('is_active', true)
-            ->select(['id', 'school_id', 'user_id', 'applicant_id', 'nis', 'nisn', 'full_name', 'photo'])
-            ->get()
-            ->map(function ($s) {
-                $photoUrl = $s->photo_url;
-                $hasPhoto = !empty($photoUrl) && !str_ends_with($photoUrl, 'default-avatar.svg');
-                $activeClass = $s->studentClasses->first();
+            $students = \App\Models\Student::with([
+                    'school:id,name,type',
+                    'applicant:id,student_id,photo_path',
+                    'user:id,photo',
+                    'studentClasses' => function ($q) {
+                        $q->where('status', 'aktif')->latest('id')->with('classroom:id,class_name');
+                    },
+                ])
+                ->whereIn('school_id', $schoolIds)
+                ->where('is_active', true)
+                ->select(['id', 'school_id', 'user_id', 'nis', 'nisn', 'full_name', 'photo'])
+                ->get()
+                ->map(function ($s) {
+                    $photoUrl = $s->photo_url;
+                    $hasPhoto = !empty($photoUrl) && !str_ends_with($photoUrl, 'default-avatar.svg');
+                    $activeClass = $s->studentClasses->first();
 
-                return [
-                    'student_id' => $s->id,
-                    'nis'        => $s->nis,
-                    'full_name'  => $s->full_name,
-                    'school'     => $s->school?->name,
-                    'class_name' => $activeClass?->classroom?->class_name,
-                    'has_photo'  => $hasPhoto,
-                    'photo_url'  => $hasPhoto ? $photoUrl : null,
-                ];
-            });
+                    return [
+                        'student_id' => $s->id,
+                        'nis'        => $s->nis,
+                        'full_name'  => $s->full_name,
+                        'school'     => $s->school?->name,
+                        'class_name' => $activeClass?->classroom?->class_name,
+                        'has_photo'  => $hasPhoto,
+                        'photo_url'  => $hasPhoto ? $photoUrl : null,
+                    ];
+                });
 
-        return response()->json([
-            'status'      => 'success',
-            'total'       => $students->count(),
-            'with_photo'  => $students->where('has_photo', true)->count(),
-            'students'    => $students->values(),
-        ]);
+            return response()->json([
+                'status'      => 'success',
+                'total'       => $students->count(),
+                'with_photo'  => $students->where('has_photo', true)->count(),
+                'students'    => $students->values(),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
