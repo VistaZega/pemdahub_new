@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Route;
 // Tidak dijaga auth sanctum, melainkan pakai Manual Secret Key di controllernya.
 Route::post('/attendance/rfid-scan', [\App\Http\Controllers\Api\AttendanceController::class, 'handleRfidScan']);
 
+// ==== ROUTING ABSENSI WAJAH (FACE RECOGNITION) ====
+Route::post('/attendance/face-scan', [\App\Http\Controllers\Api\AttendanceController::class, 'handleFaceScan']);
+Route::get('/attendance/face-students', [\App\Http\Controllers\Api\AttendanceController::class, 'getFaceStudents']);
+
 // ==== ROUTING ABSENSI PEGAWAI KIOSK (RFID) ====
 Route::post('/attendance/employee-rfid-scan', [\App\Http\Controllers\Api\EmployeeAttendanceController::class, 'handleRfidScan']);
 

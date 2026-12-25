@@ -8,6 +8,221 @@ use Illuminate\Http\Request;
 class AttendanceController extends Controller
 {
     /**
+     * Endpoint untuk Face Recognition Camera / Service
+     * POST /api/attendance/face-scan
+     */
+    public function handleFaceScan(Request $request)
+    {
+        $apiKey = $request->header('X-Kiosk-API-Key') ?? $request->input('api_key');
+        if ($apiKey !== config('services.kiosk.api_key', 'RAHASIA-PEMBDAHUB-12345')) {
+            return response()->json(['status' => 'error', 'message' => 'API Key invalid'], 401);
+        }
+
+        $validated = $request->validate([
+            'student_id' => 'required|integer|exists:students,id',
+            'device_id'  => 'nullable|string|max:100',
+        ]);
+
+        $student = \App\Models\Student::where('id', $validated['student_id'])
+            ->where('is_active', true)
+            ->first();
+
+        if (!$student) {
+            return response()->json(['status' => 'error', 'message' => 'Siswa tidak ditemukan atau nonaktif'], 404);
+        }
+
+        $deviceId = $validated['device_id'] ?? 'FACE-CAM-01';
+
+        if (!empty($validated['device_id'])) {
+            try {
+                \App\Models\Device::updateOrCreate(
+                    ['device_code' => $deviceId],
+                    [
+                        'name'         => $deviceId,
+                        'school_id'    => $student->school_id,
+                        'status'       => 'active',
+                        'ip_address'   => $request->ip(),
+                        'last_seen_at' => now(),
+                    ]
+                );
+            } catch (\Throwable $devEx) {}
+        }
+
+        return $this->recordStudentKioskAttendance($student, 'face', $deviceId);
+    }
+
+    /**
+     * Daftar siswa aktif + URL foto profil untuk sinkronisasi face embedding
+     * GET /api/attendance/face-students
+     */
+    public function getFaceStudents(Request $request)
+    {
+        $apiKey = $request->header('X-Kiosk-API-Key') ?? $request->input('api_key');
+        if ($apiKey !== config('services.kiosk.api_key', 'RAHASIA-PEMBDAHUB-12345')) {
+            return response()->json(['status' => 'error', 'message' => 'API Key invalid'], 401);
+        }
+
+        $schoolIds = \App\Models\School::schoolsOnly()->pluck('id');
+
+        $students = \App\Models\Student::with([
+                'school:id,name,type',
+                'applicant:id,photo_path',
+                'user:id,photo',
+                'studentClasses' => function ($q) {
+                    $q->where('status', 'aktif')->latest('id')->with('classroom:id,class_name');
+                },
+            ])
+            ->whereIn('school_id', $schoolIds)
+            ->where('is_active', true)
+            ->select(['id', 'school_id', 'user_id', 'applicant_id', 'nis', 'nisn', 'full_name', 'photo'])
+            ->get()
+            ->map(function ($s) {
+                $photoUrl = $s->photo_url;
+                $hasPhoto = !empty($photoUrl) && !str_ends_with($photoUrl, 'default-avatar.svg');
+                $activeClass = $s->studentClasses->first();
+
+                return [
+                    'student_id' => $s->id,
+                    'nis'        => $s->nis,
+                    'full_name'  => $s->full_name,
+                    'school'     => $s->school?->name,
+                    'class_name' => $activeClass?->classroom?->class_name,
+                    'has_photo'  => $hasPhoto,
+                    'photo_url'  => $hasPhoto ? $photoUrl : null,
+                ];
+            });
+
+        return response()->json([
+            'status'      => 'success',
+            'total'       => $students->count(),
+            'with_photo'  => $students->where('has_photo', true)->count(),
+            'students'    => $students->values(),
+        ]);
+    }
+
+    /**
+     * Logika terpusat pencatatan absensi harian siswa dari station (RFID, QR, Face)
+     * agar anti-duplikasi dan notifikasi konsisten.
+     */
+    private function recordStudentKioskAttendance(\App\Models\Student $student, string $recordedVia, string $deviceId)
+    {
+        $today = now()->format('Y-m-d');
+        $currentTime = now()->format('H:i:s');
+
+        $studentClass = $student->studentClasses()
+            ->where('status', 'aktif')
+            ->latest('id')
+            ->first();
+
+        if (!$studentClass) {
+            return response()->json([
+                'status' => 'error', 'nama' => $student->full_name,
+                'message' => 'Siswa tdk di kelas'
+            ], 200);
+        }
+
+        $classroom = $studentClass->classroom;
+        if (!$classroom || !$classroom->is_active) {
+            return response()->json([
+                'status' => 'error', 'nama' => $student->full_name,
+                'message' => 'Rombel tdk aktif'
+            ], 200);
+        }
+
+        // Cek absensi HARIAN hari ini (schedule_id = null, bukan absensi per-mapel)
+        $existingAttendance = \App\Models\Attendance::where('student_id', $student->id)
+            ->where('date', $today)
+            ->whereNull('schedule_id')
+            ->first();
+
+        if ($existingAttendance) {
+            $isNotCheckedOut = !$existingAttendance->time_out || $existingAttendance->time_out === '00:00:00' || $existingAttendance->time_out === '00:00';
+            if ($existingAttendance->time_in && $isNotCheckedOut) {
+                $lastScan = \Carbon\Carbon::parse($today . ' ' . $existingAttendance->time_in);
+                $diffSeconds = now()->timestamp - $lastScan->timestamp;
+                $cooldown = config('services.kiosk.cooldown_seconds', 300);
+                if ($diffSeconds >= 0 && $diffSeconds < $cooldown) {
+                    return response()->json([
+                        'status' => 'info', 'nama' => $student->full_name,
+                        'kelas' => $classroom->class_name,
+                        'message' => 'Sdh Masuk ' . $lastScan->format('H:i'),
+                        'action_code' => 'COOLDOWN'
+                    ], 200);
+                }
+                $existingAttendance->update(['time_out' => $currentTime]);
+
+                try {
+                    $schoolName = $classroom->school?->name ?? ($student->school?->name ?? '');
+                    \App\Services\RunningTextService::recordInterrupt(
+                        $student->full_name,
+                        $classroom->class_name ?? '',
+                        'PULANG',
+                        date('H:i', strtotime($currentTime)),
+                        'Pulang',
+                        $schoolName
+                    );
+                } catch (\Throwable $ignEx) {}
+
+                return response()->json([
+                    'status' => 'success', 'nama' => $student->full_name,
+                    'kelas' => $classroom->class_name, 'waktu' => date('H:i', strtotime($currentTime)),
+                    'message' => 'Berhasil Pulang', 'action_code' => 'CHECK_OUT'
+                ], 200);
+            }
+
+            return response()->json([
+                'status' => 'error', 'nama' => $student->full_name,
+                'kelas' => $classroom->class_name,
+                'message' => 'Sudah Absen!', 'action_code' => 'ALREADY_ATTENDED'
+            ], 200);
+        }
+
+        $entryTime = $classroom->entry_time ?? '07:30';
+        $tolerance = $classroom->late_tolerance ?? 15;
+        $lateLimit = date('H:i:s', strtotime("$entryTime +$tolerance minutes"));
+        $status = ($currentTime > $lateLimit) ? 'terlambat' : 'hadir';
+
+        $attendance = \App\Models\Attendance::create([
+            'student_id'   => $student->id,
+            'classroom_id' => $studentClass->classroom_id,
+            'date'         => $today,
+            'time_in'      => $currentTime,
+            'status'       => $status,
+            'recorded_via' => $recordedVia,
+            'device_id'    => $deviceId,
+        ]);
+
+        if ($student->user_id) {
+            $points = match($status) {
+                'hadir' => 10,
+                'alpha' => -10,
+                default => 0
+            };
+            $classroomName = $classroom->class_name ?: 'Kelas';
+            $desc = "Kehadiran di kelas " . $classroomName . " (" . ucfirst($status) . ")";
+            \App\Models\ReputationLog::log($student->user_id, $points, 'attendance', $desc, $attendance);
+        }
+
+        try {
+            $schoolName = $classroom->school?->name ?? ($student->school?->name ?? '');
+            \App\Services\RunningTextService::recordInterrupt(
+                $student->full_name,
+                $classroom->class_name ?? '',
+                'MASUK',
+                date('H:i', strtotime($currentTime)),
+                $status === 'terlambat' ? 'Terlambat' : 'Hadir',
+                $schoolName
+            );
+        } catch (\Throwable $ignEx) {}
+
+        return response()->json([
+            'status' => 'success', 'nama' => $student->full_name,
+            'kelas' => $classroom->class_name, 'waktu' => date('H:i', strtotime($currentTime)),
+            'message' => $status === 'terlambat' ? 'Terlambat' : 'Berhasil Masuk', 'action_code' => 'CHECK_IN'
+        ], 200);
+    }
+
+    /**
      * Endpoint untuk Hardware Kiosk ESP32 (RFID)
      * POST /api/attendance/rfid-scan
      */
@@ -257,121 +472,12 @@ class AttendanceController extends Controller
 
             // 4. ABSENSI SISWA
             if ($student) {
-                // Cari kelas aktif siswa (ambil yang paling baru, tidak terikat academic year aktif)
-                $studentClass = $student->studentClasses()
-                    ->where('status', 'aktif')
-                    ->latest('id')
-                    ->first();
-
-                if (!$studentClass) {
-                    return response()->json([
-                        'status' => 'error', 'nama' => $student->full_name,
-                        'message' => 'Siswa tdk di kelas'
-                    ], 200);
-                }
-
-                $classroom = $studentClass->classroom;
-                if (!$classroom || !$classroom->is_active) {
-                    return response()->json([
-                        'status' => 'error', 'nama' => $student->full_name,
-                        'message' => 'Rombel tdk aktif'
-                    ], 200);
-                }
-
-                // Cek absensi HARIAN hari ini (schedule_id = null, bukan absensi per-mapel)
-                $existingAttendance = \App\Models\Attendance::where('student_id', $student->id)
-                    ->where('date', $today)
-                    ->whereNull('schedule_id')
-                    ->first();
-
-                if ($existingAttendance) {
-                    $isNotCheckedOut = !$existingAttendance->time_out || $existingAttendance->time_out === '00:00:00' || $existingAttendance->time_out === '00:00';
-                    if ($existingAttendance->time_in && $isNotCheckedOut) {
-                         // Anti-spam cooldown: minimal 5 menit setelah check-in baru boleh check-out
-                         $lastScan = \Carbon\Carbon::parse($today . ' ' . $existingAttendance->time_in);
-                         $diffSeconds = now()->timestamp - $lastScan->timestamp;
-                         $cooldown = config('services.kiosk.cooldown_seconds', 300);
-                         if ($diffSeconds >= 0 && $diffSeconds < $cooldown) {
-                             return response()->json([
-                                 'status' => 'info', 'nama' => $student->full_name,
-                                 'message' => 'Sdh Masuk ' . $lastScan->format('H:i'),
-                                 'action_code' => 'COOLDOWN'
-                             ], 200);
-                         }
-                         $existingAttendance->update(['time_out' => $currentTime]);
-
-                         // TRIGGER RUNNING TEXT INTERRUPT (SAPAWAN PULANG)
-                         try {
-                             $schoolName = $studentClass->classroom?->school?->name ?? ($student->school?->name ?? '');
-                             \App\Services\RunningTextService::recordInterrupt(
-                                 $student->full_name,
-                                 $studentClass->classroom->class_name ?? '',
-                                 'PULANG',
-                                 date('H:i', strtotime($currentTime)),
-                                 'Pulang',
-                                 $schoolName
-                             );
-                         } catch (\Throwable $ignEx) {}
-
-                         return response()->json([
-                             'status' => 'success', 'nama' => $student->full_name,
-                             'kelas' => $studentClass->classroom->class_name, 'waktu' => date('H:i', strtotime($currentTime)),
-                             'message' => 'Berhasil Pulang', 'action_code' => 'CHECK_OUT'
-                         ], 200);
-                    }
-                    return response()->json([
-                        'status' => 'error', 'nama' => $student->full_name,
-                        'message' => 'Sudah Absen!', 'action_code' => 'ALREADY_ATTENDED'
-                    ], 200);
-                }
-
-                $entryTime = $classroom->entry_time ?? '07:30';
-                $tolerance = $classroom->late_tolerance ?? 15;
-                $lateLimit = date('H:i:s', strtotime("$entryTime +$tolerance minutes"));
-                $isQrScan = ($type === 'qr') 
+                $isQrScan = ($type === 'qr')
                     || ($student && ($rawUid === $student->nis || $rawUid === $student->nisn));
+                $recordedVia = $isQrScan ? 'qr' : 'rfid';
+                $deviceId = $request->input('device_id', 'KIOSK-' . substr($rawUid, -4));
 
-                $status = ($currentTime > $lateLimit) ? 'terlambat' : 'hadir';
-
-                $attendance = \App\Models\Attendance::create([
-                    'student_id'   => $student->id,
-                    'classroom_id' => $studentClass->classroom_id,
-                    'date'         => $today,
-                    'time_in'      => $currentTime,
-                    'status'       => $status,
-                    'recorded_via' => $isQrScan ? 'qr' : 'rfid',
-                    'device_id'    => $request->input('device_id', 'KIOSK-' . substr($rawUid, -4)), 
-                ]);
-
-                if ($student->user_id) {
-                    $points = match($status) {
-                        'hadir' => 10,
-                        'alpha' => -10,
-                        default => 0
-                    };
-                    $classroomName = $studentClass->classroom ? $studentClass->classroom->class_name : 'Kelas';
-                    $desc = "Kehadiran di kelas " . $classroomName . " (" . ucfirst($status) . ")";
-                    \App\Models\ReputationLog::log($student->user_id, $points, 'attendance', $desc, $attendance);
-                }
-
-                // TRIGGER RUNNING TEXT INTERRUPT (SAPAWAN MASUK)
-                try {
-                    $schoolName = $studentClass->classroom?->school?->name ?? ($student->school?->name ?? '');
-                    \App\Services\RunningTextService::recordInterrupt(
-                        $student->full_name,
-                        $studentClass->classroom->class_name ?? '',
-                        'MASUK',
-                        date('H:i', strtotime($currentTime)),
-                        $status === 'terlambat' ? 'Terlambat' : 'Hadir',
-                        $schoolName
-                    );
-                } catch (\Throwable $ignEx) {}
-
-                return response()->json([
-                    'status' => 'success', 'nama' => $student->full_name,
-                    'kelas' => $studentClass->classroom->class_name, 'waktu' => date('H:i', strtotime($currentTime)),
-                    'message' => $status === 'terlambat' ? 'Terlambat' : 'Berhasil Masuk', 'action_code' => 'CHECK_IN'
-                ], 200);
+                return $this->recordStudentKioskAttendance($student, $recordedVia, $deviceId);
             }
 
             // 5. ABSENSI GURU / PEGAWAI
