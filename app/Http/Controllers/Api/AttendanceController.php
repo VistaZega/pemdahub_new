@@ -19,19 +19,55 @@ class AttendanceController extends Controller
         }
 
         $validated = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
-            'device_id'  => 'nullable|string|max:100',
+            'entity_type' => 'nullable|in:student,employee',
+            'entity_id'   => 'nullable|integer',
+            'student_id'  => 'nullable|integer',
+            'device_id'   => 'nullable|string|max:100',
         ]);
 
-        $student = \App\Models\Student::where('id', $validated['student_id'])
+        $entityType = $validated['entity_type'] ?? 'student';
+        $entityId = $validated['entity_id'] ?? $validated['student_id'] ?? null;
+
+        if (!$entityId) {
+            return response()->json(['status' => 'error', 'message' => 'entity_id atau student_id wajib diisi'], 422);
+        }
+
+        $deviceId = $validated['device_id'] ?? 'FACE-CAM-01';
+
+        if ($entityType === 'employee') {
+            $employee = \App\Models\Employee::where('id', $entityId)
+                ->where('is_active', true)
+                ->first();
+
+            if (!$employee) {
+                return response()->json(['status' => 'error', 'message' => 'Guru/Pegawai tidak ditemukan atau nonaktif'], 404);
+            }
+
+            if (!empty($validated['device_id'])) {
+                try {
+                    \App\Models\Device::updateOrCreate(
+                        ['device_code' => $deviceId],
+                        [
+                            'name'         => $deviceId,
+                            'school_id'    => $employee->school_id,
+                            'status'       => 'active',
+                            'ip_address'   => $request->ip(),
+                            'last_seen_at' => now(),
+                        ]
+                    );
+                } catch (\Throwable $devEx) {}
+            }
+
+            return $this->recordEmployeeKioskAttendance($employee, 'face', $deviceId);
+        }
+
+        $student = \App\Models\Student::where('id', $entityId)
             ->whereIn('status', \App\Models\StudentStatusHistory::ACTIVE_STATUSES)
             ->first();
 
         if (!$student) {
             return response()->json(['status' => 'error', 'message' => 'Siswa tidak ditemukan atau nonaktif'], 404);
         }
-
-        $deviceId = $validated['device_id'] ?? 'FACE-CAM-01';
 
         if (!empty($validated['device_id'])) {
             try {
@@ -52,7 +88,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Daftar siswa aktif + URL foto profil untuk sinkronisasi face embedding
+     * Daftar siswa, guru, dan pegawai aktif + URL foto profil untuk sinkronisasi face embedding
      * GET /api/attendance/face-students
      */
     public function getFaceStudents(Request $request)
@@ -63,6 +99,19 @@ class AttendanceController extends Controller
         }
 
         try {
+            $resolveRawPhotoUrl = function (?string $rawPhoto): ?string {
+                if (empty($rawPhoto)) {
+                    return null;
+                }
+                if (filter_var($rawPhoto, FILTER_VALIDATE_URL) || str_starts_with($rawPhoto, 'http://') || str_starts_with($rawPhoto, 'https://')) {
+                    $url = $rawPhoto;
+                } else {
+                    $clean = ltrim(preg_replace('#^/?storage/#', '', $rawPhoto), '/');
+                    $url = asset('storage/' . $clean);
+                }
+                return str_ends_with($url, 'default-avatar.svg') ? null : $url;
+            };
+
             $schoolIds = \App\Models\School::schoolsOnly()->pluck('id');
 
             $students = \App\Models\Student::with([
@@ -77,37 +126,60 @@ class AttendanceController extends Controller
                 ->whereIn('status', \App\Models\StudentStatusHistory::ACTIVE_STATUSES)
                 ->select(['id', 'school_id', 'user_id', 'nis', 'nisn', 'full_name', 'photo'])
                 ->get()
-                ->map(function ($s) {
+                ->map(function ($s) use ($resolveRawPhotoUrl) {
                     $rawPhoto = $s->photo ?: ($s->applicant?->photo_path ?: $s->user?->photo);
-                    $photoUrl = null;
-                    if (!empty($rawPhoto)) {
-                        if (filter_var($rawPhoto, FILTER_VALIDATE_URL) || str_starts_with($rawPhoto, 'http://') || str_starts_with($rawPhoto, 'https://')) {
-                            $photoUrl = $rawPhoto;
-                        } else {
-                            $clean = ltrim(preg_replace('#^/?storage/#', '', $rawPhoto), '/');
-                            $photoUrl = asset('storage/' . $clean);
-                        }
-                    }
-
-                    $hasPhoto = !empty($photoUrl) && !str_ends_with($photoUrl, 'default-avatar.svg');
+                    $photoUrl = $resolveRawPhotoUrl($rawPhoto);
                     $activeClass = $s->studentClasses->first();
 
                     return [
-                        'student_id' => $s->id,
-                        'nis'        => $s->nis,
-                        'full_name'  => $s->full_name,
-                        'school'     => $s->school?->name,
-                        'class_name' => $activeClass?->classroom?->class_name,
-                        'has_photo'  => $hasPhoto,
-                        'photo_url'  => $hasPhoto ? $photoUrl : null,
+                        'entity_type' => 'student',
+                        'entity_id'   => $s->id,
+                        'student_id'  => $s->id,
+                        'nis'         => $s->nis,
+                        'full_name'   => $s->full_name,
+                        'role_label'  => 'Siswa',
+                        'school'      => $s->school?->name,
+                        'class_name'  => $activeClass?->classroom?->class_name,
+                        'has_photo'   => !empty($photoUrl),
+                        'photo_url'   => $photoUrl,
+                    ];
+                });
+
+            $employees = \App\Models\Employee::with([
+                    'school:id,name,type',
+                    'teacher:id,employee_id,photo',
+                    'user:id,photo',
+                ])
+                ->where('is_active', true)
+                ->select(['id', 'school_id', 'user_id', 'employee_code', 'full_name', 'employee_type', 'photo'])
+                ->get()
+                ->map(function ($e) use ($resolveRawPhotoUrl) {
+                    $rawPhoto = $e->getRawOriginal('photo') ?: ($e->teacher?->getRawOriginal('photo') ?: $e->user?->photo);
+                    $photoUrl = $resolveRawPhotoUrl($rawPhoto);
+                    $roleLabel = ($e->employee_type === 'guru' || $e->teacher) ? 'Guru' : 'Pegawai';
+
+                    return [
+                        'entity_type' => 'employee',
+                        'entity_id'   => $e->id,
+                        'student_id'  => null,
+                        'nis'         => $e->employee_code,
+                        'full_name'   => $e->full_name,
+                        'role_label'  => $roleLabel,
+                        'school'      => $e->school?->name ?? 'Yayasan Pembda',
+                        'class_name'  => $roleLabel,
+                        'has_photo'   => !empty($photoUrl),
+                        'photo_url'   => $photoUrl,
                     ];
                 });
 
             return response()->json([
-                'status'      => 'success',
-                'total'       => $students->count(),
-                'with_photo'  => $students->where('has_photo', true)->count(),
-                'students'    => $students->values(),
+                'status'              => 'success',
+                'total'               => $students->count(),
+                'with_photo'          => $students->where('has_photo', true)->count(),
+                'employees_total'     => $employees->count(),
+                'employees_with_photo'=> $employees->where('has_photo', true)->count(),
+                'students'            => $students->values(),
+                'employees'           => $employees->values(),
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -236,6 +308,176 @@ class AttendanceController extends Controller
             'status' => 'success', 'nama' => $student->full_name,
             'kelas' => $classroom->class_name, 'waktu' => date('H:i', strtotime($currentTime)),
             'message' => $status === 'terlambat' ? 'Terlambat' : 'Berhasil Masuk', 'action_code' => 'CHECK_IN'
+        ], 200);
+    }
+
+    /**
+     * Logika terpusat pencatatan absensi harian Guru & Pegawai dari station (RFID, QR, Face).
+     */
+    private function recordEmployeeKioskAttendance(\App\Models\Employee $employee, string $recordedVia, string $deviceId)
+    {
+        $today = now()->format('Y-m-d');
+        $currentTime = now()->format('H:i:s');
+
+        $existingAttendance = \App\Models\EmployeeAttendance::where('employee_id', $employee->id)
+            ->where('date', $today)
+            ->first();
+
+        $jabatan = $employee->getPrimaryPosition()?->position_name ?? ($employee->isTeacher() ? 'Guru' : 'Staf');
+
+        if ($existingAttendance) {
+            $isNotCheckedOut = !$existingAttendance->time_out || $existingAttendance->time_out === '00:00:00' || $existingAttendance->time_out === '00:00';
+            if ($existingAttendance->time_in && $isNotCheckedOut) {
+                $lastScan = \Carbon\Carbon::parse($today . ' ' . $existingAttendance->time_in);
+                $diffSeconds = now()->timestamp - $lastScan->timestamp;
+                $cooldown = config('services.kiosk.cooldown_seconds', 300);
+                if ($diffSeconds >= 0 && $diffSeconds < $cooldown) {
+                    return response()->json([
+                        'status' => 'info', 'nama' => $employee->full_name,
+                        'kelas' => $jabatan,
+                        'message' => 'Sdh Masuk ' . $lastScan->format('H:i'),
+                        'action_code' => 'COOLDOWN'
+                    ], 200);
+                }
+                $existingAttendance->update(['time_out' => $currentTime]);
+
+                try {
+                    $schoolName = $employee->school?->name ?? 'Yayasan Pembda';
+                    \App\Services\RunningTextService::recordInterrupt(
+                        $employee->full_name,
+                        $jabatan,
+                        'PULANG',
+                        date('H:i', strtotime($currentTime)),
+                        'Pulang',
+                        $schoolName
+                    );
+                } catch (\Throwable $ignEx) {}
+
+                return response()->json([
+                    'status' => 'success', 'nama' => $employee->full_name,
+                    'kelas' => $jabatan, 'waktu' => date('H:i', strtotime($currentTime)),
+                    'message' => 'Berhasil Pulang', 'action_code' => 'CHECK_OUT'
+                ], 200);
+            }
+            return response()->json([
+                'status' => 'error', 'nama' => $employee->full_name,
+                'kelas' => $jabatan,
+                'message' => 'Sudah Absen!', 'action_code' => 'ALREADY_ATTENDED'
+            ], 200);
+        }
+
+        $isTeacher = $employee->isTeacher();
+        $hasScheduleToday = false;
+        $notes = null;
+
+        if ($isTeacher) {
+            $dayOfWeekString = strtolower(now()->format('l'));
+            if ($employee->teacher) {
+                $hasScheduleToday = \App\Models\Schedule::where('teacher_id', $employee->teacher->id)
+                    ->where('day_of_week', $dayOfWeekString)
+                    ->exists();
+            }
+            if (!$hasScheduleToday) {
+                $notes = 'tugas_khusus';
+            }
+        } else {
+            $isWeekend = in_array(now()->format('D'), ['Sat', 'Sun']);
+            if ($isWeekend) {
+                $notes = 'tugas_khusus';
+            }
+        }
+
+        $attendance = \App\Models\EmployeeAttendance::create([
+            'employee_id'  => $employee->id,
+            'school_id'    => $employee->school_id,
+            'date'         => $today,
+            'time_in'      => $currentTime,
+            'status'       => 'hadir',
+            'notes'        => $notes,
+            'recorded_via' => $recordedVia,
+            'device_id'    => $deviceId,
+        ]);
+
+        $enableIndividualTeacherWa = \App\Models\Setting::getValue('wa_send_teacher_attendance', false);
+        $empPhone = $employee->phone ?? $employee->user?->phone_number ?? null;
+        if ($enableIndividualTeacherWa && $empPhone) {
+            try {
+                $waService = app(\App\Services\WhatsAppService::class);
+                $templateName = $isTeacher ? 'teacher.attendance' : 'employee.attendance';
+                $waService->sendTemplate($empPhone, $templateName, [
+                    'nama' => $employee->full_name,
+                    'tanggal' => date('d F Y', strtotime($today)),
+                    'waktu' => date('H:i', strtotime($currentTime)),
+                    'status' => 'Hadir Tepat Waktu',
+                    'tipe_absen' => 'Masuk',
+                    'jabatan' => $jabatan,
+                ]);
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('WA Employee Attendance Notification Failed: ' . $e->getMessage());
+            }
+        }
+
+        $displayMsg = 'Berhasil Masuk';
+        if ($isTeacher) {
+            if (!$hasScheduleToday) {
+                $displayMsg = 'Tugas Khusus';
+                if ($employee->user_id) {
+                    \App\Models\ReputationLog::log(
+                        $employee->user_id,
+                        15,
+                        'attendance',
+                        'Tugas Khusus: Kehadiran di luar jadwal mengajar',
+                        $attendance
+                    );
+                }
+            } else {
+                $displayMsg = 'Hadir Mengajar';
+            }
+        } else {
+            $isWeekend = in_array(now()->format('D'), ['Sat', 'Sun']);
+            if ($isWeekend) {
+                $displayMsg = 'Tugas Khusus';
+                if ($employee->user_id) {
+                    \App\Models\ReputationLog::log(
+                        $employee->user_id,
+                        15,
+                        'attendance',
+                        'Tugas Khusus: Jam tambahan di luar hari masuk',
+                        $attendance
+                    );
+                }
+            } else {
+                $schoolClassroom = \App\Models\Classroom::where('school_id', $employee->school_id)
+                    ->whereNotNull('entry_time')
+                    ->first();
+                $entryTime = $schoolClassroom ? $schoolClassroom->entry_time : '07:30';
+                if ($currentTime > ($entryTime . ':00')) {
+                    $displayMsg = 'Terlambat';
+                }
+            }
+        }
+
+        try {
+            $schoolName = $employee->school?->name ?? 'Yayasan Pembda';
+            $statusLabel = match($displayMsg) {
+                'Terlambat' => 'Terlambat',
+                'Tugas Khusus' => 'Tugas Khusus',
+                default => 'Hadir'
+            };
+            \App\Services\RunningTextService::recordInterrupt(
+                $employee->full_name,
+                $jabatan,
+                'MASUK',
+                date('H:i', strtotime($currentTime)),
+                $statusLabel,
+                $schoolName
+            );
+        } catch (\Throwable $ignEx) {}
+
+        return response()->json([
+            'status' => 'success', 'nama' => $employee->full_name,
+            'kelas' => $jabatan, 'waktu' => date('H:i', strtotime($currentTime)),
+            'message' => $displayMsg, 'action_code' => 'CHECK_IN'
         ], 200);
     }
 
@@ -499,181 +741,13 @@ class AttendanceController extends Controller
 
             // 5. ABSENSI GURU / PEGAWAI
             if ($employee) {
-                // Cek absensi hari ini
-                $existingAttendance = \App\Models\EmployeeAttendance::where('employee_id', $employee->id)
-                    ->where('date', $today)
-                    ->first();
-
-                // Dapatkan nama jabatan atau defaults
-                $jabatan = $employee->getPrimaryPosition()?->position_name ?? ($employee->isTeacher() ? 'Guru' : 'Staf');
-
-                if ($existingAttendance) {
-                    $isNotCheckedOut = !$existingAttendance->time_out || $existingAttendance->time_out === '00:00:00' || $existingAttendance->time_out === '00:00';
-                    if ($existingAttendance->time_in && $isNotCheckedOut) {
-                         // Anti-spam cooldown: minimal 5 menit
-                         $lastScan = \Carbon\Carbon::parse($today . ' ' . $existingAttendance->time_in);
-                         $diffSeconds = now()->timestamp - $lastScan->timestamp;
-                         $cooldown = config('services.kiosk.cooldown_seconds', 300);
-                         if ($diffSeconds >= 0 && $diffSeconds < $cooldown) {
-                             return response()->json([
-                                 'status' => 'info', 'nama' => $employee->full_name,
-                                 'message' => 'Sdh Masuk ' . $lastScan->format('H:i'),
-                                 'action_code' => 'COOLDOWN'
-                             ], 200);
-                         }
-                         $existingAttendance->update(['time_out' => $currentTime]);
-
-                         // TRIGGER RUNNING TEXT INTERRUPT (SAPAWAN PULANG PEGAWAI/GURU)
-                         try {
-                             $schoolName = $employee->school?->name ?? 'Yayasan Pembda';
-                             \App\Services\RunningTextService::recordInterrupt(
-                                 $employee->full_name,
-                                 $jabatan,
-                                 'PULANG',
-                                 date('H:i', strtotime($currentTime)),
-                                 'Pulang',
-                                 $schoolName
-                             );
-                         } catch (\Throwable $ignEx) {}
-
-                         return response()->json([
-                             'status' => 'success', 'nama' => $employee->full_name,
-                             'kelas' => $jabatan, 'waktu' => date('H:i', strtotime($currentTime)),
-                             'message' => 'Berhasil Pulang', 'action_code' => 'CHECK_OUT'
-                         ], 200);
-                    }
-                    return response()->json([
-                        'status' => 'error', 'nama' => $employee->full_name,
-                        'message' => 'Sudah Absen!', 'action_code' => 'ALREADY_ATTENDED'
-                    ], 200);
-                }
-
-                // Cek apakah hari ini merupakan hari mengajar terjadwal bagi Guru, atau hari tambahan untuk Staf
-                $isTeacher = $employee->isTeacher();
-                $hasScheduleToday = false;
-                $notes = null;
-
-                if ($isTeacher) {
-                    $dayOfWeekString = strtolower(now()->format('l'));
-                    if ($employee->teacher) {
-                        $hasScheduleToday = \App\Models\Schedule::where('teacher_id', $employee->teacher->id)
-                            ->where('day_of_week', $dayOfWeekString)
-                            ->exists();
-                    }
-                    if (!$hasScheduleToday) {
-                        $notes = 'tugas_khusus';
-                    }
-                } else {
-                    // Staf/Pegawai biasa: wajib hadir Senin s.d. Jumat
-                    // Jika hadir Sabtu atau Minggu, dianggap Tugas Khusus (jam tambahan)
-                    $isWeekend = in_array(now()->format('D'), ['Sat', 'Sun']);
-                    if ($isWeekend) {
-                        $notes = 'tugas_khusus';
-                    }
-                }
-
                 $isQrScan = ($type === 'qr')
                     || ($employee && ($rawUid === $employee->employee_code || $rawUid === $employee->nip))
                     || ($teacher && $rawUid === $teacher->teacher_code);
+                $recordedVia = $isQrScan ? 'qr' : 'rfid';
+                $deviceId = $request->input('device_id', 'KIOSK-EMP');
 
-                $attendance = \App\Models\EmployeeAttendance::create([
-                    'employee_id' => $employee->id,
-                    'school_id' => $employee->school_id,
-                    'date' => $today,
-                    'time_in' => $currentTime,
-                    'status' => 'hadir',
-                    'notes' => $notes,
-                    'recorded_via' => $isQrScan ? 'qr' : 'rfid',
-                    'device_id' => $request->input('device_id', 'KIOSK-EMP'),
-                ]);
-
-                // Notifikasi WA perorangan ke Guru / Pegawai DIMATIKAN SECARA DEFAULT demi mencegah bahaya ban WhatsApp & spam
-                // Rekapitulasi kehadiran hanya dikirim secara santai & terjadwal (08:00 WIB) ke Kepala Sekolah & Wali Kelas
-                $enableIndividualTeacherWa = \App\Models\Setting::getValue('wa_send_teacher_attendance', false);
-                $empPhone = $employee->phone ?? $employee->user?->phone_number ?? null;
-                if ($enableIndividualTeacherWa && $empPhone) {
-                    try {
-                        $waService = app(\App\Services\WhatsAppService::class);
-                        $templateName = $isTeacher ? 'teacher.attendance' : 'employee.attendance';
-                        $waService->sendTemplate($empPhone, $templateName, [
-                            'nama' => $employee->full_name,
-                            'tanggal' => date('d F Y', strtotime($today)),
-                            'waktu' => date('H:i', strtotime($currentTime)),
-                            'status' => 'Hadir Tepat Waktu',
-                            'tipe_absen' => 'Masuk',
-                            'jabatan' => $jabatan,
-                        ]);
-                    } catch (\Exception $e) {
-                        \Illuminate\Support\Facades\Log::error('WA Employee Attendance Notification Failed: ' . $e->getMessage());
-                    }
-                }
-
-                $displayMsg = 'Berhasil Masuk';
-                if ($isTeacher) {
-                    if (!$hasScheduleToday) {
-                        $displayMsg = 'Tugas Khusus';
-                        // Berikan 15 point reputasi jika hadir di luar jadwal mengajar
-                        if ($employee->user_id) {
-                            \App\Models\ReputationLog::log(
-                                $employee->user_id,
-                                15,
-                                'attendance',
-                                'Tugas Khusus: Kehadiran di luar jadwal mengajar',
-                                $attendance
-                            );
-                        }
-                    } else {
-                        $displayMsg = 'Hadir Mengajar';
-                    }
-                } else {
-                    $isWeekend = in_array(now()->format('D'), ['Sat', 'Sun']);
-                    if ($isWeekend) {
-                        $displayMsg = 'Tugas Khusus';
-                        // Berikan 15 point reputasi jika hadir di luar hari kerja (Senin-Jumat)
-                        if ($employee->user_id) {
-                            \App\Models\ReputationLog::log(
-                                $employee->user_id,
-                                15,
-                                'attendance',
-                                'Tugas Khusus: Jam tambahan di luar hari masuk',
-                                $attendance
-                            );
-                        }
-                    } else {
-                        // Check if late (after school entry time)
-                        $schoolClassroom = \App\Models\Classroom::where('school_id', $employee->school_id)
-                            ->whereNotNull('entry_time')
-                            ->first();
-                        $entryTime = $schoolClassroom ? $schoolClassroom->entry_time : '07:30';
-                        if ($currentTime > ($entryTime . ':00')) {
-                            $displayMsg = 'Terlambat';
-                        }
-                    }
-                }
-
-                // TRIGGER RUNNING TEXT INTERRUPT (SAPAWAN MASUK PEGAWAI/GURU)
-                try {
-                    $schoolName = $employee->school?->name ?? 'Yayasan Pembda';
-                    $statusLabel = match($displayMsg) {
-                        'Terlambat' => 'Terlambat',
-                        'Tugas Khusus' => 'Tugas Khusus',
-                        default => 'Hadir'
-                    };
-                    \App\Services\RunningTextService::recordInterrupt(
-                        $employee->full_name,
-                        $jabatan,
-                        'MASUK',
-                        date('H:i', strtotime($currentTime)),
-                        $statusLabel,
-                        $schoolName
-                    );
-                } catch (\Throwable $ignEx) {}
-
-                return response()->json([
-                    'status' => 'success', 'nama' => $employee->full_name,
-                    'kelas' => $jabatan, 'waktu' => date('H:i', strtotime($currentTime)),
-                    'message' => $displayMsg, 'action_code' => 'CHECK_IN'
-                ], 200);
+                return $this->recordEmployeeKioskAttendance($employee, $recordedVia, $deviceId);
             }
 
             // 6. ABSENSI KARYAWAN TEFA (BENGKELIN)
