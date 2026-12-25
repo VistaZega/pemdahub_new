@@ -78,7 +78,17 @@ class AttendanceController extends Controller
                 ->select(['id', 'school_id', 'user_id', 'nis', 'nisn', 'full_name', 'photo'])
                 ->get()
                 ->map(function ($s) {
-                    $photoUrl = $s->photo_url;
+                    $rawPhoto = $s->photo ?: ($s->applicant?->photo_path ?: $s->user?->photo);
+                    $photoUrl = null;
+                    if (!empty($rawPhoto)) {
+                        if (filter_var($rawPhoto, FILTER_VALIDATE_URL) || str_starts_with($rawPhoto, 'http://') || str_starts_with($rawPhoto, 'https://')) {
+                            $photoUrl = $rawPhoto;
+                        } else {
+                            $clean = ltrim(preg_replace('#^/?storage/#', '', $rawPhoto), '/');
+                            $photoUrl = asset('storage/' . $clean);
+                        }
+                    }
+
                     $hasPhoto = !empty($photoUrl) && !str_ends_with($photoUrl, 'default-avatar.svg');
                     $activeClass = $s->studentClasses->first();
 
