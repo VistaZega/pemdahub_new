@@ -24,7 +24,7 @@ class AttendanceController extends Controller
         ]);
 
         $student = \App\Models\Student::where('id', $validated['student_id'])
-            ->where('is_active', true)
+            ->whereIn('status', \App\Models\StudentStatusHistory::ACTIVE_STATUSES)
             ->first();
 
         if (!$student) {
@@ -74,7 +74,7 @@ class AttendanceController extends Controller
                     },
                 ])
                 ->whereIn('school_id', $schoolIds)
-                ->where('is_active', true)
+                ->whereIn('status', \App\Models\StudentStatusHistory::ACTIVE_STATUSES)
                 ->select(['id', 'school_id', 'user_id', 'nis', 'nisn', 'full_name', 'photo'])
                 ->get()
                 ->map(function ($s) {
