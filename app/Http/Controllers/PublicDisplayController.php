@@ -476,7 +476,7 @@ class PublicDisplayController extends Controller
         $studentFeedGroups = $studentAttendances->groupBy('student_id');
         foreach ($studentFeedGroups as $studentId => $records) {
             $bestAtt = $records->first(fn($r) => !empty($r->time_out) && !in_array($r->time_out, ['00:00:00', '00:00']))
-                ?? $records->first(fn($r) => !empty($r->time_in) && !in_array($r->time_in, ['00:00:00', '00:00']) && in_array($r->recorded_via, ['rfid', 'qr', 'qrcode', 'gps', 'qr_gps', 'gps_pkl', 'pjj_gps', 'pjj_lms']))
+                ?? $records->first(fn($r) => !empty($r->time_in) && !in_array($r->time_in, ['00:00:00', '00:00']) && in_array($r->recorded_via, ['rfid', 'qr', 'qrcode', 'face', 'face_recognition', 'gps', 'qr_gps', 'gps_pkl', 'pjj_gps', 'pjj_lms']))
                 ?? $records->first(fn($r) => !empty($r->time_in) && !in_array($r->time_in, ['00:00:00', '00:00']))
                 ?? $records->last();
 
@@ -654,6 +654,14 @@ class PublicDisplayController extends Controller
                 'label' => 'PJJ (LMS)',
                 'tipe'  => 'pjj_lms',
                 'icon'  => 'fa-solid fa-laptop-code',
+            ];
+        }
+
+        if (in_array($via, ['face', 'face_recognition'])) {
+            return [
+                'label' => 'Face Detection',
+                'tipe'  => 'face',
+                'icon'  => 'fa-solid fa-face-smile',
             ];
         }
 

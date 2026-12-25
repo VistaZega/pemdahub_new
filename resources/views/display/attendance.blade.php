@@ -580,6 +580,11 @@
             white-space: nowrap;
             width: fit-content;
         }
+        .method-face {
+            background: #ecfeff !important;
+            color: #0e7490 !important;
+            border: 1.5px solid #a5f3fc !important;
+        }
         .method-rfid {
             background: #eff6ff !important;
             color: #1d4ed8 !important;
@@ -615,6 +620,7 @@
             color: #1d4ed8 !important;
             border: 1.5px solid #bfdbfe !important;
         }
+        .feed-item-newest .method-face,
         .feed-item-newest .method-rfid,
         .feed-item-newest .method-qr,
         .feed-item-newest .method-mobile,
